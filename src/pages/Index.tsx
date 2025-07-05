@@ -1,0 +1,126 @@
+
+import React from 'react';
+import { FileText, Briefcase, Send, GraduationCap, Computer, Gamepad2, Layers, Palette, LayoutPanelTop, Edit, BookOpen, Gift } from 'lucide-react';
+import { ProfileHeader } from '@/components/ProfileHeader';
+import { ExpandableSection } from '@/components/ExpandableSection';
+import { TrainingItem } from '@/components/TrainingItem';
+import { Footer } from '@/components/Footer';
+import { Clock } from '@/components/Clock';
+import { ProductCarousel } from '@/components/ProductCarousel';
+import { FreeResourcesCarousel } from '@/components/FreeResourcesCarousel';
+
+const Index = () => {
+  // Product images - added new image
+  const productImages = [
+    "https://files.catbox.moe/m9468v.jpg", 
+    "https://files.catbox.moe/w59wh7.jpg", 
+    "https://files.catbox.moe/3ufs07.jpg", 
+    "https://files.catbox.moe/vuxiu8.jpg", 
+    "https://files.catbox.moe/l1rtmr.jpg", 
+    "https://files.catbox.moe/0g8tl2.jpg", 
+    "https://files.catbox.moe/bwxhxq.jpg", 
+    "https://files.catbox.moe/1kbwss.jpg",
+    "https://files.catbox.moe/eg2z77.png"
+  ];
+
+  // Image links mapping - added new link
+  const imageLinks = {
+    "https://files.catbox.moe/m9468v.jpg": "https://newsitem.my.canva.site/englishtextpro-basic",
+    "https://files.catbox.moe/w59wh7.jpg": "https://khatamanquran.netlify.app/",
+    "https://files.catbox.moe/3ufs07.jpg": "https://yukkhatamin.netlify.app/",
+    "https://files.catbox.moe/vuxiu8.jpg": "https://digiproshop.myscalev.com/poskasirpro",
+    "https://files.catbox.moe/l1rtmr.jpg": "https://kalkulatorqurban.netlify.app/",
+    "https://files.catbox.moe/0g8tl2.jpg": "https://digiproshop.myscalev.com/imagelab",
+    "https://files.catbox.moe/bwxhxq.jpg": "https://digiproshop.myscalev.com/miztergood",
+    "https://files.catbox.moe/1kbwss.jpg": "https://digiproshop.myscalev.com/miztergood",
+    "https://files.catbox.moe/eg2z77.png": "https://lynk.id/digiproshop/x342qr8g8mdx"
+  };
+
+  // Free resources data - updated images
+  const freeResources = [
+    {
+      image: "https://files.catbox.moe/g6be47.jpg",
+      link: "https://lynk.id/digiproshop/n7g9w5wg8p9p"
+    },
+    {
+      image: "https://files.catbox.moe/snh4hl.jpg", 
+      link: "https://docs.google.com/document/d/18ifiewnGem9jmVHN5Q-a4D08_gD9ygexU-D-BY7mlc8/edit?usp=sharing"
+    }
+  ];
+
+  const handleSendMessage = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const nameInput = form.elements.namedItem("name") as HTMLInputElement;
+    const messageInput = form.elements.namedItem("message") as HTMLTextAreaElement;
+    if (nameInput && messageInput) {
+      const name = nameInput.value.trim();
+      const message = messageInput.value.trim();
+      if (name && message) {
+        // Encode the message for WhatsApp
+        const encodedMessage = encodeURIComponent(`Name: ${name}\nMessage: ${message}`);
+        window.open(`https://wa.me/6288228511309?text=${encodedMessage}`, '_blank');
+      }
+    }
+  };
+
+  return <div className="min-h-screen text-white">
+      <div className="max-w-md mx-auto p-4 pt-8 pb-4">
+        <div className="rounded-2xl bg-purple-950/30 backdrop-blur-sm p-6 shadow-lg border border-purple-300/10">
+          
+          {/* Profile Header */}
+          <ProfileHeader name="Husnul Khuluq" title="Digital product & Content Creator I Social Media Designer" avatarUrl="https://files.catbox.moe/zesag4.jpg" />
+          
+          {/* Clock Component */}
+          <div className="mb-6">
+            <Clock />
+          </div>
+          
+          {/* Training Materials Section - changed title */}
+          <ExpandableSection title="Gemini Gems" icon={<FileText className="w-5 h-5" />} defaultExpanded={true}>
+            <div className="space-y-2">
+              <TrainingItem title="Gemini Gems" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={true} url="https://glittery-centaur-ca7b5b.netlify.app/" password="KODINGKA" />
+            </div>
+          </ExpandableSection>
+          
+          {/* Free Resources Section */}
+          <ExpandableSection title="Free Resources" icon={<Gift className="w-5 h-5" />}>
+            <FreeResourcesCarousel resources={freeResources} />
+          </ExpandableSection>
+          
+          {/* Group WhatsApp Button - moved here and changed color to purple */}
+          <div className="bg-gradient-to-r from-purple-600 to-purple-700 rounded-xl p-6 mb-4 shadow-lg border border-purple-300/20 hover:shadow-xl transition-all duration-300">
+            <div className="text-center">
+              <h3 className="text-xl font-bold text-white mb-3">Group WA Guru Mahir AI</h3>
+              <p className="text-purple-100 text-sm mb-4">Dapatkan info dan tips seputar AI terkini untuk memaksimalkan pembelajaran</p>
+              <a href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-purple-700 px-6 py-3 rounded-lg font-semibold hover:bg-purple-50 transition-colors duration-200 shadow-md">
+                Gabung Sekarang
+              </a>
+            </div>
+          </div>
+          
+          {/* Products Section - Now directly showing the carousel instead of in a dropdown */}
+          <div className="bg-purple-900/40 rounded-lg overflow-hidden transition-all duration-300 mb-3 hover:bg-purple-900/50 shadow-md p-4">
+            <ProductCarousel images={productImages} imageLinks={imageLinks} linkUrl="https://s.id/miztergood" />
+          </div>
+          
+          {/* Message/Feedback Section */}
+          <ExpandableSection title="Kirim Pesan/ Kritik Saran" icon={<Send className="w-5 h-5" />}>
+            <form onSubmit={handleSendMessage} className="space-y-3">
+              <input type="text" name="name" placeholder="Nama" className="w-full p-2 rounded bg-purple-950/50 border border-purple-300/30 text-white outline-none focus:border-purple-300/70 placeholder:text-white/50" required />
+              <textarea name="message" placeholder="Pesan" rows={4} className="w-full p-2 rounded bg-purple-950/50 border border-purple-300/30 text-white outline-none focus:border-purple-300/70 placeholder:text-white/50" required></textarea>
+              <button type="submit" className="w-full btn btn-primary">
+                Kirim
+              </button>
+            </form>
+          </ExpandableSection>
+          
+          {/* Footer with Social Links */}
+          <Footer />
+          
+        </div>
+      </div>
+    </div>;
+};
+
+export default Index;
