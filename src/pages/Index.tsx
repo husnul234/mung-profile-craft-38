@@ -76,12 +76,12 @@ const Index = () => {
             <Clock />
           </div>
           
-          {/* E-course Button */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-6 mb-4 shadow-lg border border-blue-300/20 hover:shadow-xl transition-all duration-300">
+          {/* E-course Button - made smaller */}
+          <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg p-4 mb-3 shadow-md border border-blue-300/20 hover:shadow-lg transition-all duration-300">
             <div className="text-center">
-              <h3 className="text-xl font-bold text-white mb-3">ecourse Guru Mahir AI</h3>
-              <p className="text-blue-100 text-sm mb-4">Tingkatkan kemampuan AI Anda dengan kursus komprehensif</p>
-              <a href="https://digiproshop.myscalev.com/p/guru-mahir-ai" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-blue-700 px-6 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors duration-200 shadow-md">
+              <h3 className="text-lg font-semibold text-white mb-2">ecourse Guru Mahir AI</h3>
+              <p className="text-blue-100 text-xs mb-3">Tingkatkan kemampuan AI Anda dengan kursus komprehensif</p>
+              <a href="https://digiproshop.myscalev.com/p/guru-mahir-ai" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-50 transition-colors duration-200 shadow-md">
                 Akses Sekarang
               </a>
             </div>
