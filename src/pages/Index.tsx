@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { FileText, Briefcase, Send, GraduationCap, Computer, Gamepad2, Layers, Palette, LayoutPanelTop, Edit, BookOpen, Gift } from 'lucide-react';
 import { ProfileHeader } from '@/components/ProfileHeader';
@@ -8,8 +7,11 @@ import { Footer } from '@/components/Footer';
 import { Clock } from '@/components/Clock';
 import { ProductCarousel } from '@/components/ProductCarousel';
 import { FreeResourcesCarousel } from '@/components/FreeResourcesCarousel';
+import { useToast } from '@/hooks/use-toast';
 
 const Index = () => {
+  const { toast } = useToast();
+
   // Product images - added new image
   const productImages = [
     "https://files.catbox.moe/m9468v.jpg", 
@@ -48,6 +50,14 @@ const Index = () => {
     }
   ];
 
+  const handleEcourseClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    toast({
+      title: "Oops! E-course-nya masih disiapkan. Belum bisa diakses sekarang ya. Stay tuned!",
+      duration: 5000,
+    });
+  };
+
   const handleSendMessage = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -81,7 +91,7 @@ const Index = () => {
             <div className="text-center">
               <h3 className="text-lg font-semibold text-white mb-2">ecourse Guru Mahir AI</h3>
               <p className="text-blue-100 text-xs mb-3">Tingkatkan kemampuan AI Anda dengan kursus komprehensif</p>
-              <a href="https://digiproshop.myscalev.com/p/guru-mahir-ai" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-50 transition-colors duration-200 shadow-md">
+              <a href="#" onClick={handleEcourseClick} className="inline-block bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-50 transition-colors duration-200 shadow-md">
                 Akses Sekarang
               </a>
             </div>
@@ -99,16 +109,17 @@ const Index = () => {
             <FreeResourcesCarousel resources={freeResources} />
           </ExpandableSection>
           
-          {/* Group WhatsApp Button - moved here and changed color to purple */}
-          <div className="bg-gradient-to-r from-purple-600 to-purple-700 rounded-xl p-6 mb-4 shadow-lg border border-purple-300/20 hover:shadow-xl transition-all duration-300">
-            <div className="text-center">
-              <h3 className="text-xl font-bold text-white mb-3">Group WA Guru Mahir AI</h3>
-              <p className="text-purple-100 text-sm mb-4">Dapatkan info dan tips seputar AI terkini untuk memaksimalkan pembelajaran</p>
-              <a href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-purple-700 px-6 py-3 rounded-lg font-semibold hover:bg-purple-50 transition-colors duration-200 shadow-md">
-                Gabung Sekarang
-              </a>
+          {/* Group WhatsApp Button - made smaller to match Free Resources */}
+          <ExpandableSection title="Group WA Guru Mahir AI" icon={<Send className="w-5 h-5" />}>
+            <div className="p-4">
+              <div className="text-center">
+                <p className="text-purple-100 text-sm mb-4">Dapatkan info dan tips seputar AI terkini</p>
+                <a href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W" target="_blank" rel="noopener noreferrer" className="inline-block bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-purple-700 transition-colors duration-200 shadow-md">
+                  Gabung Sekarang
+                </a>
+              </div>
             </div>
-          </div>
+          </ExpandableSection>
           
           {/* Products Section - Now directly showing the carousel instead of in a dropdown */}
           <div className="bg-purple-900/40 rounded-lg overflow-hidden transition-all duration-300 mb-3 hover:bg-purple-900/50 shadow-md p-4">
