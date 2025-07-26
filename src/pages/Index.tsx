@@ -100,7 +100,7 @@ const Index = () => {
           {/* Training Materials Section - changed title */}
           <ExpandableSection title="Gemini Gems" icon={<FileText className="w-5 h-5" />} defaultExpanded={true}>
             <div className="space-y-2">
-              <TrainingItem title="Gemini Gems" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={true} url="https://glittery-centaur-ca7b5b.netlify.app/" password="KODINGKA" />
+              <TrainingItem title="Gemini Gems" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://glittery-centaur-ca7b5b.netlify.app/" />
             </div>
           </ExpandableSection>
           

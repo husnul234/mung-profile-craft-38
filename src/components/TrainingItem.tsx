@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Lock, Check } from 'lucide-react';
 interface TrainingItemProps {
@@ -18,7 +19,12 @@ export function TrainingItem({
   const [inputPassword, setInputPassword] = useState("");
   const [error, setError] = useState(false);
   const handleClick = () => {
-    if (isLocked && password) {
+    // Direct access without password protection for Gemini Gems
+    if (title === "Gemini Gems" || !isLocked) {
+      if (url && url !== "#") {
+        window.open(url, "_blank");
+      }
+    } else if (isLocked && password) {
       setShowPasswordPrompt(true);
     } else if (url) {
       window.open(url, "_blank");
@@ -35,15 +41,19 @@ export function TrainingItem({
       setError(true);
     }
   };
+  
+  // Show unlocked icon for Gemini Gems
+  const showUnlocked = title === "Gemini Gems" || !isLocked;
+  
   return <>
       <div className="flex items-center justify-between bg-blue-dark bg-opacity-50 rounded-lg p-3 mb-2 cursor-pointer hover:bg-opacity-70 transition-all duration-200 transform hover:-translate-y-0.5" onClick={handleClick}>
         <div className="flex items-center">
           {icon}
           <span className="ml-3 text-white">{title}</span>
         </div>
-        {isLocked ? <Lock className="w-5 h-5 text-yellow-400" /> : <div className="w-5 h-5 bg-yellow-400 rounded-sm flex items-center justify-center">
+        {showUnlocked ? <div className="w-5 h-5 bg-yellow-400 rounded-sm flex items-center justify-center">
             <Check className="w-3 h-3 text-gray-800" />
-          </div>}
+          </div> : <Lock className="w-5 h-5 text-yellow-400" />}
       </div>
 
       {showPasswordPrompt && <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fade-in">
