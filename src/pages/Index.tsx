@@ -42,8 +42,8 @@ const Index = () => {
   // Free resources data - updated images
   const freeResources = [
     {
-      image: "https://files.catbox.moe/g6be47.jpg",
-      link: "https://lynk.id/digiproshop/n7g9w5wg8p9p"
+      image: "https://files.catbox.moe/gnyqnr.jpg",
+      link: "https://docs.google.com/document/d/17YhSmc4It8ENVeuGEo7DdCaJFHM4-gWBQQOy6E38pfk/edit?usp=sharing"
     },
     {
       image: "https://files.catbox.moe/snh4hl.jpg", 
