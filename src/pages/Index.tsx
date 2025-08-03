@@ -50,8 +50,7 @@ const Index = () => {
     }
   ];
 
-  const handleEcourseClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
+  const handleEcourseClick = () => {
     toast({
       title: "Oops! E-course-nya masih disiapkan. Belum bisa diakses sekarang ya. Stay tuned!",
       duration: 5000,
@@ -86,13 +85,13 @@ const Index = () => {
             <Clock />
           </div>
           
-          {/* E-course Button - made smaller */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg p-4 mb-3 shadow-md border border-blue-300/20 hover:shadow-lg transition-all duration-300">
+          {/* Vibe Coding for Teacher - New neon section */}
+          <div className="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 rounded-lg p-4 mb-3 shadow-lg border border-cyan-300/30 hover:shadow-xl transition-all duration-300 hover:shadow-cyan-400/20">
             <div className="text-center">
-              <h3 className="text-lg font-semibold text-white mb-2">ecourse Guru Mahir AI</h3>
-              <p className="text-blue-100 text-xs mb-3">Tingkatkan kemampuan AI Anda dengan kursus komprehensif</p>
-              <a href="#" onClick={handleEcourseClick} className="inline-block bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-blue-50 transition-colors duration-200 shadow-md">
-                Akses Sekarang
+              <h3 className="text-xl font-bold text-white mb-2 animate-pulse">Vibe Coding for Teacher</h3>
+              <p className="text-cyan-100 text-sm mb-3">Belajar membuat aplikasi pembelajaran tanpa koding</p>
+              <a href="https://vibecodingteachers.netlify.app/" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-purple-700 px-6 py-2 rounded-lg text-sm font-bold hover:bg-cyan-50 transition-colors duration-200 shadow-lg hover:shadow-cyan-300/50">
+                Mulai Belajar
               </a>
             </div>
           </div>
@@ -109,6 +108,15 @@ const Index = () => {
             <FreeResourcesCarousel resources={freeResources} />
           </ExpandableSection>
           
+          {/* E-course Guru Mahir AI - moved above WhatsApp group */}
+          <ExpandableSection title="ecourse Guru Mahir AI" icon={<GraduationCap className="w-5 h-5" />}>
+            <div className="p-4 cursor-pointer" onClick={handleEcourseClick}>
+              <div className="text-center">
+                <p className="text-purple-100 text-sm">Kursus AI komprehensif untuk guru</p>
+              </div>
+            </div>
+          </ExpandableSection>
+          
           {/* Group WhatsApp Button - made smaller to match Free Resources */}
           <ExpandableSection title="Group WA Guru Mahir AI" icon={<Send className="w-5 h-5" />}>
             <div className="p-4">
@@ -123,7 +131,7 @@ const Index = () => {
           
           {/* Products Section - Now directly showing the carousel instead of in a dropdown */}
           <div className="bg-purple-900/40 rounded-lg overflow-hidden transition-all duration-300 mb-3 hover:bg-purple-900/50 shadow-md p-4">
-            <ProductCarousel images={productImages} imageLinks={imageLinks} linkUrl="https://s.id/miztergood" />
+            <ProductCarousel images={productImages} imageLinks={imageLinks} linkUrl="https://lynk.id/digiproshop" />
           </div>
           
           {/* Message/Feedback Section */}
