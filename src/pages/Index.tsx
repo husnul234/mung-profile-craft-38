@@ -8,6 +8,7 @@ import { Clock } from '@/components/Clock';
 import { ProductCarousel } from '@/components/ProductCarousel';
 import { FreeResourcesCarousel } from '@/components/FreeResourcesCarousel';
 import { useToast } from '@/hooks/use-toast';
+import { SocialProofNotification } from '@/components/SocialProofNotification';
 
 const Index = () => {
   const { toast } = useToast();
@@ -74,6 +75,9 @@ const Index = () => {
   };
 
   return <div className="min-h-screen text-white">
+      {/* Social Proof Notifications */}
+      <SocialProofNotification />
+      
       <div className="max-w-md mx-auto p-4 pt-8 pb-4">
         <div className="rounded-2xl bg-purple-950/30 backdrop-blur-sm p-6 shadow-lg border border-purple-300/10">
           
