@@ -9,6 +9,7 @@ import { ProductCarousel } from '@/components/ProductCarousel';
 import { FreeResourcesCarousel } from '@/components/FreeResourcesCarousel';
 import { useToast } from '@/hooks/use-toast';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
+import ToolsSection from '@/components/ToolsSection';
 
 const Index = () => {
   const { toast } = useToast();
@@ -99,6 +100,9 @@ const Index = () => {
               </a>
             </div>
           </div>
+          
+          {/* Tools Perencanaan Pembelajaran Section */}
+          <ToolsSection />
           
           {/* Training Materials Section - changed title */}
           <ExpandableSection title="Gemini Gems" icon={<FileText className="w-5 h-5" />} defaultExpanded={true}>
