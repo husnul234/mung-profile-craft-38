@@ -394,7 +394,17 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
 - Ucapkan singkat: "Kuis selesai disusun. Silakan salin ke platform Anda. Jika ingin revisi proporsi LOTS/HOTS atau jumlah soal, beri tahu saya."`;
 
   const handleClick = () => {
-    setIsExpanded(!isExpanded);
+    const userPassword = prompt("Masukkan password:");
+    if (userPassword === "u6zDgFGd5EjaN0TVCxJE") {
+      setIsExpanded(!isExpanded);
+    } else if (userPassword !== null) {
+      toast({
+        title: "Password salah!",
+        description: "Silakan coba lagi dengan password yang benar.",
+        variant: "destructive",
+        duration: 3000,
+      });
+    }
   };
 
   return (
@@ -408,7 +418,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
           <div className="flex items-center justify-between">
             <div className="flex items-center">
               <Briefcase className="w-5 h-5 text-blue-300 mr-2" />
-              <span className="font-medium text-white">Tools Perencanaan Pembelajaran</span>
+              <span className="font-medium text-white">Tools Administrasi Pembelajaran KBC</span>
             </div>
             <div className="flex items-center">
               {isExpanded ? 

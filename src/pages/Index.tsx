@@ -83,7 +83,7 @@ const Index = () => {
         <div className="rounded-2xl bg-purple-950/30 backdrop-blur-sm p-6 shadow-lg border border-purple-300/10">
           
           {/* Profile Header */}
-          <ProfileHeader name="Husnul Khuluq" title="Digital product & Content Creator I Social Media Designer" avatarUrl="https://files.catbox.moe/zesag4.jpg" />
+          <ProfileHeader name="Husnul Khuluq" title="No-Code & AI Builder | Custom GPT | EduTech & Community Lead" avatarUrl="https://files.catbox.moe/zesag4.jpg" />
           
           {/* Clock Component */}
           <div className="mb-6">

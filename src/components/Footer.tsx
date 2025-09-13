@@ -15,7 +15,7 @@ export function Footer() {
           <span className="text-sm">Facebook</span>
         </a>
         <a 
-          href="https://www.instagram.com/miztergood/" 
+          href="https://www.instagram.com/pakhusnul.id/" 
           className="text-white hover:text-blue-300 transition-colors"
           target="_blank"
           rel="noopener noreferrer"
@@ -23,7 +23,7 @@ export function Footer() {
           <span className="text-sm">Instagram</span>
         </a>
         <a 
-          href="https://www.threads.net/@miztergood" 
+          href="https://www.threads.com/@pakhusnul.id" 
           className="text-white hover:text-blue-300 transition-colors"
           target="_blank"
           rel="noopener noreferrer"

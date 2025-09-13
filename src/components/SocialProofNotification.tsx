@@ -37,7 +37,7 @@ export const SocialProofNotification = ({ isActive = true }: SocialProofNotifica
       const randomName = getRandomName();
       toast({
         title: `${randomName} baru saja membeli Ecourse Vibe Coding for Teacher 🎉`,
-        description: "Bergabunglah dengan ribuan guru lainnya!",
+        description: "Bergabunglah dengan komunitas pendidik inovatif!",
         duration: 4000,
         className: "bg-green-600 text-white border-green-500",
       });

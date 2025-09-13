@@ -9,6 +9,8 @@ interface ExpandableSectionProps {
   children: React.ReactNode;
   defaultExpanded?: boolean;
   rightContent?: React.ReactNode;
+  isLocked?: boolean;
+  password?: string;
 }
 
 export function ExpandableSection({ 
@@ -16,12 +18,25 @@ export function ExpandableSection({
   icon, 
   children, 
   defaultExpanded = false,
-  rightContent
+  rightContent,
+  isLocked = false,
+  password
 }: ExpandableSectionProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [isUnlocked, setIsUnlocked] = useState(!isLocked);
 
   const toggleExpand = () => {
-    setIsExpanded(!isExpanded);
+    if (isLocked && !isUnlocked) {
+      const userPassword = prompt("Masukkan password:");
+      if (userPassword === password) {
+        setIsUnlocked(true);
+        setIsExpanded(true);
+      } else if (userPassword !== null) {
+        alert("Password salah!");
+      }
+    } else {
+      setIsExpanded(!isExpanded);
+    }
   };
 
   return (
