@@ -5,13 +5,8 @@ import { CopyCard } from './CopyCard';
 import { useToast } from '@/hooks/use-toast';
 
 const ToolsSection = () => {
-  const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
-  const [inputPassword, setInputPassword] = useState("");
-  const [error, setError] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const { toast } = useToast();
-
-  const PASSWORD = "PPMKBC";
 
   // Content for copy cards extracted from the document - COMPLETE VERSION
   const silabusContent = `# Role and Objective
@@ -378,29 +373,7 @@ Gunakan contoh format berikut (jangan isi konten soal; ini hanya contoh):
 - Ucapkan singkat: "Kuis selesai disusun. Silakan salin ke platform Anda. Jika ingin revisi proporsi LOTS/HOTS atau jumlah soal, beri tahu saya."`;
 
   const handleClick = () => {
-    if (isExpanded) {
-      // If expanded, collapse it
-      setIsExpanded(false);
-    } else {
-      // If collapsed, show password prompt
-      setShowPasswordPrompt(true);
-    }
-  };
-
-  const handlePasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (inputPassword === PASSWORD) {
-      setIsExpanded(true);
-      setShowPasswordPrompt(false);
-      setInputPassword("");
-      setError(false);
-      toast({
-        title: "Akses berhasil! Tools Perencanaan Pembelajaran telah terbuka.",
-        duration: 3000,
-      });
-    } else {
-      setError(true);
-    }
+    setIsExpanded(!isExpanded);
   };
 
   return (
@@ -519,44 +492,6 @@ Gunakan contoh format berikut (jangan isi konten soal; ini hanya contoh):
           </div>
         )}
       </div>
-
-      {/* Password Modal */}
-      {showPasswordPrompt && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fade-in">
-          <div className="bg-purple-900 p-6 rounded-xl w-full max-w-md mx-4 border border-purple-300/30">
-            <h3 className="text-xl font-semibold mb-4 text-white">Masukkan Kata Sandi</h3>
-            <form onSubmit={handlePasswordSubmit}>
-              <input 
-                type="password" 
-                value={inputPassword} 
-                onChange={(e) => {
-                  setInputPassword(e.target.value);
-                  if (error) setError(false);
-                }} 
-                placeholder="Kata sandi" 
-                className={`w-full p-3 rounded bg-purple-950/50 text-white outline-none border ${error ? 'border-red-500' : 'border-purple-300/30'} focus:border-purple-300/70 placeholder:text-white/50`} 
-                autoFocus 
-              />
-              {error && <p className="text-red-500 mt-2 text-sm">Kata sandi salah</p>}
-              <div className="flex justify-end gap-2 mt-4">
-                <button 
-                  type="button" 
-                  onClick={() => setShowPasswordPrompt(false)} 
-                  className="px-4 py-2 rounded bg-gray-600 text-white hover:bg-gray-700 transition-colors duration-200"
-                >
-                  Batal
-                </button>
-                <button 
-                  type="submit" 
-                  className="px-4 py-2 rounded text-white bg-purple-600 hover:bg-purple-700 transition-colors duration-200"
-                >
-                  Lanjutkan
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </>
   );
 };
