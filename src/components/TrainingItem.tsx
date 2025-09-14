@@ -19,8 +19,8 @@ export function TrainingItem({
   const [inputPassword, setInputPassword] = useState("");
   const [error, setError] = useState(false);
   const handleClick = () => {
-    // Direct access without password protection for Gemini Gems
-    if (title === "Gemini Gems" || !isLocked) {
+    // Direct access without password protection for Workshop and non-locked items
+    if (title === "Workshop offline Optimalisasi AI untuk Pembelajaran" || !isLocked) {
       if (url && url !== "#") {
         window.open(url, "_blank");
       }
@@ -42,8 +42,8 @@ export function TrainingItem({
     }
   };
   
-  // Show unlocked icon for Gemini Gems
-  const showUnlocked = title === "Gemini Gems" || !isLocked;
+  // Show unlocked icon for Workshop and non-locked items
+  const showUnlocked = title === "Workshop offline Optimalisasi AI untuk Pembelajaran" || !isLocked;
   
   return <>
       <div className="flex items-center justify-between bg-blue-dark bg-opacity-50 rounded-lg p-3 mb-2 cursor-pointer hover:bg-opacity-70 transition-all duration-200 transform hover:-translate-y-0.5" onClick={handleClick}>

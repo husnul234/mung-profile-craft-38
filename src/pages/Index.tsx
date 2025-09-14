@@ -52,6 +52,18 @@ const Index = () => {
     }
   ];
 
+  // Workshop gallery data
+  const workshopGallery = [
+    { image: "/workshop-images/slide-1.jpeg", link: "#" },
+    { image: "/workshop-images/slide-2.jpeg", link: "#" },
+    { image: "/workshop-images/slide-3.jpg", link: "#" },
+    { image: "/workshop-images/slide-4.jpg", link: "#" },
+    { image: "/workshop-images/slide-5.jpg", link: "#" },
+    { image: "/workshop-images/slide-6.jpg", link: "#" },
+    { image: "/workshop-images/slide-7.jpg", link: "#" },
+    { image: "/workshop-images/slide-8.jfif", link: "#" }
+  ];
+
   const handleEcourseClick = () => {
     toast({
       title: "Oops! E-course-nya masih disiapkan. Belum bisa diakses sekarang ya. Stay tuned!",
@@ -104,11 +116,16 @@ const Index = () => {
           {/* Tools Perencanaan Pembelajaran Section */}
           <ToolsSection />
           
-          {/* Training Materials Section - changed title */}
-          <ExpandableSection title="Gemini Gems" icon={<FileText className="w-5 h-5" />} defaultExpanded={true}>
+          {/* Workshop Section */}
+          <ExpandableSection title="Workshop & Training" icon={<FileText className="w-5 h-5" />} defaultExpanded={true}>
             <div className="space-y-2">
-              <TrainingItem title="Gemini Gems" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://glittery-centaur-ca7b5b.netlify.app/" />
+              <TrainingItem title="Workshop offline Optimalisasi AI untuk Pembelajaran" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://s.id/workshop-aidukasi" />
             </div>
+          </ExpandableSection>
+
+          {/* Workshop Gallery Section */}
+          <ExpandableSection title="Gallery Workshop" icon={<FileText className="w-5 h-5" />}>
+            <FreeResourcesCarousel resources={workshopGallery} />
           </ExpandableSection>
           
           {/* Free Resources Section */}
