@@ -116,18 +116,27 @@ const Index = () => {
           {/* Tools Perencanaan Pembelajaran Section */}
           <ToolsSection />
           
-          {/* Workshop & Training Section */}
-          <ExpandableSection title="Workshop & Training" icon={<FileText className="w-5 h-5" />} defaultExpanded={true}>
-            <div className="space-y-4">
-              <TrainingItem title="Workshop offline Optimalisasi AI untuk Pembelajaran" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://s.id/workshop-aidukasi" />
-              
-              {/* Gallery Workshop */}
-              <div className="mt-4">
-                <h4 className="text-sm font-medium text-purple-200 mb-3">Gallery Workshop</h4>
-                <FreeResourcesCarousel resources={workshopGallery} />
-              </div>
+          {/* Workshop & Training Section with gradient and animations */}
+          <div className="relative bg-gradient-to-br from-purple-800 via-purple-700 to-purple-900 rounded-lg p-1 mb-3 shadow-lg border border-purple-300/30 hover:shadow-xl transition-all duration-300 hover:shadow-purple-400/20 animate-pulse">
+            {/* Animated light effects */}
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-[shimmer_3s_ease-in-out_infinite] rounded-lg"></div>
+            <div className="absolute top-2 right-2 w-2 h-2 bg-purple-300 rounded-full animate-ping"></div>
+            <div className="absolute bottom-2 left-2 w-1 h-1 bg-purple-200 rounded-full animate-pulse"></div>
+            
+            <div className="relative bg-purple-950/40 rounded-lg">
+              <ExpandableSection title="Workshop & Training" icon={<FileText className="w-5 h-5" />} defaultExpanded={true}>
+                <div className="space-y-4">
+                  <TrainingItem title="Workshop offline Optimalisasi AI untuk Pembelajaran" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://s.id/workshop-aidukasi" />
+                  
+                  {/* Gallery Workshop */}
+                  <div className="mt-4">
+                    <h4 className="text-sm font-medium text-purple-200 mb-3">Gallery Workshop</h4>
+                    <FreeResourcesCarousel resources={workshopGallery} />
+                  </div>
+                </div>
+              </ExpandableSection>
             </div>
-          </ExpandableSection>
+          </div>
           
           {/* Free Resources Section */}
           <ExpandableSection title="Free Resources" icon={<Gift className="w-5 h-5" />}>
