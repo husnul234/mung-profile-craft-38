@@ -116,16 +116,17 @@ const Index = () => {
           {/* Tools Perencanaan Pembelajaran Section */}
           <ToolsSection />
           
-          {/* Workshop Section */}
+          {/* Workshop & Training Section */}
           <ExpandableSection title="Workshop & Training" icon={<FileText className="w-5 h-5" />} defaultExpanded={true}>
-            <div className="space-y-2">
+            <div className="space-y-4">
               <TrainingItem title="Workshop offline Optimalisasi AI untuk Pembelajaran" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://s.id/workshop-aidukasi" />
+              
+              {/* Gallery Workshop */}
+              <div className="mt-4">
+                <h4 className="text-sm font-medium text-purple-200 mb-3">Gallery Workshop</h4>
+                <FreeResourcesCarousel resources={workshopGallery} />
+              </div>
             </div>
-          </ExpandableSection>
-
-          {/* Workshop Gallery Section */}
-          <ExpandableSection title="Gallery Workshop" icon={<FileText className="w-5 h-5" />}>
-            <FreeResourcesCarousel resources={workshopGallery} />
           </ExpandableSection>
           
           {/* Free Resources Section */}
