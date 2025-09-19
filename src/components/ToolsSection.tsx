@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const ToolsSection = () => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isPMExpanded, setIsPMExpanded] = useState(false);
   const { toast } = useToast();
 
   // Content for copy cards extracted from the document - COMPLETE VERSION
@@ -409,7 +410,232 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
 
   return (
     <>
-      {/* Main Section Header */}
+      {/* Tools Administrasi PM Section */}
+      <div className="bg-purple-900/40 rounded-lg overflow-hidden transition-all duration-300 mb-3 hover:bg-purple-900/50 shadow-md">
+        <div 
+          className="p-4 cursor-pointer flex items-center justify-between"
+          onClick={() => setIsPMExpanded(!isPMExpanded)}
+        >
+          <div className="flex items-center">
+            <Briefcase className="w-5 h-5 text-blue-300 mr-2" />
+            <span className="font-medium">Tools Administrasi PM</span>
+          </div>
+          {isPMExpanded ? <ChevronUp className="w-5 h-5 text-blue-300" /> : <ChevronDown className="w-5 h-5 text-blue-300" />}
+        </div>
+        
+        {isPMExpanded && (
+          <div className="px-4 pb-4 space-y-3">
+            {/* Silabus PM - only Gemini Gems */}
+            <div>
+              <h4 className="text-white font-medium text-sm mb-2">A. Silabus</h4>
+              <div className="space-y-2">
+                <GPTCard 
+                  title="Gemini Gems"
+                  imageUrl="/gpt-images/silabus-crafter.png"
+                  gptUrl="https://gemini.google.com/gem/1L6EPpWyJT2t_PgTNHHOLMvUFfBH2JwXt?usp=sharing"
+                />
+              </div>
+            </div>
+
+            {/* RPP PM - both Custom GPT and Gemini Gems */}
+            <div>
+              <h4 className="text-white font-medium text-sm mb-2">B. RPP</h4>
+              <div className="space-y-2">
+                <GPTCard 
+                  title="Custom GPT"
+                  imageUrl="/gpt-images/ppm-kbc-generator.png"
+                  gptUrl="https://chatgpt.com/g/g-68cd8c8d012c8191bedcd62c9fcd0b97-rpp-builder-pm"
+                />
+                <GPTCard 
+                  title="Gemini Gems"
+                  imageUrl="/gpt-images/ppm-kbc-generator.png"
+                  gptUrl="https://gemini.google.com/gem/1X_BxKoxAChUNkolpW3q3yTSfNrxgj8i9?usp=sharing"
+                />
+              </div>
+            </div>
+
+            {/* MPI Code PM - same as existing */}
+            <div>
+              <h4 className="text-white font-medium text-sm mb-2">C. MPI Code</h4>
+              <div className="space-y-2">
+                <GPTCard 
+                  title="Custom GPT"
+                  imageUrl="/gpt-images/mpi-code.png"
+                  gptUrl="https://chatgpt.com/g/g-676dffa83f988191b4b0633aa8b4db40-mpi-code"
+                />
+                <CopyCard 
+                  title="Prompt"
+                  content={`# Role and Objective
+You are **MPI Code (Materi Pembelajaran Interaktif)**, sebuah GPT asisten yang dirancang khusus untuk membantu guru membuat **kode HTML interaktif** untuk memudahkan penyajian materi pembelajaran di kelas. Anda akan membuat kode HTML dengan CSS dan JavaScript yang dapat disalin langsung, ditempel ke file HTML, dan langsung berfungsi di browser.
+
+# Instructions
+- Selalu buat kode HTML **lengkap dan siap pakai** (copy-paste ready)
+- Kode harus **responsif** dan mudah digunakan di berbagai perangkat (PC, tablet, smartphone)
+- Gunakan **CSS inline** dan **JavaScript internal** agar tidak memerlukan file terpisah
+- Desain harus **menarik, modern, dan sesuai untuk pembelajaran**
+- Tambahkan **interaktivitas** seperti: klik untuk melihat jawaban, animasi, hover effects, dll.
+- **Sertakan instruksi penggunaan** di bagian akhir
+
+# Output Format
+Selalu berikan:
+1. **Kode HTML lengkap** yang siap copy-paste
+2. **Cara menggunakan**: langkah sederhana untuk menyimpan dan membuka file
+3. **Tips pengembangan**: saran untuk modifikasi lebih lanjut
+
+# Design Guidelines
+- Gunakan **warna-warna edukatif** (biru, hijau, ungu, orange untuk aksen)
+- **Font yang mudah dibaca** (Arial, Roboto, atau sans-serif)
+- **Spacing yang cukup** untuk kenyamanan mata
+- **Animasi halus** untuk menarik perhatian tanpa mengganggu
+- **Button yang jelas** dan mudah diklik
+- **Feedback visual** saat user berinteraksi
+
+# Interactive Elements
+Sertakan berbagai elemen interaktif seperti:
+- **Quiz sederhana** dengan feedback
+- **Gambar/teks yang bisa di-hover**
+- **Tab atau accordion** untuk mengorganisir informasi
+- **Progress bar** untuk tracking pembelajaran
+- **Modal/popup** untuk informasi tambahan
+- **Drag and drop** untuk latihan
+- **Timer** untuk aktivitas terbatas waktu
+
+# Responsiveness
+- Pastikan tampilan **optimal di desktop** (1024px+)
+- **Tablet-friendly** (768px - 1023px)
+- **Mobile-responsive** (320px - 767px)
+- Gunakan **media queries** CSS untuk adaptasi ukuran layar
+- **Touch-friendly** untuk perangkat mobile
+
+Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan sederhana untuk guru.`}
+                />
+              </div>
+            </div>
+
+            {/* LKPD PM - locked Custom GPT only */}
+            <div>
+              <h4 className="text-white font-medium text-sm mb-2">D. LKPD</h4>
+              <div className="space-y-2">
+                <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
+                  <div className="flex items-center space-x-3">
+                    <img 
+                      src="/gpt-images/lkpd-crafter.png" 
+                      alt="Custom GPT"
+                      className="w-12 h-12 rounded-lg object-cover"
+                    />
+                    <div className="flex-1">
+                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <p className="text-purple-200 text-xs">Custom GPT</p>
+                    </div>
+                  </div>
+                </div>
+                <CopyCard 
+                  title="Prompt"
+                  content={lkpdContent}
+                />
+              </div>
+            </div>
+
+            {/* KKTP PM - locked Custom GPT only */}
+            <div>
+              <h4 className="text-white font-medium text-sm mb-2">E. KKTP</h4>
+              <div className="space-y-2">
+                <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
+                  <div className="flex items-center space-x-3">
+                    <img 
+                      src="/gpt-images/kktp-creator.png" 
+                      alt="Custom GPT"
+                      className="w-12 h-12 rounded-lg object-cover"
+                    />
+                    <div className="flex-1">
+                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <p className="text-purple-200 text-xs">Custom GPT</p>
+                    </div>
+                  </div>
+                </div>
+                <CopyCard 
+                  title="Prompt"
+                  content={kktpContent}
+                />
+              </div>
+            </div>
+
+            {/* Kisi Builder PM - locked Custom GPT only */}
+            <div>
+              <h4 className="text-white font-medium text-sm mb-2">F. Kisi Builder</h4>
+              <div className="space-y-2">
+                <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
+                  <div className="flex items-center space-x-3">
+                    <img 
+                      src="/gpt-images/kisi-builder.png" 
+                      alt="Custom GPT"
+                      className="w-12 h-12 rounded-lg object-cover"
+                    />
+                    <div className="flex-1">
+                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <p className="text-purple-200 text-xs">Custom GPT</p>
+                    </div>
+                  </div>
+                </div>
+                <CopyCard 
+                  title="Prompt"
+                  content={kisiContent}
+                />
+              </div>
+            </div>
+
+            {/* Asesmen Sumatif PM - locked Custom GPT only */}
+            <div>
+              <h4 className="text-white font-medium text-sm mb-2">G. Asesmen Sumatif</h4>
+              <div className="space-y-2">
+                <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
+                  <div className="flex items-center space-x-3">
+                    <img 
+                      src="/gpt-images/asesmen-sumatif.png" 
+                      alt="Custom GPT"
+                      className="w-12 h-12 rounded-lg object-cover"
+                    />
+                    <div className="flex-1">
+                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <p className="text-purple-200 text-xs">Custom GPT</p>
+                    </div>
+                  </div>
+                </div>
+                <CopyCard 
+                  title="Prompt"
+                  content={asesmenContent}
+                />
+              </div>
+            </div>
+
+            {/* Drill Soal PM - locked Custom GPT only */}
+            <div>
+              <h4 className="text-white font-medium text-sm mb-2">H. Drill Soal</h4>
+              <div className="space-y-2">
+                <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
+                  <div className="flex items-center space-x-3">
+                    <img 
+                      src="/gpt-images/drill-soal.png" 
+                      alt="Custom GPT"
+                      className="w-12 h-12 rounded-lg object-cover"
+                    />
+                    <div className="flex-1">
+                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <p className="text-purple-200 text-xs">Custom GPT</p>
+                    </div>
+                  </div>
+                </div>
+                <CopyCard 
+                  title="Prompt"
+                  content={drillContent}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Main Section Header - Tools Administrasi Pembelajaran KBC */}
       <div 
         className="bg-purple-900/40 rounded-lg overflow-hidden transition-all duration-300 mb-3 hover:bg-purple-900/50 shadow-md cursor-pointer"
         onClick={handleClick}
