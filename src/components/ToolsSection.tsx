@@ -430,7 +430,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
               <h4 className="text-white font-medium text-sm mb-2">A. Silabus</h4>
               <div className="space-y-2">
                 <GPTCard 
-                  title="Custom GPT"
+                  title="Silabus Builder PM"
                   imageUrl="/gpt-images/silabus-crafter.png"
                   gptUrl="https://chatgpt.com/g/g-68cd9bac9e50819191a11ca02b0ffeda-silabus-builder-pm"
                 />
@@ -442,7 +442,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
               <h4 className="text-white font-medium text-sm mb-2">B. RPP</h4>
               <div className="space-y-2">
                 <GPTCard 
-                  title="Custom GPT"
+                  title="RPP Builder PM"
                   imageUrl="/gpt-images/ppm-kbc-generator.png"
                   gptUrl="https://chatgpt.com/g/g-68cd8c8d012c8191bedcd62c9fcd0b97-rpp-builder-pm"
                 />
@@ -454,7 +454,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
               <h4 className="text-white font-medium text-sm mb-2">C. MPI Code</h4>
               <div className="space-y-2">
                 <GPTCard 
-                  title="Custom GPT"
+                  title="MPI Code"
                   imageUrl="/gpt-images/mpi-code.png"
                   gptUrl="https://chatgpt.com/g/g-676dffa83f988191b4b0633aa8b4db40-mpi-code"
                 />
