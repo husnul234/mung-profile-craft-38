@@ -425,19 +425,19 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
         
         {isPMExpanded && (
           <div className="px-4 pb-4 space-y-3">
-            {/* Silabus PM - only Gemini Gems */}
+            {/* Silabus PM - only Custom GPT */}
             <div>
               <h4 className="text-white font-medium text-sm mb-2">A. Silabus</h4>
               <div className="space-y-2">
                 <GPTCard 
-                  title="Gemini Gems"
+                  title="Custom GPT"
                   imageUrl="/gpt-images/silabus-crafter.png"
-                  gptUrl="https://gemini.google.com/gem/1L6EPpWyJT2t_PgTNHHOLMvUFfBH2JwXt?usp=sharing"
+                  gptUrl="https://chatgpt.com/g/g-68cd9bac9e50819191a11ca02b0ffeda-silabus-builder-pm"
                 />
               </div>
             </div>
 
-            {/* RPP PM - both Custom GPT and Gemini Gems */}
+            {/* RPP PM - only Custom GPT */}
             <div>
               <h4 className="text-white font-medium text-sm mb-2">B. RPP</h4>
               <div className="space-y-2">
@@ -445,11 +445,6 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
                   title="Custom GPT"
                   imageUrl="/gpt-images/ppm-kbc-generator.png"
                   gptUrl="https://chatgpt.com/g/g-68cd8c8d012c8191bedcd62c9fcd0b97-rpp-builder-pm"
-                />
-                <GPTCard 
-                  title="Gemini Gems"
-                  imageUrl="/gpt-images/ppm-kbc-generator.png"
-                  gptUrl="https://gemini.google.com/gem/1X_BxKoxAChUNkolpW3q3yTSfNrxgj8i9?usp=sharing"
                 />
               </div>
             </div>
@@ -529,10 +524,6 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                     </div>
                   </div>
                 </div>
-                <CopyCard 
-                  title="Prompt"
-                  content={lkpdContent}
-                />
               </div>
             </div>
 
@@ -553,10 +544,6 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                     </div>
                   </div>
                 </div>
-                <CopyCard 
-                  title="Prompt"
-                  content={kktpContent}
-                />
               </div>
             </div>
 
@@ -577,10 +564,6 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                     </div>
                   </div>
                 </div>
-                <CopyCard 
-                  title="Prompt"
-                  content={kisiContent}
-                />
               </div>
             </div>
 
@@ -601,10 +584,6 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                     </div>
                   </div>
                 </div>
-                <CopyCard 
-                  title="Prompt"
-                  content={asesmenContent}
-                />
               </div>
             </div>
 
@@ -625,10 +604,6 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                     </div>
                   </div>
                 </div>
-                <CopyCard 
-                  title="Prompt"
-                  content={drillContent}
-                />
               </div>
             </div>
           </div>
