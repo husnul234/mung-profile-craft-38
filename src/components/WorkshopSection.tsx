@@ -56,11 +56,11 @@ export function WorkshopSection({ workshopGallery }: WorkshopSectionProps) {
             <div className="space-y-4">
               <TrainingItem title="Workshop offline Optimalisasi AI untuk Pembelajaran" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://s.id/workshop-aidukasi" />
               
-              <TrainingItem title="Materi 1" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://www.canva.com/design/DAGzd1rZbVg/o31bx2uTZi_e-L8BhBb9xQ/view?utm_content=DAGzd1rZbVg&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hf70382f2b8" />
+              <TrainingItem title="Materi 1" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={true} password="workshopaidukasi" url="https://www.canva.com/design/DAGzd1rZbVg/o31bx2uTZi_e-L8BhBb9xQ/view?utm_content=DAGzd1rZbVg&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hf70382f2b8" />
               
-              <TrainingItem title="Materi 2" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://www.canva.com/design/DAGzd0kBvX4/jPp5_ue6-IQYKeOxE5v9kw/view?utm_content=DAGzd0kBvX4&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h4ffc7f610c" />
+              <TrainingItem title="Materi 2" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={true} password="workshopaidukasi" url="https://www.canva.com/design/DAGzd0kBvX4/jPp5_ue6-IQYKeOxE5v9kw/view?utm_content=DAGzd0kBvX4&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=h4ffc7f610c" />
               
-              <TrainingItem title="Membuat poster otomatis" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={false} url="https://chatgpt.com/g/g-68be39f85ac0819197bebb2105ec09f1-wiwawae-poster-assistant" />
+              <TrainingItem title="Membuat poster otomatis" icon={<GraduationCap className="w-5 h-5 text-white" />} isLocked={true} password="workshopaidukasi" url="https://chatgpt.com/g/g-68be39f85ac0819197bebb2105ec09f1-wiwawae-poster-assistant" />
               
               {/* Gallery Workshop */}
               <div className="mt-4">
