@@ -15,26 +15,26 @@ import { WorkshopSection } from '@/components/WorkshopSection';
 const Index = () => {
   const { toast } = useToast();
 
-  // Product images - added new image
+  // Product images - updated with new images
   const productImages = [
-    "https://files.catbox.moe/m9468v.jpg", 
-    "https://files.catbox.moe/w59wh7.jpg", 
-    "https://files.catbox.moe/3ufs07.jpg", 
-    "https://files.catbox.moe/vuxiu8.jpg", 
-    "https://files.catbox.moe/l1rtmr.jpg", 
+    "https://files.catbox.moe/m9468v.jpg", // Keep English text pro
+    "/products/product-1.jpg", 
+    "/products/product-2.jpg", 
+    "/products/product-3.jpg", 
+    "/products/product-4.jpg", 
     "https://files.catbox.moe/0g8tl2.jpg", 
     "https://files.catbox.moe/bwxhxq.jpg", 
     "https://files.catbox.moe/1kbwss.jpg",
     "https://files.catbox.moe/eg2z77.png"
   ];
 
-  // Image links mapping - added new link
+  // Image links mapping - updated with new images
   const imageLinks = {
     "https://files.catbox.moe/m9468v.jpg": "https://newsitem.my.canva.site/englishtextpro-basic",
-    "https://files.catbox.moe/w59wh7.jpg": "https://khatamanquran.netlify.app/",
-    "https://files.catbox.moe/3ufs07.jpg": "https://yukkhatamin.netlify.app/",
-    "https://files.catbox.moe/vuxiu8.jpg": "https://digiproshop.myscalev.com/poskasirpro",
-    "https://files.catbox.moe/l1rtmr.jpg": "https://kalkulatorqurban.netlify.app/",
+    "/products/product-1.jpg": "https://khatamanquran.netlify.app/",
+    "/products/product-2.jpg": "https://yukkhatamin.netlify.app/",
+    "/products/product-3.jpg": "https://digiproshop.myscalev.com/poskasirpro",
+    "/products/product-4.jpg": "https://kalkulatorqurban.netlify.app/",
     "https://files.catbox.moe/0g8tl2.jpg": "https://digiproshop.myscalev.com/imagelab",
     "https://files.catbox.moe/bwxhxq.jpg": "https://digiproshop.myscalev.com/miztergood",
     "https://files.catbox.moe/1kbwss.jpg": "https://digiproshop.myscalev.com/miztergood",
