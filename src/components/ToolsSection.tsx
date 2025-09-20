@@ -519,7 +519,7 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                       className="w-12 h-12 rounded-lg object-cover"
                     />
                     <div className="flex-1">
-                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <h4 className="text-white font-medium text-sm">Membuat lembar kerja siswa interaktif</h4>
                       <p className="text-purple-200 text-xs">Custom GPT</p>
                     </div>
                   </div>
@@ -539,7 +539,7 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                       className="w-12 h-12 rounded-lg object-cover"
                     />
                     <div className="flex-1">
-                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <h4 className="text-white font-medium text-sm">Menyusun kriteria ketuntasan pembelajaran</h4>
                       <p className="text-purple-200 text-xs">Custom GPT</p>
                     </div>
                   </div>
@@ -559,7 +559,7 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                       className="w-12 h-12 rounded-lg object-cover"
                     />
                     <div className="flex-1">
-                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <h4 className="text-white font-medium text-sm">Membuat kisi-kisi soal otomatis</h4>
                       <p className="text-purple-200 text-xs">Custom GPT</p>
                     </div>
                   </div>
@@ -579,7 +579,7 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                       className="w-12 h-12 rounded-lg object-cover"
                     />
                     <div className="flex-1">
-                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <h4 className="text-white font-medium text-sm">Merancang penilaian akhir semester</h4>
                       <p className="text-purple-200 text-xs">Custom GPT</p>
                     </div>
                   </div>
@@ -599,7 +599,7 @@ Setelah membuat kode, selalu akhiri dengan instruksi penggunaan yang jelas dan s
                       className="w-12 h-12 rounded-lg object-cover"
                     />
                     <div className="flex-1">
-                      <h4 className="text-white font-medium text-sm">Custom GPT (Terkunci)</h4>
+                      <h4 className="text-white font-medium text-sm">Membuat latihan soal pilihan ganda</h4>
                       <p className="text-purple-200 text-xs">Custom GPT</p>
                     </div>
                   </div>
