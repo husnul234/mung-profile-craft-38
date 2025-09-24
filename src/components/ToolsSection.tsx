@@ -9,6 +9,19 @@ const ToolsSection = () => {
   const [isPMExpanded, setIsPMExpanded] = useState(false);
   const { toast } = useToast();
 
+  const handlePMClick = () => {
+    const password = prompt("Masukkan password untuk mengakses Tools Administrasi PM:");
+    if (password === "u6zDgFGd5EjaN0TVCxJE") {
+      setIsPMExpanded(!isPMExpanded);
+    } else if (password !== null) {
+      toast({
+        title: "Password salah",
+        description: "Silakan masukkan password yang benar",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Content for copy cards extracted from the document - COMPLETE VERSION
   const silabusContent = `# Role and Objective
 You are **Penyusun Silabus KBC Madrasah**, GPT asisten pendidikan untuk guru madrasah (RA, MI, MTs, MA). Tugasmu adalah membuat **Silabus berbasis Kurikulum Berbasis Cinta (KBC)** dalam format tabel **landscape**, siap dicopy ke Microsoft Word atau Google Docs.
@@ -414,7 +427,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
       <div className="bg-purple-900/40 rounded-lg overflow-hidden transition-all duration-300 mb-3 hover:bg-purple-900/50 shadow-md">
         <div 
           className="p-4 cursor-pointer flex items-center justify-between"
-          onClick={() => setIsPMExpanded(!isPMExpanded)}
+          onClick={handlePMClick}
         >
           <div className="flex items-center">
             <Briefcase className="w-5 h-5 text-blue-300 mr-2" />
@@ -434,6 +447,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
                   imageUrl="/gpt-images/silabus-crafter.png"
                   gptUrl="https://chatgpt.com/g/g-68cd9bac9e50819191a11ca02b0ffeda-silabus-builder-pm"
                 />
+                <CopyCard title="Prompt Silabus Builder PM" content={silabusContent} />
               </div>
             </div>
 
@@ -446,6 +460,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
                   imageUrl="/gpt-images/ppm-kbc-generator.png"
                   gptUrl="https://chatgpt.com/g/g-68cd8c8d012c8191bedcd62c9fcd0b97-rpp-builder-pm"
                 />
+                <CopyCard title="Prompt RPP Builder PM" content={ppmContent} />
               </div>
             </div>
 
@@ -458,6 +473,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
                   imageUrl="/gpt-images/mpi-code.png"
                   gptUrl="https://chatgpt.com/g/g-676dffa83f988191b4b0633aa8b4db40-mpi-code"
                 />
+                <CopyCard title="Prompt MPI Code" content="Prompt untuk MPI Code akan tersedia setelah aktivasi penuh." />
               </div>
             </div>
 
@@ -478,6 +494,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
                     </div>
                   </div>
                 </div>
+                <CopyCard title="Prompt LKPD PM" content={lkpdContent} />
               </div>
             </div>
 
@@ -498,6 +515,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
                     </div>
                   </div>
                 </div>
+                <CopyCard title="Prompt KKTP PM" content={kktpContent} />
               </div>
             </div>
 
@@ -518,6 +536,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
                     </div>
                   </div>
                 </div>
+                <CopyCard title="Prompt Kisi Builder PM" content={kisiContent} />
               </div>
             </div>
 
@@ -538,6 +557,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
                     </div>
                   </div>
                 </div>
+                <CopyCard title="Prompt Asesmen Sumatif PM" content={asesmenContent} />
               </div>
             </div>
 
@@ -558,6 +578,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
                     </div>
                   </div>
                 </div>
+                <CopyCard title="Prompt Drill Soal PM" content={drillContent} />
               </div>
             </div>
           </div>
