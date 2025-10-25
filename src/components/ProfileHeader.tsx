@@ -42,7 +42,7 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
 
         {/* YouTube */}
         <a
-          href="https://www.youtube.com/@husnulkhuluq60"
+          href="https://www.youtube.com/@miztergood4473"
           target="_blank"
           rel="noopener noreferrer"
           className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all duration-300 hover:scale-110"
@@ -64,7 +64,7 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
 
         {/* Instagram */}
         <a
-          href="https://www.instagram.com/husnul_khuluq/"
+          href="https://www.instagram.com/pakhusnul.id/"
           target="_blank"
           rel="noopener noreferrer"
           className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all duration-300 hover:scale-110"

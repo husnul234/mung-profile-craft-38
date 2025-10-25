@@ -125,11 +125,14 @@ const Index = () => {
             <FreeResourcesCarousel resources={freeResources} />
           </ExpandableSection>
           
-          {/* E-course Guru Mahir AI - moved above WhatsApp group */}
-          <ExpandableSection title="ecourse Guru Mahir AI" icon={<GraduationCap className="w-5 h-5" />}>
-            <div className="p-4 cursor-pointer" onClick={handleEcourseClick}>
+          {/* Sesi Private AI untuk Pembelajaran */}
+          <ExpandableSection title="Sesi Private AI untuk Pembelajaran" icon={<GraduationCap className="w-5 h-5" />}>
+            <div className="p-4">
               <div className="text-center">
-                <p className="text-purple-100 text-sm">Kursus AI komprehensif untuk guru</p>
+                <p className="text-purple-100 text-sm mb-4">One-on-one session untuk pembelajaran AI yang dipersonalisasi</p>
+                <a href="https://digiproshop.myscalev.com/sesi-one-on-one-duplicated" target="_blank" rel="noopener noreferrer" className="inline-block bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-purple-700 transition-colors duration-200 shadow-md">
+                  Daftar Sekarang
+                </a>
               </div>
             </div>
           </ExpandableSection>
