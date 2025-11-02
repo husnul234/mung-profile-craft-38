@@ -10,7 +10,7 @@ const ToolsSection = () => {
   const { toast } = useToast();
 
   const handlePMClick = () => {
-    const password = prompt("Masukkan password untuk mengakses Tools Administrasi PM:");
+    const password = prompt("Ini adalah materi khusus untuk peserta pelatihan.\nMasukkan password yang diberikan oleh admin saat pelatihan:");
     if (password === "u6zDgFGd5EjaN0TVCxJE") {
       setIsPMExpanded(!isPMExpanded);
     } else if (password !== null) {
