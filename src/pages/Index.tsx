@@ -49,7 +49,7 @@ const Index = () => {
     },
     {
       image: "https://files.catbox.moe/snh4hl.jpg", 
-      link: "https://docs.google.com/document/d/18ifiewnGem9jmVHN5Q-a4D08_gD9ygexU-D-BY7mlc8/edit?usp=sharing"
+      link: "https://bankpromptpakhusnulid.netlify.app/"
     }
   ];
 
