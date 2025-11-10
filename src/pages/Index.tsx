@@ -49,7 +49,7 @@ const Index = () => {
     },
     {
       image: "https://files.catbox.moe/snh4hl.jpg", 
-      link: "https://bankpromptpakhusnulid.netlify.app/"
+      link: "https://newsitem.my.canva.site/aplikasi-by-pakhusnul-id"
     },
     {
       image: "/free-resources/customgpt-gems.png",
@@ -128,10 +128,14 @@ const Index = () => {
           {/* Workshop & Training Section with gradient and animations */}
           <WorkshopSection workshopGallery={workshopGallery} />
           
-          {/* Free Resources Section */}
-          <ExpandableSection title="Free Resources" icon={<Gift className="w-5 h-5" />}>
+          {/* Free Resources Section - Separate Section */}
+          <div className="bg-purple-900/40 rounded-lg overflow-hidden mb-3 shadow-md p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Gift className="w-5 h-5 text-purple-300" />
+              <h3 className="text-lg font-semibold text-white">Free Resources</h3>
+            </div>
             <FreeResourcesCarousel resources={freeResources} />
-          </ExpandableSection>
+          </div>
           
           {/* Sesi Private AI untuk Pembelajaran */}
           <ExpandableSection title="Sesi Private AI untuk Pembelajaran" icon={<GraduationCap className="w-5 h-5" />}>
