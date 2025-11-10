@@ -45,7 +45,7 @@ const Index = () => {
   const freeResources = [
     {
       image: "https://files.catbox.moe/gnyqnr.jpg",
-      link: "https://docs.google.com/document/d/17YhSmc4It8ENVeuGEo7DdCaJFHM4-gWBQQOy6E38pfk/edit?usp=sharing"
+      link: "https://bankpromptpakhusnulid.netlify.app/"
     },
     {
       image: "https://files.catbox.moe/snh4hl.jpg", 
@@ -121,7 +121,7 @@ const Index = () => {
               <div className="text-center">
                 <h3 className="text-xl font-bold text-white mb-2">Vibe Coding for Teacher</h3>
                 <p className="text-cyan-100 text-sm mb-3">Belajar membuat aplikasi pembelajaran tanpa koding</p>
-                <a href="https://vibecodingteachers.netlify.app/" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-purple-700 px-6 py-2 rounded-lg text-sm font-bold hover:bg-cyan-50 transition-all duration-200 shadow-lg hover:shadow-cyan-300/50 hover:scale-105">
+                <a href="https://digiproshop.myscalev.com/infovibecodingforteacher" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-purple-700 px-6 py-2 rounded-lg text-sm font-bold hover:bg-cyan-50 transition-all duration-200 shadow-lg hover:shadow-cyan-300/50 hover:scale-105">
                   Mulai Belajar
                 </a>
               </div>
