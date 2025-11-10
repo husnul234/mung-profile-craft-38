@@ -50,6 +50,14 @@ const Index = () => {
     {
       image: "https://files.catbox.moe/snh4hl.jpg", 
       link: "https://bankpromptpakhusnulid.netlify.app/"
+    },
+    {
+      image: "/free-resources/customgpt-gems.png",
+      link: "https://newsitem.my.canva.site/customgpt-gems-manager"
+    },
+    {
+      image: "/free-resources/tutorial.png",
+      link: "https://newsitem.my.canva.site/video-tutorial-manager"
     }
   ];
 
