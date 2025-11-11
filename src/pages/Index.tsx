@@ -45,11 +45,11 @@ const Index = () => {
   const freeResources = [
     {
       image: "https://files.catbox.moe/gnyqnr.jpg",
-      link: "https://bankpromptpakhusnulid.netlify.app/"
+      link: "https://newsitem.my.canva.site/aplikasi-by-pakhusnul-id"
     },
     {
       image: "https://files.catbox.moe/snh4hl.jpg", 
-      link: "https://newsitem.my.canva.site/aplikasi-by-pakhusnul-id"
+      link: "https://bankpromptpakhusnulid.netlify.app/"
     },
     {
       image: "/free-resources/customgpt-gems.png",
