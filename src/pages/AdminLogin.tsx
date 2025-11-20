@@ -13,6 +13,7 @@ const AdminLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isSignup, setIsSignup] = useState(false);
   const navigate = useNavigate();
   const { user, isAdmin } = useAdmin();
 
@@ -21,6 +22,41 @@ const AdminLogin = () => {
       navigate('/admin/dashboard');
     }
   }, [user, isAdmin, navigate]);
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/admin/dashboard`
+        }
+      });
+
+      if (error) throw error;
+
+      // If signup successful and email is jagofeedmediatama@gmail.com, assign admin role
+      if (data.user && email === 'jagofeedmediatama@gmail.com') {
+        const { error: roleError } = await supabase
+          .from('user_roles')
+          .insert({ user_id: data.user.id, role: 'admin' });
+        
+        if (roleError) {
+          console.error('Error assigning admin role:', roleError);
+        }
+      }
+
+      toast.success('Akun admin berhasil dibuat! Silakan login.');
+      setIsSignup(false);
+    } catch (error: any) {
+      toast.error(error.message || 'Signup gagal');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,11 +83,13 @@ const AdminLogin = () => {
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Admin Login</CardTitle>
-          <CardDescription>Masuk ke dashboard admin</CardDescription>
+          <CardTitle>{isSignup ? 'Admin Signup' : 'Admin Login'}</CardTitle>
+          <CardDescription>
+            {isSignup ? 'Buat akun admin baru' : 'Masuk ke dashboard admin'}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={isSignup ? handleSignup : handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -74,7 +112,16 @@ const AdminLogin = () => {
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Loading...' : 'Login'}
+              {loading ? 'Loading...' : (isSignup ? 'Daftar' : 'Login')}
+            </Button>
+            <Button 
+              type="button" 
+              variant="ghost" 
+              className="w-full" 
+              onClick={() => setIsSignup(!isSignup)}
+              disabled={loading}
+            >
+              {isSignup ? 'Sudah punya akun? Login' : 'Belum punya akun? Daftar'}
             </Button>
           </form>
         </CardContent>
