@@ -14,12 +14,20 @@ import { WorkshopSection } from '@/components/WorkshopSection';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import { useTheme } from '@/hooks/useTheme';
+import { BlockRenderer } from '@/components/blocks/BlockRenderer';
+import { useContentBlocks } from '@/hooks/useContentBlocks';
+import { useLayoutPreferences } from '@/hooks/useLayoutPreferences';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const Index = () => {
   const { toast } = useToast();
   const { trackView } = useAnalytics();
   useTimeTracking('main_page');
   const { theme, setTheme } = useTheme();
+  
+  // Dynamic block system hooks
+  const { blocks, loading: blocksLoading } = useContentBlocks();
+  const { preferences, loading: preferencesLoading } = useLayoutPreferences();
 
   React.useEffect(() => {
     trackView('main_page');
@@ -106,6 +114,10 @@ const Index = () => {
     }
   };
 
+  // Check if we should use dynamic blocks or static content
+  const useDynamicBlocks = preferences?.enable_block_system && blocks.length > 0;
+  const isLoading = blocksLoading || preferencesLoading;
+
   return <div className="min-h-screen text-white">
       {/* Theme Selector */}
       <ThemeSelector currentTheme={theme} onThemeChange={setTheme} />
@@ -124,142 +136,160 @@ const Index = () => {
             <Clock />
           </div>
 
-          {/* PRIORITY SECTION - Featured Content */}
-          <div className="space-y-4 mb-6">
-            {/* Workshop & Training Section - Moved to top priority */}
-            <WorkshopSection workshopGallery={workshopGallery} />
-            
-            {/* Vibe Coding for Teacher - Featured with gradient */}
-            <div className="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 rounded-lg p-5 shadow-xl border border-cyan-300/30 hover:shadow-2xl transition-all duration-300 hover:shadow-cyan-400/30 animate-fade-in">
-              <div className="text-center">
-                <h3 className="text-xl font-bold text-white mb-2">Vibe Coding for Teacher</h3>
-                <p className="text-cyan-100 text-sm mb-3">Belajar membuat aplikasi pembelajaran tanpa koding</p>
-                <a href="https://digiproshop.myscalev.com/infovibecodingforteacher" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-purple-700 px-6 py-2 rounded-lg text-sm font-bold hover:bg-cyan-50 transition-all duration-200 shadow-lg hover:shadow-cyan-300/50 hover:scale-105">
-                  Mulai Belajar
-                </a>
-              </div>
+          {/* Loading State */}
+          {isLoading && (
+            <div className="space-y-4 mb-6">
+              <Skeleton className="h-32 w-full rounded-lg" />
+              <Skeleton className="h-32 w-full rounded-lg" />
+              <Skeleton className="h-32 w-full rounded-lg" />
             </div>
-          </div>
+          )}
 
-          {/* Visual Divider */}
-          <div className="border-t border-purple-300/20 my-6"></div>
-
-          {/* TOOLS & RESOURCES SECTION */}
-          <div className="mb-6">
-            <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
-              <Layers className="w-5 h-5" />
-              Tools & Resources
-            </h2>
-            
-            {/* Tools Perencanaan Pembelajaran */}
-            <ToolsSection />
-            
-            {/* Free Resources - Already a separate section */}
-          </div>
-          
-          {/* Free Resources - Integrated into Tools section */}
-          <div className="bg-purple-900/30 rounded-lg overflow-hidden mb-3 shadow-md p-4 border border-purple-300/10">
-            <div className="flex items-center gap-2 mb-3">
-              <Gift className="w-5 h-5 text-purple-300" />
-              <h3 className="text-lg font-semibold text-white">Free Resources</h3>
+          {/* Dynamic Blocks or Static Content */}
+          {!isLoading && useDynamicBlocks ? (
+            <div className="space-y-6 mb-6">
+              <BlockRenderer editMode={false} />
             </div>
-            <FreeResourcesCarousel resources={freeResources} />
-          </div>
-
-          {/* Visual Divider */}
-          <div className="border-t border-purple-300/20 my-6"></div>
-          
-          {/* SERVICES SECTION - Card Grid */}
-          <div className="mb-6">
-            <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
-              <GraduationCap className="w-5 h-5" />
-              Layanan Kami
-            </h2>
-            
-            <div className="grid gap-4">
-              {/* Private AI Session Card */}
-              <div className="bg-gradient-to-br from-purple-600/90 to-purple-800/90 rounded-lg p-5 shadow-lg border border-purple-400/30 hover:shadow-xl hover:border-purple-400/50 transition-all duration-300 hover:scale-[1.02]">
-                <div className="flex items-start gap-4">
-                  <div className="bg-white/20 p-3 rounded-lg">
-                    <GraduationCap className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-lg font-bold text-white mb-2">Sesi Private AI untuk Pembelajaran</h3>
-                    <p className="text-purple-100 text-sm mb-4">One-on-one session untuk pembelajaran AI yang dipersonalisasi</p>
-                    <a 
-                      href="https://digiproshop.myscalev.com/sesi-one-on-one-duplicated" 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      className="inline-block bg-white text-purple-700 px-5 py-2 rounded-lg text-sm font-bold hover:bg-purple-50 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105"
-                    >
-                      Daftar Sekarang
+          ) : !isLoading ? (
+            <>
+              {/* PRIORITY SECTION - Featured Content */}
+              <div className="space-y-4 mb-6">
+                {/* Workshop & Training Section - Moved to top priority */}
+                <WorkshopSection workshopGallery={workshopGallery} />
+                
+                {/* Vibe Coding for Teacher - Featured with gradient */}
+                <div className="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 rounded-lg p-5 shadow-xl border border-cyan-300/30 hover:shadow-2xl transition-all duration-300 hover:shadow-cyan-400/30 animate-fade-in">
+                  <div className="text-center">
+                    <h3 className="text-xl font-bold text-white mb-2">Vibe Coding for Teacher</h3>
+                    <p className="text-cyan-100 text-sm mb-3">Belajar membuat aplikasi pembelajaran tanpa koding</p>
+                    <a href="https://digiproshop.myscalev.com/infovibecodingforteacher" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-purple-700 px-6 py-2 rounded-lg text-sm font-bold hover:bg-cyan-50 transition-all duration-200 shadow-lg hover:shadow-cyan-300/50 hover:scale-105">
+                      Mulai Belajar
                     </a>
                   </div>
                 </div>
               </div>
 
-              {/* WhatsApp Group Card */}
-              <div className="bg-gradient-to-br from-green-600/90 to-green-800/90 rounded-lg p-5 shadow-lg border border-green-400/30 hover:shadow-xl hover:border-green-400/50 transition-all duration-300 hover:scale-[1.02]">
-                <div className="flex items-start gap-4">
-                  <div className="bg-white/20 p-3 rounded-lg">
-                    <Send className="w-6 h-6 text-white" />
+              {/* Visual Divider */}
+              <div className="border-t border-purple-300/20 my-6"></div>
+
+              {/* TOOLS & RESOURCES SECTION */}
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
+                  <Layers className="w-5 h-5" />
+                  Tools & Resources
+                </h2>
+                
+                {/* Tools Perencanaan Pembelajaran */}
+                <ToolsSection />
+                
+                {/* Free Resources - Already a separate section */}
+              </div>
+              
+              {/* Free Resources - Integrated into Tools section */}
+              <div className="bg-purple-900/30 rounded-lg overflow-hidden mb-3 shadow-md p-4 border border-purple-300/10">
+                <div className="flex items-center gap-2 mb-3">
+                  <Gift className="w-5 h-5 text-purple-300" />
+                  <h3 className="text-lg font-semibold text-white">Free Resources</h3>
+                </div>
+                <FreeResourcesCarousel resources={freeResources} />
+              </div>
+
+              {/* Visual Divider */}
+              <div className="border-t border-purple-300/20 my-6"></div>
+          
+              {/* SERVICES SECTION - Card Grid */}
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5" />
+                  Layanan Kami
+                </h2>
+                
+                <div className="grid gap-4">
+                  {/* Private AI Session Card */}
+                  <div className="bg-gradient-to-br from-purple-600/90 to-purple-800/90 rounded-lg p-5 shadow-lg border border-purple-400/30 hover:shadow-xl hover:border-purple-400/50 transition-all duration-300 hover:scale-[1.02]">
+                    <div className="flex items-start gap-4">
+                      <div className="bg-white/20 p-3 rounded-lg">
+                        <GraduationCap className="w-6 h-6 text-white" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="text-lg font-bold text-white mb-2">Sesi Private AI untuk Pembelajaran</h3>
+                        <p className="text-purple-100 text-sm mb-4">One-on-one session untuk pembelajaran AI yang dipersonalisasi</p>
+                        <a 
+                          href="https://digiproshop.myscalev.com/sesi-one-on-one-duplicated" 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="inline-block bg-white text-purple-700 px-5 py-2 rounded-lg text-sm font-bold hover:bg-purple-50 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105"
+                        >
+                          Daftar Sekarang
+                        </a>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex-1">
-                    <h3 className="text-lg font-bold text-white mb-2">Group WA Guru Mahir AI</h3>
-                    <p className="text-green-100 text-sm mb-4">Dapatkan info dan tips seputar AI terkini</p>
-                    <a 
-                      href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W" 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      className="inline-block bg-white text-green-700 px-5 py-2 rounded-lg text-sm font-bold hover:bg-green-50 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105"
-                    >
-                      Gabung Sekarang
-                    </a>
+
+                  {/* WhatsApp Group Card */}
+                  <div className="bg-gradient-to-br from-green-600/90 to-green-800/90 rounded-lg p-5 shadow-lg border border-green-400/30 hover:shadow-xl hover:border-green-400/50 transition-all duration-300 hover:scale-[1.02]">
+                    <div className="flex items-start gap-4">
+                      <div className="bg-white/20 p-3 rounded-lg">
+                        <Send className="w-6 h-6 text-white" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="text-lg font-bold text-white mb-2">Group WA Guru Mahir AI</h3>
+                        <p className="text-green-100 text-sm mb-4">Dapatkan info dan tips seputar AI terkini</p>
+                        <a 
+                          href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W" 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="inline-block bg-white text-green-700 px-5 py-2 rounded-lg text-sm font-bold hover:bg-green-50 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105"
+                        >
+                          Gabung Sekarang
+                        </a>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
 
-          {/* Visual Divider */}
-          <div className="border-t border-purple-300/20 my-6"></div>
-          
-          {/* PRODUCTS SECTION */}
-          <div className="mb-6">
-            <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
-              <Briefcase className="w-5 h-5" />
-              DigiProShop - Produk Digital
-            </h2>
-            <div className="bg-purple-900/30 rounded-lg overflow-hidden shadow-lg border border-purple-300/10 p-4 hover:border-purple-300/20 transition-all duration-300">
-              <ProductCarousel images={productImages} imageLinks={imageLinks} linkUrl="https://lynk.id/digiproshop" />
-            </div>
-          </div>
+              {/* Visual Divider */}
+              <div className="border-t border-purple-300/20 my-6"></div>
+              
+              {/* PRODUCTS SECTION */}
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
+                  <Briefcase className="w-5 h-5" />
+                  DigiProShop - Produk Digital
+                </h2>
+                <div className="bg-purple-900/30 rounded-lg overflow-hidden shadow-lg border border-purple-300/10 p-4 hover:border-purple-300/20 transition-all duration-300">
+                  <ProductCarousel images={productImages} imageLinks={imageLinks} linkUrl="https://lynk.id/digiproshop" />
+                </div>
+              </div>
 
-          {/* Visual Divider */}
-          <div className="border-t border-purple-300/20 my-6"></div>
-          
-          {/* CONTACT SECTION */}
-          <div className="mb-6">
-            <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
-              <Send className="w-5 h-5" />
-              Hubungi Kami
-            </h2>
-            <ExpandableSection title="Kirim Pesan / Kritik Saran" icon={<Send className="w-5 h-5" />}>
-              <form onSubmit={handleSendMessage} className="space-y-3">
-                <input type="text" name="name" placeholder="Nama" className="w-full p-3 rounded bg-purple-950/50 border border-purple-300/30 text-white outline-none focus:border-purple-400/70 placeholder:text-white/50 transition-colors" required />
-                <textarea name="message" placeholder="Pesan" rows={4} className="w-full p-3 rounded bg-purple-950/50 border border-purple-300/30 text-white outline-none focus:border-purple-400/70 placeholder:text-white/50 transition-colors" required></textarea>
-                <button type="submit" className="w-full bg-purple-600 text-white px-4 py-3 rounded-lg font-semibold hover:bg-purple-700 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-[1.02]">
-                  Kirim
-                </button>
-              </form>
-            </ExpandableSection>
-          </div>
-          
-          {/* Footer with Social Links */}
-      <Footer />
+              {/* Visual Divider */}
+              <div className="border-t border-purple-300/20 my-6"></div>
+              
+              {/* CONTACT SECTION */}
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
+                  <Send className="w-5 h-5" />
+                  Hubungi Kami
+                </h2>
+                <ExpandableSection title="Kirim Pesan / Kritik Saran" icon={<Send className="w-5 h-5" />}>
+                  <form onSubmit={handleSendMessage} className="space-y-3">
+                    <input type="text" name="name" placeholder="Nama" className="w-full p-3 rounded bg-purple-950/50 border border-purple-300/30 text-white outline-none focus:border-purple-400/70 placeholder:text-white/50 transition-colors" required />
+                    <textarea name="message" placeholder="Pesan" rows={4} className="w-full p-3 rounded bg-purple-950/50 border border-purple-300/30 text-white outline-none focus:border-purple-400/70 placeholder:text-white/50 transition-colors" required></textarea>
+                    <button type="submit" className="w-full bg-purple-600 text-white px-4 py-3 rounded-lg font-semibold hover:bg-purple-700 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-[1.02]">
+                      Kirim
+                    </button>
+                  </form>
+                </ExpandableSection>
+              </div>
+            </>
+          ) : null}
           
         </div>
       </div>
+
+      {/* Footer */}
+      <Footer />
     </div>;
 };
 
