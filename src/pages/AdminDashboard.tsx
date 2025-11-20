@@ -1,33 +1,16 @@
 import { useNavigate } from 'react-router-dom';
-import { useAdmin } from '@/hooks/useAdmin';
-import { useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, Eye, MousePointerClick, Clock, TrendingUp } from 'lucide-react';
+import { Eye, MousePointerClick, Clock, TrendingUp } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { AdminLayout } from '@/components/admin/AdminLayout';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const { user, isAdmin, isLoading } = useAdmin();
-
-  useEffect(() => {
-    if (!isLoading && (!user || !isAdmin)) {
-      navigate('/admin/login');
-    }
-  }, [user, isAdmin, isLoading, navigate]);
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    toast.success('Logout berhasil');
-    navigate('/admin/login');
-  };
 
   // Fetch analytics summary
   const { data: viewsToday } = useQuery({
     queryKey: ['analytics-views-today'],
-    enabled: isAdmin,
     queryFn: async () => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -43,7 +26,6 @@ const AdminDashboard = () => {
 
   const { data: clicksToday } = useQuery({
     queryKey: ['analytics-clicks-today'],
-    enabled: isAdmin,
     queryFn: async () => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -59,7 +41,6 @@ const AdminDashboard = () => {
 
   const { data: uniqueSessions } = useQuery({
     queryKey: ['analytics-sessions'],
-    enabled: isAdmin,
     queryFn: async () => {
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
@@ -76,7 +57,6 @@ const AdminDashboard = () => {
 
   const { data: avgTimeSpent } = useQuery({
     queryKey: ['analytics-time-avg'],
-    enabled: isAdmin,
     queryFn: async () => {
       const { data } = await supabase
         .from('analytics_time_spent')
@@ -89,25 +69,10 @@ const AdminDashboard = () => {
     },
   });
 
-  if (isLoading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">Loading...</div>;
-  }
-
-  if (!isAdmin) {
-    return null;
-  }
-
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold">Admin Dashboard</h1>
-          <Button onClick={handleLogout} variant="outline">Logout</Button>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <AdminLayout title="Admin Dashboard">
+      <div className="space-y-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Views Hari Ini</CardTitle>
@@ -196,8 +161,8 @@ const AdminDashboard = () => {
             </CardHeader>
           </Card>
         </div>
-      </main>
-    </div>
+      </div>
+    </AdminLayout>
   );
 };
 
