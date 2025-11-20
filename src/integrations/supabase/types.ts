@@ -98,6 +98,42 @@ export type Database = {
         }
         Relationships: []
       }
+      content_blocks: {
+        Row: {
+          content: Json
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          layout_style: string
+          order_index: number
+          title: string
+          type: string
+          updated_at: string | null
+        }
+        Insert: {
+          content?: Json
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          layout_style?: string
+          order_index?: number
+          title: string
+          type: string
+          updated_at?: string | null
+        }
+        Update: {
+          content?: Json
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          layout_style?: string
+          order_index?: number
+          title?: string
+          type?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       free_resources: {
         Row: {
           created_at: string | null
@@ -127,6 +163,27 @@ export type Database = {
           link?: string
           order_index?: number
           title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      layout_preferences: {
+        Row: {
+          id: string
+          preference_key: string
+          preference_value: Json
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          preference_key: string
+          preference_value?: Json
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          preference_key?: string
+          preference_value?: Json
           updated_at?: string | null
         }
         Relationships: []
