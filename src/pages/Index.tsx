@@ -11,9 +11,16 @@ import { useToast } from '@/hooks/use-toast';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
 import ToolsSection from '@/components/ToolsSection';
 import { WorkshopSection } from '@/components/WorkshopSection';
+import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 
 const Index = () => {
   const { toast } = useToast();
+  const { trackView } = useAnalytics();
+  useTimeTracking('main_page');
+
+  React.useEffect(() => {
+    trackView('main_page');
+  }, []);
 
   // Product images - updated with new images
   const productImages = [
