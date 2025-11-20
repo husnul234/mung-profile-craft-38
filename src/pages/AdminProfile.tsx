@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useProfile } from '@/hooks/useProfile';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,7 @@ const AdminProfile = () => {
   });
 
   // Set form data when profile loads
-  useState(() => {
+  useEffect(() => {
     if (data) {
       setFormData({
         name: data.name || '',
@@ -42,7 +42,7 @@ const AdminProfile = () => {
         avatar_url: data.avatar_url || '',
       });
     }
-  });
+  }, [data]);
 
   const updateMutation = useMutation({
     mutationFn: async (updates: typeof formData) => {
