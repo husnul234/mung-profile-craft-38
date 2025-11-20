@@ -302,6 +302,7 @@ export type Database = {
           description: string | null
           icon: string | null
           id: string
+          image_url: string | null
           is_active: boolean | null
           is_locked: boolean | null
           order_index: number
@@ -316,6 +317,7 @@ export type Database = {
           description?: string | null
           icon?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           is_locked?: boolean | null
           order_index?: number
@@ -330,6 +332,7 @@ export type Database = {
           description?: string | null
           icon?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           is_locked?: boolean | null
           order_index?: number
