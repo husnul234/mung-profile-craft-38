@@ -14,16 +14,342 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      analytics_clicks: {
+        Row: {
+          click_type: string
+          clicked_at: string | null
+          id: string
+          item_id: string | null
+          item_title: string | null
+          section_name: string
+          session_id: string
+        }
+        Insert: {
+          click_type: string
+          clicked_at?: string | null
+          id?: string
+          item_id?: string | null
+          item_title?: string | null
+          section_name: string
+          session_id: string
+        }
+        Update: {
+          click_type?: string
+          clicked_at?: string | null
+          id?: string
+          item_id?: string | null
+          item_title?: string | null
+          section_name?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
+      analytics_time_spent: {
+        Row: {
+          id: string
+          item_id: string | null
+          recorded_at: string | null
+          section_name: string
+          session_id: string
+          time_seconds: number
+        }
+        Insert: {
+          id?: string
+          item_id?: string | null
+          recorded_at?: string | null
+          section_name: string
+          session_id: string
+          time_seconds?: number
+        }
+        Update: {
+          id?: string
+          item_id?: string | null
+          recorded_at?: string | null
+          section_name?: string
+          session_id?: string
+          time_seconds?: number
+        }
+        Relationships: []
+      }
+      analytics_views: {
+        Row: {
+          id: string
+          item_id: string | null
+          item_title: string | null
+          section_name: string
+          session_id: string
+          viewed_at: string | null
+        }
+        Insert: {
+          id?: string
+          item_id?: string | null
+          item_title?: string | null
+          section_name: string
+          session_id: string
+          viewed_at?: string | null
+        }
+        Update: {
+          id?: string
+          item_id?: string | null
+          item_title?: string | null
+          section_name?: string
+          session_id?: string
+          viewed_at?: string | null
+        }
+        Relationships: []
+      }
+      free_resources: {
+        Row: {
+          created_at: string | null
+          id: string
+          image_url: string
+          is_active: boolean | null
+          link: string
+          order_index: number
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean | null
+          link: string
+          order_index?: number
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean | null
+          link?: string
+          order_index?: number
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          created_at: string | null
+          id: string
+          image_url: string
+          is_active: boolean | null
+          link: string
+          order_index: number
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean | null
+          link: string
+          order_index?: number
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean | null
+          link?: string
+          order_index?: number
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      profiles_config: {
+        Row: {
+          avatar_url: string | null
+          facebook: string | null
+          id: string
+          instagram: string | null
+          name: string
+          shop_link: string | null
+          threads: string | null
+          title: string
+          updated_at: string | null
+          whatsapp: string | null
+          youtube: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          facebook?: string | null
+          id?: string
+          instagram?: string | null
+          name: string
+          shop_link?: string | null
+          threads?: string | null
+          title: string
+          updated_at?: string | null
+          whatsapp?: string | null
+          youtube?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          facebook?: string | null
+          id?: string
+          instagram?: string | null
+          name?: string
+          shop_link?: string | null
+          threads?: string | null
+          title?: string
+          updated_at?: string | null
+          whatsapp?: string | null
+          youtube?: string | null
+        }
+        Relationships: []
+      }
+      section_passwords: {
+        Row: {
+          description: string | null
+          id: string
+          password: string
+          section_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          description?: string | null
+          id?: string
+          password: string
+          section_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          password?: string
+          section_name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      tools: {
+        Row: {
+          category: string
+          content: string | null
+          created_at: string | null
+          description: string | null
+          icon: string | null
+          id: string
+          is_active: boolean | null
+          link: string | null
+          order_index: number
+          title: string
+          type: string
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          content?: string | null
+          created_at?: string | null
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          link?: string | null
+          order_index?: number
+          title: string
+          type: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          content?: string | null
+          created_at?: string | null
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          link?: string | null
+          order_index?: number
+          title?: string
+          type?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      workshop_items: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          icon: string | null
+          id: string
+          is_active: boolean | null
+          is_locked: boolean | null
+          order_index: number
+          password: string | null
+          title: string
+          type: string
+          updated_at: string | null
+          url: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_locked?: boolean | null
+          order_index?: number
+          password?: string | null
+          title: string
+          type: string
+          updated_at?: string | null
+          url?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_locked?: boolean | null
+          order_index?: number
+          password?: string | null
+          title?: string
+          type?: string
+          updated_at?: string | null
+          url?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_admin: { Args: { user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +476,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
