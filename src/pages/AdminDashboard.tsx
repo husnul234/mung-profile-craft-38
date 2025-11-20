@@ -118,49 +118,10 @@ const AdminDashboard = () => {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <Card className="cursor-pointer hover:bg-accent" onClick={() => navigate('/admin/profile')}>
-            <CardHeader>
-              <CardTitle>Profile Settings</CardTitle>
-              <CardDescription>Edit profile & social links</CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="cursor-pointer hover:bg-accent" onClick={() => navigate('/admin/resources')}>
-            <CardHeader>
-              <CardTitle>Free Resources</CardTitle>
-              <CardDescription>Manage free resources</CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="cursor-pointer hover:bg-accent" onClick={() => navigate('/admin/products')}>
-            <CardHeader>
-              <CardTitle>Products</CardTitle>
-              <CardDescription>Manage product carousel</CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="cursor-pointer hover:bg-accent" onClick={() => navigate('/admin/workshops')}>
-            <CardHeader>
-              <CardTitle>Workshop & Training</CardTitle>
-              <CardDescription>Manage workshop items</CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="cursor-pointer hover:bg-accent" onClick={() => navigate('/admin/tools')}>
-            <CardHeader>
-              <CardTitle>Tools</CardTitle>
-              <CardDescription>Manage PM & KBC tools</CardDescription>
-            </CardHeader>
-          </Card>
-
-          <Card className="cursor-pointer hover:bg-accent" onClick={() => navigate('/admin/analytics')}>
-            <CardHeader>
-              <CardTitle>Analytics Details</CardTitle>
-              <CardDescription>View detailed analytics</CardDescription>
-            </CardHeader>
-          </Card>
-        </div>
+        {/* Analytics data is real-time from database */}
+        <p className="text-sm text-muted-foreground mt-4">
+          Data analytics di atas adalah data real-time dari database. Gunakan menu navigasi di sebelah kiri untuk mengelola konten.
+        </p>
       </div>
     </AdminLayout>
   );
