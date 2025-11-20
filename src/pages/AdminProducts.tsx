@@ -1,23 +1,420 @@
+import { useState } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useProducts } from '@/hooks/useProducts';
+import { supabase } from '@/integrations/supabase/client';
+import { useQueryClient, useMutation } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { toast } from 'sonner';
+import { Plus, Pencil, Trash2, Upload, X } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+
+const productSchema = z.object({
+  title: z.string().trim().min(1, 'Title wajib diisi').max(200, 'Title maksimal 200 karakter'),
+  link: z.string().trim().url('Link harus berupa URL yang valid').max(500, 'Link maksimal 500 karakter'),
+  order_index: z.coerce.number().int().min(0, 'Order harus bilangan positif').default(0),
+});
+
+type ProductFormData = z.infer<typeof productSchema>;
+
+interface ProductItem {
+  id: string;
+  title: string;
+  link: string;
+  image_url: string;
+  order_index: number;
+  is_active: boolean;
+}
 
 const AdminProducts = () => {
   const { data, isLoading, error } = useProducts();
+  const queryClient = useQueryClient();
+  
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<ProductItem | null>(null);
+  const [deleteItem, setDeleteItem] = useState<ProductItem | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<ProductFormData>({
+    resolver: zodResolver(productSchema),
+    defaultValues: {
+      title: '',
+      link: '',
+      order_index: 0,
+    },
+  });
+
+  // Handle image file selection
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        toast.error('File harus berupa gambar');
+        return;
+      }
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('Ukuran file maksimal 5MB');
+        return;
+      }
+      setImageFile(file);
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Upload image to Supabase Storage
+  const uploadImage = async (file: File): Promise<string> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
+    const filePath = `products/${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('product-images')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: false,
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data: { publicUrl } } = supabase.storage
+      .from('product-images')
+      .getPublicUrl(filePath);
+
+    return publicUrl;
+  };
+
+  // Delete old image from storage
+  const deleteOldImage = async (imageUrl: string) => {
+    try {
+      // Extract path from URL
+      const urlParts = imageUrl.split('/product-images/');
+      if (urlParts.length > 1) {
+        const filePath = urlParts[1];
+        await supabase.storage.from('product-images').remove([`products/${filePath}`]);
+      }
+    } catch (err) {
+      console.error('Error deleting old image:', err);
+    }
+  };
+
+  // Create mutation
+  const createMutation = useMutation({
+    mutationFn: async (formData: ProductFormData) => {
+      if (!imageFile) {
+        throw new Error('Gambar wajib diupload');
+      }
+
+      setUploadingImage(true);
+      const imageUrl = await uploadImage(imageFile);
+      setUploadingImage(false);
+
+      const { error } = await supabase.from('products').insert([{
+        title: formData.title,
+        link: formData.link,
+        image_url: imageUrl,
+        order_index: formData.order_index,
+        is_active: true,
+      }]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      toast.success('Product berhasil ditambahkan!');
+      resetForm();
+    },
+    onError: (error: any) => {
+      setUploadingImage(false);
+      toast.error(`Gagal menambahkan: ${error.message}`);
+    },
+  });
+
+  // Update mutation
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, formData, oldImageUrl }: { id: string; formData: ProductFormData; oldImageUrl: string }) => {
+      let imageUrl = oldImageUrl;
+
+      // If new image is uploaded, upload it and delete old one
+      if (imageFile) {
+        setUploadingImage(true);
+        imageUrl = await uploadImage(imageFile);
+        await deleteOldImage(oldImageUrl);
+        setUploadingImage(false);
+      }
+
+      const { error } = await supabase
+        .from('products')
+        .update({
+          title: formData.title,
+          link: formData.link,
+          image_url: imageUrl,
+          order_index: formData.order_index,
+        })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      toast.success('Product berhasil diupdate!');
+      resetForm();
+    },
+    onError: (error: any) => {
+      setUploadingImage(false);
+      toast.error(`Gagal mengupdate: ${error.message}`);
+    },
+  });
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: async ({ id, imageUrl }: { id: string; imageUrl: string }) => {
+      const { error } = await supabase.from('products').delete().eq('id', id);
+      if (error) throw error;
+      // Delete image from storage
+      await deleteOldImage(imageUrl);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      toast.success('Product berhasil dihapus!');
+      setDeleteItem(null);
+    },
+    onError: (error: any) => {
+      toast.error(`Gagal menghapus: ${error.message}`);
+    },
+  });
+
+  const resetForm = () => {
+    setIsDialogOpen(false);
+    setEditingItem(null);
+    setImageFile(null);
+    setImagePreview(null);
+    reset();
+  };
+
+  const onSubmit = (formData: ProductFormData) => {
+    if (editingItem) {
+      updateMutation.mutate({ 
+        id: editingItem.id, 
+        formData,
+        oldImageUrl: editingItem.image_url 
+      });
+    } else {
+      createMutation.mutate(formData);
+    }
+  };
+
+  const handleEdit = (item: ProductItem) => {
+    setEditingItem(item);
+    setImagePreview(item.image_url);
+    reset({
+      title: item.title,
+      link: item.link,
+      order_index: item.order_index,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleAdd = () => {
+    setEditingItem(null);
+    setImageFile(null);
+    setImagePreview(null);
+    reset({
+      title: '',
+      link: '',
+      order_index: data ? data.length : 0,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleDelete = () => {
+    if (deleteItem) {
+      deleteMutation.mutate({ 
+        id: deleteItem.id, 
+        imageUrl: deleteItem.image_url 
+      });
+    }
+  };
+
+  const removeImagePreview = () => {
+    setImageFile(null);
+    setImagePreview(editingItem?.image_url || null);
+  };
 
   return (
     <AdminLayout title="Products">
+      <div className="mb-4">
+        <Button onClick={handleAdd}>
+          <Plus className="w-4 h-4 mr-2" />
+          Tambah Product
+        </Button>
+      </div>
+
       {isLoading && <p>Loading...</p>}
       {error && <p className="text-destructive">Gagal memuat products.</p>}
-      <ul className="space-y-2 mt-2">
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {data?.map((item) => (
-          <li key={item.id} className="border rounded-md px-3 py-2 flex justify-between items-center">
-            <div>
-              <p className="font-semibold">{item.title}</p>
-              <p className="text-xs text-muted-foreground">{item.link}</p>
+          <div key={item.id} className="border rounded-lg overflow-hidden">
+            <img 
+              src={item.image_url} 
+              alt={item.title} 
+              className="w-full h-48 object-cover"
+            />
+            <div className="p-4">
+              <p className="font-semibold mb-1">{item.title}</p>
+              <p className="text-xs text-muted-foreground truncate mb-2">{item.link}</p>
+              <p className="text-xs text-muted-foreground mb-3">Order: {item.order_index}</p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleEdit(item as ProductItem)}
+                  className="flex-1"
+                >
+                  <Pencil className="w-4 h-4 mr-1" />
+                  Edit
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setDeleteItem(item as ProductItem)}
+                  className="flex-1"
+                >
+                  <Trash2 className="w-4 h-4 mr-1" />
+                  Hapus
+                </Button>
+              </div>
             </div>
-          </li>
+          </div>
         ))}
-      </ul>
+      </div>
+
+      {/* Add/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={(open) => !open && resetForm()}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? 'Edit Product' : 'Tambah Product'}</DialogTitle>
+            <DialogDescription>
+              {editingItem ? 'Update informasi product.' : 'Tambahkan product baru ke carousel.'}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {/* Image Upload */}
+            <div>
+              <Label>Gambar Product</Label>
+              {imagePreview ? (
+                <div className="relative mt-2">
+                  <img 
+                    src={imagePreview} 
+                    alt="Preview" 
+                    className="w-full h-48 object-cover rounded-md border"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="absolute top-2 right-2"
+                    onClick={removeImagePreview}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="mt-2">
+                  <Label 
+                    htmlFor="image-upload"
+                    className="flex items-center justify-center w-full h-32 border-2 border-dashed rounded-md cursor-pointer hover:bg-accent"
+                  >
+                    <div className="text-center">
+                      <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+                      <span className="text-sm text-muted-foreground">
+                        Klik untuk upload gambar
+                      </span>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Max 5MB (JPG, PNG, WEBP)
+                      </p>
+                    </div>
+                  </Label>
+                  <Input
+                    id="image-upload"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleImageChange}
+                  />
+                </div>
+              )}
+              {!editingItem && !imageFile && (
+                <p className="text-sm text-destructive mt-1">Gambar wajib diupload</p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="title">Title</Label>
+              <Input id="title" {...register('title')} />
+              {errors.title && <p className="text-sm text-destructive mt-1">{errors.title.message}</p>}
+            </div>
+            
+            <div>
+              <Label htmlFor="link">Link URL</Label>
+              <Input id="link" {...register('link')} placeholder="https://example.com" />
+              {errors.link && <p className="text-sm text-destructive mt-1">{errors.link.message}</p>}
+            </div>
+            
+            <div>
+              <Label htmlFor="order_index">Order Index</Label>
+              <Input id="order_index" type="number" {...register('order_index')} />
+              {errors.order_index && <p className="text-sm text-destructive mt-1">{errors.order_index.message}</p>}
+            </div>
+            
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={resetForm}>
+                Batal
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={createMutation.isPending || updateMutation.isPending || uploadingImage}
+              >
+                {uploadingImage ? 'Mengupload...' : (createMutation.isPending || updateMutation.isPending) ? 'Menyimpan...' : 'Simpan'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Product?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Apakah Anda yakin ingin menghapus "{deleteItem?.title}"? Gambar product juga akan dihapus dari storage. Tindakan ini tidak dapat dibatalkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending ? 'Menghapus...' : 'Hapus'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminLayout>
   );
 };
