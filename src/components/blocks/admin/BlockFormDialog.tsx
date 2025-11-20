@@ -26,6 +26,7 @@ import { Tables } from '@/integrations/supabase/types';
 import { useToast } from '@/hooks/use-toast';
 import { BlockTypeSelector } from './BlockTypeSelector';
 import { LayoutStyleSelector } from './LayoutStyleSelector';
+import { BlockContentHelper } from './BlockContentHelper';
 import { Loader2 } from 'lucide-react';
 
 type ContentBlock = Tables<'content_blocks'>;
@@ -47,6 +48,7 @@ interface BlockFormDialogProps {
 export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [selectedType, setSelectedType] = useState('text');
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,6 +63,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
 
   useEffect(() => {
     if (block) {
+      setSelectedType(block.type);
       form.reset({
         type: block.type,
         title: block.title,
@@ -69,6 +72,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
         is_active: block.is_active ?? true,
       });
     } else {
+      setSelectedType('text');
       form.reset({
         type: 'text',
         title: '',
@@ -171,7 +175,13 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
                 <FormItem>
                   <FormLabel>Block Type</FormLabel>
                   <FormControl>
-                    <BlockTypeSelector value={field.value} onChange={field.onChange} />
+                    <BlockTypeSelector 
+                      value={field.value} 
+                      onChange={(value) => {
+                        field.onChange(value);
+                        setSelectedType(value);
+                      }} 
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -205,6 +215,8 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
                 </FormItem>
               )}
             />
+
+            <BlockContentHelper blockType={selectedType} />
 
             <FormField
               control={form.control}
