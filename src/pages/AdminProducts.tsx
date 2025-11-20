@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Upload, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Upload, X, ArrowUp, ArrowDown } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -195,6 +195,38 @@ const AdminProducts = () => {
     },
   });
 
+  // Reorder mutation
+  const reorderMutation = useMutation({
+    mutationFn: async ({ id, newOrder }: { id: string; newOrder: number }) => {
+      const { error } = await supabase
+        .from('products')
+        .update({ order_index: newOrder })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      toast.success('Urutan berhasil diubah!');
+    },
+    onError: (error: any) => {
+      toast.error(`Gagal mengubah urutan: ${error.message}`);
+    },
+  });
+
+  const handleMoveUp = (item: ProductItem, index: number) => {
+    if (index === 0 || !data) return;
+    const prevItem = data[index - 1];
+    reorderMutation.mutate({ id: item.id, newOrder: prevItem.order_index });
+    reorderMutation.mutate({ id: prevItem.id, newOrder: item.order_index });
+  };
+
+  const handleMoveDown = (item: ProductItem, index: number) => {
+    if (!data || index === data.length - 1) return;
+    const nextItem = data[index + 1];
+    reorderMutation.mutate({ id: item.id, newOrder: nextItem.order_index });
+    reorderMutation.mutate({ id: nextItem.id, newOrder: item.order_index });
+  };
+
   const resetForm = () => {
     setIsDialogOpen(false);
     setEditingItem(null);
@@ -265,7 +297,7 @@ const AdminProducts = () => {
       {error && <p className="text-destructive">Gagal memuat products.</p>}
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {data?.map((item) => (
+        {data?.map((item, index) => (
           <div key={item.id} className="border rounded-lg overflow-hidden">
             <img 
               src={item.image_url} 
@@ -276,6 +308,26 @@ const AdminProducts = () => {
               <p className="font-semibold mb-1">{item.title}</p>
               <p className="text-xs text-muted-foreground truncate mb-2">{item.link}</p>
               <p className="text-xs text-muted-foreground mb-3">Order: {item.order_index}</p>
+              <div className="flex gap-2 mb-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleMoveUp(item as ProductItem, index)}
+                  disabled={index === 0 || reorderMutation.isPending}
+                  className="flex-1"
+                >
+                  <ArrowUp className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleMoveDown(item as ProductItem, index)}
+                  disabled={!data || index === data.length - 1 || reorderMutation.isPending}
+                  className="flex-1"
+                >
+                  <ArrowDown className="w-4 h-4" />
+                </Button>
+              </div>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
