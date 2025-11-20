@@ -250,7 +250,17 @@ const Index = () => {
           </div>
           
           {/* Footer with Social Links */}
-          <Footer />
+      <Footer />
+      
+      {/* Admin Login Link */}
+      <div className="text-center py-4">
+        <a 
+          href="/admin/login" 
+          className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+        >
+          Admin Access
+        </a>
+      </div>
           
         </div>
       </div>
