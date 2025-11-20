@@ -1,6 +1,7 @@
 
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Youtube, Facebook, Instagram, MessageCircle, ShoppingBag, AtSign } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 interface ProfileHeaderProps {
   name: string;
@@ -9,12 +10,48 @@ interface ProfileHeaderProps {
 }
 
 export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
+  const navigate = useNavigate();
+  const [clickCount, setClickCount] = useState(0);
+  const clickTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleAvatarClick = () => {
+    setClickCount(prev => prev + 1);
+    
+    // Clear existing timer
+    if (clickTimerRef.current) {
+      clearTimeout(clickTimerRef.current);
+    }
+    
+    // Set new timer to reset count after 500ms
+    clickTimerRef.current = setTimeout(() => {
+      setClickCount(0);
+    }, 500);
+  };
+
+  useEffect(() => {
+    if (clickCount === 3) {
+      navigate('/admin/login');
+      setClickCount(0);
+    }
+  }, [clickCount, navigate]);
+
+  useEffect(() => {
+    return () => {
+      if (clickTimerRef.current) {
+        clearTimeout(clickTimerRef.current);
+      }
+    };
+  }, []);
+
   return (
     <div className="flex flex-col items-center mb-6 animate-fade-in">
       {/* Avatar with glow effect */}
       <div className="relative mb-3">
         <div className="absolute inset-0 rounded-full bg-blue-400 bg-opacity-20 blur-md"></div>
-        <div className="w-28 h-28 rounded-full border-2 border-blue-400/30 overflow-hidden relative z-10">
+        <div 
+          className="w-28 h-28 rounded-full border-2 border-blue-400/30 overflow-hidden relative z-10 cursor-pointer select-none"
+          onClick={handleAvatarClick}
+        >
           <img
             src={avatarUrl || "/placeholder.svg"}
             alt={name}

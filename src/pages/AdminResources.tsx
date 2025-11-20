@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -115,6 +115,38 @@ const AdminResources = () => {
     },
   });
 
+  // Reorder mutation
+  const reorderMutation = useMutation({
+    mutationFn: async ({ id, newOrder }: { id: string; newOrder: number }) => {
+      const { error } = await supabase
+        .from('free_resources')
+        .update({ order_index: newOrder })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['free-resources'] });
+      toast.success('Urutan berhasil diubah!');
+    },
+    onError: (error: any) => {
+      toast.error(`Gagal mengubah urutan: ${error.message}`);
+    },
+  });
+
+  const handleMoveUp = (item: ResourceItem, index: number) => {
+    if (index === 0 || !data) return;
+    const prevItem = data[index - 1];
+    reorderMutation.mutate({ id: item.id, newOrder: prevItem.order_index });
+    reorderMutation.mutate({ id: prevItem.id, newOrder: item.order_index });
+  };
+
+  const handleMoveDown = (item: ResourceItem, index: number) => {
+    if (!data || index === data.length - 1) return;
+    const nextItem = data[index + 1];
+    reorderMutation.mutate({ id: item.id, newOrder: nextItem.order_index });
+    reorderMutation.mutate({ id: nextItem.id, newOrder: item.order_index });
+  };
+
   const onSubmit = (formData: ResourceFormData) => {
     if (editingItem) {
       updateMutation.mutate({ id: editingItem.id, formData });
@@ -164,7 +196,7 @@ const AdminResources = () => {
       {error && <p className="text-destructive">Gagal memuat resources.</p>}
       
       <ul className="space-y-2">
-        {data?.map((item) => (
+        {data?.map((item, index) => (
           <li key={item.id} className="border rounded-md px-4 py-3 flex justify-between items-start">
             <div className="flex-1">
               <p className="font-semibold">{item.title}</p>
@@ -172,6 +204,22 @@ const AdminResources = () => {
               <p className="text-xs text-muted-foreground mt-1">Order: {item.order_index}</p>
             </div>
             <div className="flex gap-2 ml-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleMoveUp(item as ResourceItem, index)}
+                disabled={index === 0 || reorderMutation.isPending}
+              >
+                <ArrowUp className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleMoveDown(item as ResourceItem, index)}
+                disabled={!data || index === data.length - 1 || reorderMutation.isPending}
+              >
+                <ArrowDown className="w-4 h-4" />
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
