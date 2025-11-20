@@ -28,7 +28,7 @@ const AdminLogin = () => {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -37,17 +37,6 @@ const AdminLogin = () => {
       });
 
       if (error) throw error;
-
-      // If signup successful and email is jagofeedmediatama@gmail.com, assign admin role
-      if (data.user && email === 'jagofeedmediatama@gmail.com') {
-        const { error: roleError } = await supabase
-          .from('user_roles')
-          .insert({ user_id: data.user.id, role: 'admin' });
-        
-        if (roleError) {
-          console.error('Error assigning admin role:', roleError);
-        }
-      }
 
       toast.success('Akun admin berhasil dibuat! Silakan login.');
       setIsSignup(false);
