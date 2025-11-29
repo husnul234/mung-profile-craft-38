@@ -12,7 +12,6 @@ import { SocialProofNotification } from '@/components/SocialProofNotification';
 import ToolsSection from '@/components/ToolsSection';
 import { WorkshopSection } from '@/components/WorkshopSection';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
-import { ThemeSelector } from '@/components/ThemeSelector';
 import { useTheme } from '@/hooks/useTheme';
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 import { useContentBlocks } from '@/hooks/useContentBlocks';
@@ -23,7 +22,7 @@ const Index = () => {
   const { toast } = useToast();
   const { trackView } = useAnalytics();
   useTimeTracking('main_page');
-  const { theme, setTheme } = useTheme();
+  useTheme(); // Load theme
   
   // Dynamic block system hooks
   const { blocks, loading: blocksLoading } = useContentBlocks();
@@ -119,9 +118,6 @@ const Index = () => {
   const isLoading = blocksLoading || preferencesLoading;
 
   return <div className="min-h-screen text-white">
-      {/* Theme Selector */}
-      <ThemeSelector currentTheme={theme} onThemeChange={setTheme} />
-      
       {/* Social Proof Notifications */}
       <SocialProofNotification />
       

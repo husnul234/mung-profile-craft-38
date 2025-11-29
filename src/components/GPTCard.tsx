@@ -14,7 +14,7 @@ export function GPTCard({ title, imageUrl, gptUrl }: GPTCardProps) {
 
   return (
     <div 
-      className="bg-purple-900/40 rounded-lg p-4 cursor-pointer hover:bg-purple-900/60 transition-all duration-200 border border-purple-300/20"
+      className="bg-card/60 backdrop-blur-sm rounded-lg p-4 cursor-pointer hover:bg-card/80 transition-all duration-200 border border-border/40 hover:border-border/60"
       onClick={handleClick}
     >
       <div className="flex items-center space-x-3">
@@ -24,10 +24,10 @@ export function GPTCard({ title, imageUrl, gptUrl }: GPTCardProps) {
           className="w-12 h-12 rounded-lg object-cover"
         />
         <div className="flex-1">
-          <h4 className="text-white font-medium text-sm">{title}</h4>
-          <p className="text-purple-200 text-xs">Custom GPT</p>
+          <h4 className="text-foreground font-medium text-sm">{title}</h4>
+          <p className="text-muted-foreground text-xs">Custom GPT</p>
         </div>
-        <ExternalLink className="w-4 h-4 text-purple-300" />
+        <ExternalLink className="w-4 h-4 text-muted-foreground" />
       </div>
     </div>
   );
