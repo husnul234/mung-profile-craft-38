@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { useAdmin } from '@/hooks/useAdmin';
 import { toast } from 'sonner';
 import { AdminSidebar } from './AdminSidebar';
+import { ThemeSelector } from '@/components/ThemeSelector';
+import { useTheme } from '@/hooks/useTheme';
 
 interface AdminLayoutProps {
   title: string;
@@ -14,6 +16,7 @@ interface AdminLayoutProps {
 export const AdminLayout = ({ title, children }: AdminLayoutProps) => {
   const navigate = useNavigate();
   const { user, isAdmin, isLoading } = useAdmin();
+  const { theme, setTheme } = useTheme();
 
   useEffect(() => {
     if (!isLoading && (!user || !isAdmin)) {
@@ -42,7 +45,10 @@ export const AdminLayout = ({ title, children }: AdminLayoutProps) => {
         <header className="border-b">
           <div className="px-4 py-4 flex justify-between items-center">
             <h1 className="text-2xl font-bold">{title}</h1>
-            <Button onClick={handleLogout} variant="outline">Logout</Button>
+            <div className="flex items-center gap-2">
+              <ThemeSelector currentTheme={theme} onThemeChange={setTheme} />
+              <Button onClick={handleLogout} variant="outline">Logout</Button>
+            </div>
           </div>
         </header>
         <main className="px-4 py-6 max-w-6xl w-full mx-auto">
