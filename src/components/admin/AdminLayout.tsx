@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { AdminSidebar } from './AdminSidebar';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import { useTheme } from '@/hooks/useTheme';
+import { Menu } from 'lucide-react';
 
 interface AdminLayoutProps {
   title: string;
@@ -17,6 +18,7 @@ export const AdminLayout = ({ title, children }: AdminLayoutProps) => {
   const navigate = useNavigate();
   const { user, isAdmin, isLoading } = useAdmin();
   const { theme, setTheme } = useTheme();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading && (!user || !isAdmin)) {
@@ -40,11 +42,21 @@ export const AdminLayout = ({ title, children }: AdminLayoutProps) => {
 
   return (
     <div className="min-h-screen bg-background flex">
-      <AdminSidebar />
+      <AdminSidebar mobileOpen={mobileMenuOpen} setMobileOpen={setMobileMenuOpen} />
       <div className="flex-1 flex flex-col">
         <header className="border-b">
           <div className="px-4 py-4 flex justify-between items-center">
-            <h1 className="text-2xl font-bold">{title}</h1>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="md:hidden"
+                onClick={() => setMobileMenuOpen(true)}
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+              <h1 className="text-2xl font-bold">{title}</h1>
+            </div>
             <div className="flex items-center gap-2">
               <ThemeSelector currentTheme={theme} onThemeChange={setTheme} />
               <Button onClick={handleLogout} variant="outline">Logout</Button>
