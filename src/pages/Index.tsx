@@ -7,7 +7,6 @@ import { Footer } from '@/components/Footer';
 import { Clock } from '@/components/Clock';
 import { FreeResourcesCarousel } from '@/components/FreeResourcesCarousel';
 import { useToast } from '@/hooks/use-toast';
-import { SocialProofNotification } from '@/components/SocialProofNotification';
 import ToolsSection from '@/components/ToolsSection';
 import { WorkshopSection } from '@/components/WorkshopSection';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
@@ -94,9 +93,6 @@ const Index = () => {
   const isLoading = blocksLoading || preferencesLoading;
 
   return <div className="min-h-screen text-white">
-      {/* Social Proof Notifications */}
-      <SocialProofNotification />
-      
       {/* Announcement Popup */}
       <AnnouncementPopup />
       
