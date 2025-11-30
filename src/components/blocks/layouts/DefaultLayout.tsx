@@ -6,6 +6,16 @@ import { WorkshopsBlock } from '../types/WorkshopsBlock';
 import { ResourcesBlock } from '../types/ResourcesBlock';
 import { CustomHtmlBlock } from '../types/CustomHtmlBlock';
 import { ImageGalleryBlock } from '../types/ImageGalleryBlock';
+import { VideoBlock } from '../types/VideoBlock';
+import { FaqBlock } from '../types/FaqBlock';
+import { TestimonialBlock } from '../types/TestimonialBlock';
+import { ContactFormBlock } from '../types/ContactFormBlock';
+import { CtaBlock } from '../types/CtaBlock';
+import { ButtonBlock } from '../types/ButtonBlock';
+import { ListBlock } from '../types/ListBlock';
+import { EmbedBlock } from '../types/EmbedBlock';
+import { DividerBlock } from '../types/DividerBlock';
+import { SpacerBlock } from '../types/SpacerBlock';
 
 type ContentBlock = Tables<'content_blocks'>;
 
@@ -30,6 +40,26 @@ export function DefaultLayout({ block }: DefaultLayoutProps) {
       return <CustomHtmlBlock block={block} />;
     case 'image_gallery':
       return <ImageGalleryBlock block={block} />;
+    case 'video':
+      return <VideoBlock block={block} />;
+    case 'faq':
+      return <FaqBlock block={block} />;
+    case 'testimonial':
+      return <TestimonialBlock block={block} />;
+    case 'contact_form':
+      return <ContactFormBlock block={block} />;
+    case 'cta':
+      return <CtaBlock block={block} />;
+    case 'button':
+      return <ButtonBlock block={block} />;
+    case 'list':
+      return <ListBlock block={block} />;
+    case 'embed':
+      return <EmbedBlock block={block} />;
+    case 'divider':
+      return <DividerBlock block={block} />;
+    case 'spacer':
+      return <SpacerBlock block={block} />;
     default:
       return (
         <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
