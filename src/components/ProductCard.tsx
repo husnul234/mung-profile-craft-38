@@ -54,14 +54,14 @@ export function ProductCard({ product, variant = 'default' }: ProductCardProps) 
   };
 
   const cardClasses = variant === 'compact' 
-    ? 'w-[280px] flex-shrink-0' 
+    ? 'w-[320px] flex-shrink-0' 
     : variant === 'large'
-    ? 'max-w-lg'
+    ? 'max-w-2xl'
     : 'w-full';
 
   return (
-    <div className={`${cardClasses} bg-card rounded-lg border border-border overflow-hidden shadow-sm hover:shadow-md transition-shadow`}>
-      <AspectRatio ratio={16/9}>
+    <div className={`${cardClasses} bg-card rounded-xl border border-border overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300`}>
+      <AspectRatio ratio={4/3}>
         <img
           src={product.image_url}
           alt={product.title}
@@ -69,25 +69,25 @@ export function ProductCard({ product, variant = 'default' }: ProductCardProps) 
         />
       </AspectRatio>
       
-      <div className="p-4 space-y-3">
-        <h3 className="font-bold text-lg text-foreground line-clamp-2">
+      <div className="p-5 space-y-4">
+        <h3 className="font-bold text-xl text-foreground line-clamp-2 min-h-[56px]">
           {product.title}
         </h3>
         
         {product.description && (
-          <p className="text-sm text-muted-foreground line-clamp-2">
+          <p className="text-sm text-muted-foreground line-clamp-2 min-h-[40px]">
             {product.description}
           </p>
         )}
         
-        <div className="space-y-1">
+        <div className="space-y-1 py-2">
           {product.original_price && product.original_price > 0 && (
-            <p className="text-sm text-muted-foreground line-through">
+            <p className="text-sm text-red-500 line-through">
               {formatPrice(product.original_price)}
             </p>
           )}
           {product.price && product.price > 0 && (
-            <p className="text-xl font-bold text-foreground">
+            <p className="text-2xl font-bold text-green-600">
               {formatPrice(product.price)}
             </p>
           )}
@@ -95,9 +95,10 @@ export function ProductCard({ product, variant = 'default' }: ProductCardProps) 
         
         <Button
           onClick={handleClick}
-          className={`w-full ${buttonColor}`}
+          className={`w-full ${buttonColor} h-12 text-base font-bold`}
+          size="lg"
         >
-          <Icon className="w-4 h-4 mr-2" />
+          <Icon className="w-5 h-5 mr-2" />
           {product.button_text}
         </Button>
       </div>
