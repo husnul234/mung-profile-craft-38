@@ -290,3 +290,89 @@
   background-color: hsl(var(--background));
   border-color: hsl(var(--border));
 }
+
+/* Custom Typography Styles for Plain Text Blocks */
+.prose-custom h1 {
+  @apply text-4xl font-bold mb-4 mt-6;
+}
+
+.prose-custom h2 {
+  @apply text-3xl font-bold mb-3 mt-5;
+}
+
+.prose-custom h3 {
+  @apply text-2xl font-bold mb-3 mt-4;
+}
+
+.prose-custom h4 {
+  @apply text-xl font-bold mb-2 mt-3;
+}
+
+.prose-custom h5 {
+  @apply text-lg font-bold mb-2 mt-3;
+}
+
+.prose-custom h6 {
+  @apply text-base font-bold mb-2 mt-2;
+}
+
+.prose-custom p {
+  @apply mb-4 leading-relaxed;
+}
+
+.prose-custom ul {
+  @apply list-disc pl-6 mb-4;
+}
+
+.prose-custom ol {
+  @apply list-decimal pl-6 mb-4;
+}
+
+.prose-custom li {
+  @apply mb-1;
+}
+
+.prose-custom blockquote {
+  @apply border-l-4 border-primary pl-4 italic my-4;
+}
+
+.prose-custom a {
+  @apply text-primary hover:underline;
+}
+
+.prose-custom strong {
+  @apply font-bold;
+}
+
+.prose-custom em {
+  @apply italic;
+}
+
+.prose-custom code {
+  @apply bg-muted px-1 py-0.5 rounded text-sm font-mono;
+}
+
+.prose-custom pre {
+  @apply bg-muted p-4 rounded-lg overflow-x-auto mb-4;
+}
+
+.prose-custom img {
+  @apply max-w-full h-auto rounded-lg my-4;
+}
+
+.prose-custom hr {
+  @apply border-border my-6;
+}
+
+/* Font size utilities from Quill */
+.prose-custom .ql-size-small {
+  @apply text-sm;
+}
+
+.prose-custom .ql-size-large {
+  @apply text-lg;
+}
+
+.prose-custom .ql-size-huge {
+  @apply text-2xl;
+}
