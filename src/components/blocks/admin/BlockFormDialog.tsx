@@ -20,13 +20,15 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { Tables } from '@/integrations/supabase/types';
 import { useToast } from '@/hooks/use-toast';
 import { BlockTypeSelector } from './BlockTypeSelector';
 import { LayoutStyleSelector } from './LayoutStyleSelector';
-import { BlockContentHelper } from './BlockContentHelper';
+import { TextBlockEditor } from './editors/TextBlockEditor';
+import { CustomHtmlEditor } from './editors/CustomHtmlEditor';
+import { ImageGalleryEditor } from './editors/ImageGalleryEditor';
+import { DataBlockInfo } from './editors/DataBlockInfo';
 import { Loader2 } from 'lucide-react';
 
 type ContentBlock = Tables<'content_blocks'>;
@@ -35,7 +37,7 @@ const formSchema = z.object({
   type: z.string().min(1, 'Block type is required'),
   title: z.string().min(1, 'Title is required').max(200),
   layout_style: z.string().min(1, 'Layout style is required'),
-  content: z.string().min(1, 'Content is required'),
+  content: z.any(),
   is_active: z.boolean().default(true),
 });
 
@@ -56,7 +58,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
       type: 'text',
       title: '',
       layout_style: 'default',
-      content: '{}',
+      content: { text: '', html: '' },
       is_active: true,
     },
   });
@@ -68,7 +70,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
         type: block.type,
         title: block.title,
         layout_style: block.layout_style,
-        content: JSON.stringify(block.content, null, 2),
+        content: block.content,
         is_active: block.is_active ?? true,
       });
     } else {
@@ -77,7 +79,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
         type: 'text',
         title: '',
         layout_style: 'default',
-        content: '{}',
+        content: { text: '', html: '' },
         is_active: true,
       });
     }
@@ -86,16 +88,11 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       setLoading(true);
-      let contentJson;
-      try {
-        contentJson = JSON.parse(values.content);
-      } catch {
-        toast({
-          title: "Invalid JSON",
-          description: "Content must be valid JSON",
-          variant: "destructive",
-        });
-        return;
+      
+      // For data blocks (tools, products, workshops, resources), use empty object
+      let contentJson = values.content;
+      if (['tools', 'products', 'workshops', 'resources'].includes(values.type)) {
+        contentJson = {};
       }
 
       if (block) {
@@ -113,8 +110,8 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
         if (error) throw error;
 
         toast({
-          title: "Success",
-          description: "Block updated successfully",
+          title: "Berhasil",
+          description: "Blok berhasil diupdate",
         });
       } else {
         const { data: maxOrder } = await supabase
@@ -138,8 +135,8 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
         if (error) throw error;
 
         toast({
-          title: "Success",
-          description: "Block created successfully",
+          title: "Berhasil",
+          description: "Blok berhasil dibuat",
         });
       }
 
@@ -148,7 +145,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
       console.error('Error saving block:', error);
       toast({
         title: "Error",
-        description: "Failed to save block",
+        description: "Gagal menyimpan blok",
         variant: "destructive",
       });
     } finally {
@@ -216,25 +213,13 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
               )}
             />
 
-            <BlockContentHelper blockType={selectedType} />
-
-            <FormField
-              control={form.control}
-              name="content"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Content (JSON)</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder='{"text": "Your content here"}'
-                      className="font-mono text-sm min-h-[200px]"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {/* Dynamic content editor based on block type */}
+            {selectedType === 'text' && <TextBlockEditor form={form} />}
+            {selectedType === 'custom_html' && <CustomHtmlEditor form={form} />}
+            {selectedType === 'image_gallery' && <ImageGalleryEditor form={form} />}
+            {['tools', 'products', 'workshops', 'resources'].includes(selectedType) && (
+              <DataBlockInfo blockType={selectedType as any} />
+            )}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
