@@ -32,7 +32,7 @@ export function DefaultLayout({ block, layoutStyle = 'default' }: DefaultLayoutP
       <div className="w-full">
         {content.html ? (
           <div
-            className="prose prose-sm max-w-none"
+            className="prose prose-lg prose-custom max-w-none dark:prose-invert"
             dangerouslySetInnerHTML={{ __html: content.html }}
           />
         ) : (
