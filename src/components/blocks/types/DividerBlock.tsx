@@ -4,9 +4,10 @@ type ContentBlock = Tables<'content_blocks'>;
 
 interface DividerBlockProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function DividerBlock({ block }: DividerBlockProps) {
+export function DividerBlock({ block, layoutStyle = 'default' }: DividerBlockProps) {
   const content = block.content as {
     style?: 'line' | 'dots' | 'gradient' | 'space';
     thickness?: 'thin' | 'medium' | 'thick';

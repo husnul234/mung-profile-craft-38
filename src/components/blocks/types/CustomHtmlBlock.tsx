@@ -5,9 +5,10 @@ type ContentBlock = Tables<'content_blocks'>;
 
 interface CustomHtmlBlockProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function CustomHtmlBlock({ block }: CustomHtmlBlockProps) {
+export function CustomHtmlBlock({ block, layoutStyle = 'default' }: CustomHtmlBlockProps) {
   const content = block.content as { html?: string };
 
   if (!content.html) {

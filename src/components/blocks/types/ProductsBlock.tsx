@@ -10,9 +10,10 @@ type Product = Tables<'products'>;
 
 interface ProductsBlockProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function ProductsBlock({ block }: ProductsBlockProps) {
+export function ProductsBlock({ block, layoutStyle = 'default' }: ProductsBlockProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 

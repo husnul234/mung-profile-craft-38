@@ -4,9 +4,10 @@ type ContentBlock = Tables<'content_blocks'>;
 
 interface EmbedBlockProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function EmbedBlock({ block }: EmbedBlockProps) {
+export function EmbedBlock({ block, layoutStyle = 'default' }: EmbedBlockProps) {
   const content = block.content as {
     embed_code?: string;
     height?: string;

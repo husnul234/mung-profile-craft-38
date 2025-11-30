@@ -10,9 +10,10 @@ type WorkshopItem = Tables<'workshop_items'>;
 
 interface WorkshopsBlockProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function WorkshopsBlock({ block }: WorkshopsBlockProps) {
+export function WorkshopsBlock({ block, layoutStyle = 'default' }: WorkshopsBlockProps) {
   const [workshops, setWorkshops] = useState<WorkshopItem[]>([]);
   const [loading, setLoading] = useState(true);
 

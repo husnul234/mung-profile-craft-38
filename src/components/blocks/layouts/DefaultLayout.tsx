@@ -21,45 +21,46 @@ type ContentBlock = Tables<'content_blocks'>;
 
 interface DefaultLayoutProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function DefaultLayout({ block }: DefaultLayoutProps) {
-  // Route to specific block type component
+export function DefaultLayout({ block, layoutStyle = 'default' }: DefaultLayoutProps) {
+  // Route to specific block type component with layoutStyle
   switch (block.type) {
     case 'text':
-      return <TextBlock block={block} />;
+      return <TextBlock block={block} layoutStyle={layoutStyle} />;
     case 'tools':
-      return <ToolsBlock block={block} />;
+      return <ToolsBlock block={block} layoutStyle={layoutStyle} />;
     case 'products':
-      return <ProductsBlock block={block} />;
+      return <ProductsBlock block={block} layoutStyle={layoutStyle} />;
     case 'workshops':
-      return <WorkshopsBlock block={block} />;
+      return <WorkshopsBlock block={block} layoutStyle={layoutStyle} />;
     case 'resources':
-      return <ResourcesBlock block={block} />;
+      return <ResourcesBlock block={block} layoutStyle={layoutStyle} />;
     case 'custom_html':
-      return <CustomHtmlBlock block={block} />;
+      return <CustomHtmlBlock block={block} layoutStyle={layoutStyle} />;
     case 'image_gallery':
-      return <ImageGalleryBlock block={block} />;
+      return <ImageGalleryBlock block={block} layoutStyle={layoutStyle} />;
     case 'video':
-      return <VideoBlock block={block} />;
+      return <VideoBlock block={block} layoutStyle={layoutStyle} />;
     case 'faq':
-      return <FaqBlock block={block} />;
+      return <FaqBlock block={block} layoutStyle={layoutStyle} />;
     case 'testimonial':
-      return <TestimonialBlock block={block} />;
+      return <TestimonialBlock block={block} layoutStyle={layoutStyle} />;
     case 'contact_form':
-      return <ContactFormBlock block={block} />;
+      return <ContactFormBlock block={block} layoutStyle={layoutStyle} />;
     case 'cta':
-      return <CtaBlock block={block} />;
+      return <CtaBlock block={block} layoutStyle={layoutStyle} />;
     case 'button':
-      return <ButtonBlock block={block} />;
+      return <ButtonBlock block={block} layoutStyle={layoutStyle} />;
     case 'list':
-      return <ListBlock block={block} />;
+      return <ListBlock block={block} layoutStyle={layoutStyle} />;
     case 'embed':
-      return <EmbedBlock block={block} />;
+      return <EmbedBlock block={block} layoutStyle={layoutStyle} />;
     case 'divider':
-      return <DividerBlock block={block} />;
+      return <DividerBlock block={block} layoutStyle={layoutStyle} />;
     case 'spacer':
-      return <SpacerBlock block={block} />;
+      return <SpacerBlock block={block} layoutStyle={layoutStyle} />;
     default:
       return (
         <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
