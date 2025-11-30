@@ -61,7 +61,7 @@ export function ProductCard({ product, variant = 'default' }: ProductCardProps) 
 
   return (
     <div className={`${cardClasses} bg-card rounded-xl border border-border overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300`}>
-      <AspectRatio ratio={3/4}>
+      <AspectRatio ratio={4/3}>
         <img
           src={product.image_url}
           alt={product.title}
@@ -69,38 +69,40 @@ export function ProductCard({ product, variant = 'default' }: ProductCardProps) 
         />
       </AspectRatio>
       
-      <div className="p-4 space-y-3">
-        <h3 className="font-bold text-base text-foreground line-clamp-2 min-h-[40px]">
+      <div className="p-3 space-y-2">
+        <h3 className="font-bold text-base text-foreground line-clamp-2">
           {product.title}
         </h3>
         
         {product.description && (
-          <p className="text-xs text-muted-foreground line-clamp-2 min-h-[32px]">
+          <p className="text-xs text-muted-foreground line-clamp-2">
             {product.description}
           </p>
         )}
         
-        <div className="space-y-1">
-          {product.original_price && product.original_price > 0 && (
-            <p className="text-xs text-red-500 line-through">
-              {formatPrice(product.original_price)}
-            </p>
-          )}
-          {product.price && product.price > 0 && (
-            <p className="text-lg font-bold text-green-600">
-              {formatPrice(product.price)}
-            </p>
-          )}
+        <div className="flex items-end justify-between gap-2 mt-auto pt-2">
+          <div className="flex flex-col">
+            {product.original_price && product.original_price > 0 && (
+              <span className="text-xs text-red-500 line-through">
+                {formatPrice(product.original_price)}
+              </span>
+            )}
+            {product.price && product.price > 0 && (
+              <span className="text-base font-bold text-foreground">
+                {formatPrice(product.price)}
+              </span>
+            )}
+          </div>
+          
+          <Button
+            onClick={handleClick}
+            className={`${buttonColor} h-9 text-xs font-bold flex-shrink-0`}
+            size="sm"
+          >
+            <Icon className="w-3.5 h-3.5 mr-1.5" />
+            {product.button_text}
+          </Button>
         </div>
-        
-        <Button
-          onClick={handleClick}
-          className={`w-full ${buttonColor} h-10 text-sm font-bold`}
-          size="default"
-        >
-          <Icon className="w-4 h-4 mr-2" />
-          {product.button_text}
-        </Button>
       </div>
     </div>
   );
