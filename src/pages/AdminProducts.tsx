@@ -16,7 +16,13 @@ import { z } from 'zod';
 
 const productSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200, 'Title maksimal 200 karakter'),
-  link: z.string().trim().url('Link harus berupa URL yang valid').max(500, 'Link maksimal 500 karakter'),
+  description: z.string().max(500, 'Deskripsi maksimal 500 karakter').optional().nullable(),
+  link: z.string().trim().url('Link harus berapa URL yang valid').max(500, 'Link maksimal 500 karakter'),
+  price: z.coerce.number().min(0, 'Harga harus positif').optional().nullable(),
+  original_price: z.coerce.number().min(0, 'Harga asli harus positif').optional().nullable(),
+  button_text: z.string().max(50, 'Text tombol maksimal 50 karakter').default('BELI'),
+  button_color: z.enum(['green', 'blue', 'red', 'purple', 'orange', 'pink']).default('green'),
+  button_icon: z.enum(['ShoppingCart', 'Lock', 'ExternalLink', 'ArrowRight', 'Download']).default('ShoppingCart'),
   order_index: z.coerce.number().int().min(0, 'Order harus bilangan positif').default(0),
 });
 
@@ -25,8 +31,14 @@ type ProductFormData = z.infer<typeof productSchema>;
 interface ProductItem {
   id: string;
   title: string;
+  description?: string | null;
   link: string;
   image_url: string;
+  price?: number | null;
+  original_price?: number | null;
+  button_text: string;
+  button_color: string;
+  button_icon: string;
   order_index: number;
   is_active: boolean;
 }
@@ -46,7 +58,13 @@ const AdminProducts = () => {
     resolver: zodResolver(productSchema),
     defaultValues: {
       title: '',
+      description: '',
       link: '',
+      price: undefined,
+      original_price: undefined,
+      button_text: 'BELI',
+      button_color: 'green',
+      button_icon: 'ShoppingCart',
       order_index: 0,
     },
   });
@@ -124,8 +142,14 @@ const AdminProducts = () => {
 
       const { error } = await supabase.from('products').insert([{
         title: formData.title,
+        description: formData.description || null,
         link: formData.link,
         image_url: imageUrl,
+        price: formData.price || null,
+        original_price: formData.original_price || null,
+        button_text: formData.button_text || 'BELI',
+        button_color: formData.button_color || 'green',
+        button_icon: formData.button_icon || 'ShoppingCart',
         order_index: formData.order_index,
         is_active: true,
       }]);
@@ -159,8 +183,14 @@ const AdminProducts = () => {
         .from('products')
         .update({
           title: formData.title,
+          description: formData.description || null,
           link: formData.link,
           image_url: imageUrl,
+          price: formData.price || null,
+          original_price: formData.original_price || null,
+          button_text: formData.button_text || 'BELI',
+          button_color: formData.button_color || 'green',
+          button_icon: formData.button_icon || 'ShoppingCart',
           order_index: formData.order_index,
         })
         .eq('id', id);
@@ -252,7 +282,13 @@ const AdminProducts = () => {
     setImagePreview(item.image_url);
     reset({
       title: item.title,
+      description: item.description || '',
       link: item.link,
+      price: item.price || undefined,
+      original_price: item.original_price || undefined,
+      button_text: item.button_text || 'BELI',
+      button_color: item.button_color as any || 'green',
+      button_icon: item.button_icon as any || 'ShoppingCart',
       order_index: item.order_index,
     });
     setIsDialogOpen(true);
@@ -264,7 +300,13 @@ const AdminProducts = () => {
     setImagePreview(null);
     reset({
       title: '',
+      description: '',
       link: '',
+      price: undefined,
+      original_price: undefined,
+      button_text: 'BELI',
+      button_color: 'green',
+      button_icon: 'ShoppingCart',
       order_index: data ? data.length : 0,
     });
     setIsDialogOpen(true);
@@ -306,7 +348,34 @@ const AdminProducts = () => {
             />
             <div className="p-4">
               <p className="font-semibold mb-1">{item.title}</p>
-              <p className="text-xs text-muted-foreground truncate mb-2">{item.link}</p>
+              {item.description && (
+                <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{item.description}</p>
+              )}
+              <div className="flex gap-2 items-center mb-2">
+                {item.original_price && (
+                  <span className="text-xs text-muted-foreground line-through">
+                    Rp {item.original_price.toLocaleString('id-ID')}
+                  </span>
+                )}
+                {item.price && (
+                  <span className="text-sm font-bold text-foreground">
+                    Rp {item.price.toLocaleString('id-ID')}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 mb-2">
+                <div className={`px-2 py-1 rounded text-xs text-white ${
+                  item.button_color === 'green' ? 'bg-green-600' :
+                  item.button_color === 'blue' ? 'bg-blue-600' :
+                  item.button_color === 'red' ? 'bg-red-600' :
+                  item.button_color === 'purple' ? 'bg-purple-600' :
+                  item.button_color === 'orange' ? 'bg-orange-600' :
+                  'bg-pink-600'
+                }`}>
+                  {item.button_text || 'BELI'}
+                </div>
+                <span className="text-xs text-muted-foreground">{item.button_icon}</span>
+              </div>
               <p className="text-xs text-muted-foreground mb-3">Order: {item.order_index}</p>
               <div className="flex gap-2 mb-2">
                 <Button
@@ -414,15 +483,90 @@ const AdminProducts = () => {
             </div>
 
             <div>
-              <Label htmlFor="title">Title</Label>
-              <Input id="title" {...register('title')} />
+              <Label htmlFor="title">Nama Produk</Label>
+              <Input id="title" {...register('title')} placeholder="English Text Pro Basic" />
               {errors.title && <p className="text-sm text-destructive mt-1">{errors.title.message}</p>}
+            </div>
+
+            <div>
+              <Label htmlFor="description">Deskripsi Singkat</Label>
+              <textarea
+                id="description"
+                {...register('description')}
+                placeholder="Tools untuk membuat teks dan soal bahasa Inggris..."
+                className="w-full min-h-[80px] px-3 py-2 text-sm rounded-md border border-input bg-background"
+                maxLength={500}
+              />
+              {errors.description && <p className="text-sm text-destructive mt-1">{errors.description.message}</p>}
             </div>
             
             <div>
               <Label htmlFor="link">Link URL</Label>
               <Input id="link" {...register('link')} placeholder="https://example.com" />
               {errors.link && <p className="text-sm text-destructive mt-1">{errors.link.message}</p>}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="original_price">Harga Asli (Opsional)</Label>
+                <Input 
+                  id="original_price" 
+                  type="number" 
+                  {...register('original_price')} 
+                  placeholder="149000"
+                />
+                {errors.original_price && <p className="text-sm text-destructive mt-1">{errors.original_price.message}</p>}
+              </div>
+              
+              <div>
+                <Label htmlFor="price">Harga</Label>
+                <Input 
+                  id="price" 
+                  type="number" 
+                  {...register('price')} 
+                  placeholder="99000"
+                />
+                {errors.price && <p className="text-sm text-destructive mt-1">{errors.price.message}</p>}
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="button_text">Text Tombol</Label>
+              <Input id="button_text" {...register('button_text')} placeholder="BELI" />
+              {errors.button_text && <p className="text-sm text-destructive mt-1">{errors.button_text.message}</p>}
+            </div>
+
+            <div>
+              <Label htmlFor="button_color">Warna Tombol</Label>
+              <select
+                id="button_color"
+                {...register('button_color')}
+                className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background"
+              >
+                <option value="green">🟢 Green</option>
+                <option value="blue">🔵 Blue</option>
+                <option value="red">🔴 Red</option>
+                <option value="purple">🟣 Purple</option>
+                <option value="orange">🟠 Orange</option>
+                <option value="pink">🩷 Pink</option>
+              </select>
+              {errors.button_color && <p className="text-sm text-destructive mt-1">{errors.button_color.message}</p>}
+            </div>
+
+            <div>
+              <Label htmlFor="button_icon">Icon Tombol</Label>
+              <select
+                id="button_icon"
+                {...register('button_icon')}
+                className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background"
+              >
+                <option value="ShoppingCart">🛒 Shopping Cart</option>
+                <option value="Lock">🔒 Lock</option>
+                <option value="ExternalLink">↗️ External Link</option>
+                <option value="ArrowRight">➡️ Arrow Right</option>
+                <option value="Download">⬇️ Download</option>
+              </select>
+              {errors.button_icon && <p className="text-sm text-destructive mt-1">{errors.button_icon.message}</p>}
             </div>
             
             <div>
