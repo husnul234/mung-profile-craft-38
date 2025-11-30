@@ -6,9 +6,10 @@ type ContentBlock = Tables<'content_blocks'>;
 
 interface ImageGalleryBlockProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function ImageGalleryBlock({ block }: ImageGalleryBlockProps) {
+export function ImageGalleryBlock({ block, layoutStyle = 'default' }: ImageGalleryBlockProps) {
   const content = block.content as { images?: Array<{ url: string; caption?: string; link?: string }> };
 
   if (!content.images || content.images.length === 0) {

@@ -4,9 +4,10 @@ type ContentBlock = Tables<'content_blocks'>;
 
 interface SpacerBlockProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function SpacerBlock({ block }: SpacerBlockProps) {
+export function SpacerBlock({ block, layoutStyle = 'default' }: SpacerBlockProps) {
   const content = block.content as {
     height?: 'sm' | 'md' | 'lg' | 'xl' | 'custom';
     custom_height?: string;

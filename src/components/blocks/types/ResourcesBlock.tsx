@@ -10,9 +10,10 @@ type FreeResource = Tables<'free_resources'>;
 
 interface ResourcesBlockProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function ResourcesBlock({ block }: ResourcesBlockProps) {
+export function ResourcesBlock({ block, layoutStyle = 'default' }: ResourcesBlockProps) {
   const [resources, setResources] = useState<FreeResource[]>([]);
   const [loading, setLoading] = useState(true);
 

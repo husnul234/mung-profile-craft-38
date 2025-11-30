@@ -8,9 +8,10 @@ type ContentBlock = Tables<'content_blocks'>;
 
 interface ToolsBlockProps {
   block: ContentBlock;
+  layoutStyle?: string;
 }
 
-export function ToolsBlock({ block }: ToolsBlockProps) {
+export function ToolsBlock({ block, layoutStyle = 'default' }: ToolsBlockProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

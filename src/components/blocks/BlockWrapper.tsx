@@ -14,9 +14,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { DefaultLayout } from './layouts/DefaultLayout';
-import { GridLayout } from './layouts/GridLayout';
-import { LargeImageLayout } from './layouts/LargeImageLayout';
-import { CompactLayout } from './layouts/CompactLayout';
 import { useState } from 'react';
 
 type ContentBlock = Tables<'content_blocks'>;
@@ -49,18 +46,7 @@ export function BlockWrapper({ block, editMode, onUpdate, onEdit, onDelete, onTo
   };
 
   const renderLayout = () => {
-    const layoutProps = { block };
-
-    switch (block.layout_style) {
-      case 'grid':
-        return <GridLayout {...layoutProps} />;
-      case 'large_image':
-        return <LargeImageLayout {...layoutProps} />;
-      case 'compact':
-        return <CompactLayout {...layoutProps} />;
-      default:
-        return <DefaultLayout {...layoutProps} />;
-    }
+    return <DefaultLayout block={block} layoutStyle={block.layout_style} />;
   };
 
   return (
