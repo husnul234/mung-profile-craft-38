@@ -50,7 +50,6 @@ interface BlockFormDialogProps {
 export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [selectedType, setSelectedType] = useState('text');
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -63,9 +62,11 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
     },
   });
 
+  // Watch the type field to determine which editor to show
+  const selectedType = form.watch('type');
+
   useEffect(() => {
     if (block) {
-      setSelectedType(block.type);
       form.reset({
         type: block.type,
         title: block.title,
@@ -74,7 +75,6 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
         is_active: block.is_active ?? true,
       });
     } else {
-      setSelectedType('text');
       form.reset({
         type: 'text',
         title: '',
@@ -174,10 +174,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
                   <FormControl>
                     <BlockTypeSelector 
                       value={field.value} 
-                      onChange={(value) => {
-                        field.onChange(value);
-                        setSelectedType(value);
-                      }} 
+                      onChange={field.onChange} 
                     />
                   </FormControl>
                   <FormMessage />
