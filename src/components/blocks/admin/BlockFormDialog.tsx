@@ -29,6 +29,16 @@ import { TextBlockEditor } from './editors/TextBlockEditor';
 import { CustomHtmlEditor } from './editors/CustomHtmlEditor';
 import { ImageGalleryEditor } from './editors/ImageGalleryEditor';
 import { DataBlockInfo } from './editors/DataBlockInfo';
+import { VideoEditor } from './editors/VideoEditor';
+import { FaqEditor } from './editors/FaqEditor';
+import { TestimonialEditor } from './editors/TestimonialEditor';
+import { ContactFormEditor } from './editors/ContactFormEditor';
+import { CtaEditor } from './editors/CtaEditor';
+import { ButtonEditor } from './editors/ButtonEditor';
+import { ListEditor } from './editors/ListEditor';
+import { EmbedEditor } from './editors/EmbedEditor';
+import { DividerEditor } from './editors/DividerEditor';
+import { SpacerEditor } from './editors/SpacerEditor';
 import { Loader2 } from 'lucide-react';
 
 type ContentBlock = Tables<'content_blocks'>;
@@ -214,6 +224,16 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
             {selectedType === 'text' && <TextBlockEditor form={form} />}
             {selectedType === 'custom_html' && <CustomHtmlEditor form={form} />}
             {selectedType === 'image_gallery' && <ImageGalleryEditor form={form} />}
+            {selectedType === 'video' && <VideoEditor form={form} />}
+            {selectedType === 'faq' && <FaqEditor form={form} />}
+            {selectedType === 'testimonial' && <TestimonialEditor form={form} />}
+            {selectedType === 'contact_form' && <ContactFormEditor form={form} />}
+            {selectedType === 'cta' && <CtaEditor form={form} />}
+            {selectedType === 'button' && <ButtonEditor form={form} />}
+            {selectedType === 'list' && <ListEditor form={form} />}
+            {selectedType === 'embed' && <EmbedEditor form={form} />}
+            {selectedType === 'divider' && <DividerEditor form={form} />}
+            {selectedType === 'spacer' && <SpacerEditor form={form} />}
             {['tools', 'products', 'workshops', 'resources'].includes(selectedType) && (
               <DataBlockInfo blockType={selectedType as any} />
             )}
