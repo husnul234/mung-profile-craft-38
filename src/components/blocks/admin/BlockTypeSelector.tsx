@@ -14,6 +14,7 @@ import {
 const blockTypes = [
   // Basic
   { value: 'text', label: 'Text Block', icon: FileText, category: 'Basic' },
+  { value: 'plain_text', label: 'Plain Text', icon: FileText, category: 'Basic' },
   { value: 'image_gallery', label: 'Image Gallery', icon: Image, category: 'Basic' },
   { value: 'divider', label: 'Divider', icon: Minus, category: 'Basic' },
   { value: 'spacer', label: 'Spacer', icon: Space, category: 'Basic' },

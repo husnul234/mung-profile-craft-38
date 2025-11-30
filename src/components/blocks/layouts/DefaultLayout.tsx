@@ -25,6 +25,23 @@ interface DefaultLayoutProps {
 }
 
 export function DefaultLayout({ block, layoutStyle = 'default' }: DefaultLayoutProps) {
+  // Plain Text block - render naked without Card wrapper
+  if (block.type === 'plain_text') {
+    const content = block.content as { html?: string };
+    return (
+      <div className="w-full">
+        {content.html ? (
+          <div
+            className="prose prose-sm max-w-none"
+            dangerouslySetInnerHTML={{ __html: content.html }}
+          />
+        ) : (
+          <p className="text-muted-foreground">No content</p>
+        )}
+      </div>
+    );
+  }
+
   // Route to specific block type component with layoutStyle
   switch (block.type) {
     case 'text':
