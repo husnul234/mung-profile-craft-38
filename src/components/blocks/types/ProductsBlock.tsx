@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Tables } from '@/integrations/supabase/types';
-import { ProductCarousel } from '@/components/ProductCarousel';
+import { ProductCard } from '@/components/ProductCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Briefcase } from 'lucide-react';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel';
 
 type ContentBlock = Tables<'content_blocks'>;
 type Product = Tables<'products'>;
@@ -42,13 +49,19 @@ export function ProductsBlock({ block, layoutStyle = 'default' }: ProductsBlockP
     return <Skeleton className="h-64 w-full" />;
   }
 
-  const images = products.map(p => p.image_url);
-  const imageLinks = products.reduce((acc, p) => {
-    acc[p.image_url] = p.link;
-    return acc;
-  }, {} as Record<string, string>);
-
-  const defaultLink = products[0]?.link || '#';
+  if (products.length === 0) {
+    return (
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <Briefcase className="w-6 h-6" />
+          {block.title}
+        </h2>
+        <div className="bg-card rounded-lg border border-border p-8 text-center">
+          <p className="text-muted-foreground">Belum ada produk yang ditampilkan.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -56,9 +69,40 @@ export function ProductsBlock({ block, layoutStyle = 'default' }: ProductsBlockP
         <Briefcase className="w-6 h-6" />
         {block.title}
       </h2>
-      <div className="bg-card rounded-lg border border-border p-4 shadow-sm">
-        <ProductCarousel images={images} imageLinks={imageLinks} linkUrl={defaultLink} />
-      </div>
+      
+      {layoutStyle === 'grid' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {products.map(product => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      ) : layoutStyle === 'compact' ? (
+        <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+          {products.map(product => (
+            <ProductCard key={product.id} product={product} variant="compact" />
+          ))}
+        </div>
+      ) : layoutStyle === 'large_image' ? (
+        <div className="flex justify-center">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
+            {products.map(product => (
+              <ProductCard key={product.id} product={product} variant="large" />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <Carousel className="w-full" opts={{ loop: true }}>
+          <CarouselContent>
+            {products.map(product => (
+              <CarouselItem key={product.id} className="md:basis-1/2 lg:basis-1/3">
+                <ProductCard product={product} />
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <CarouselPrevious className="left-0 -translate-x-1/2" />
+          <CarouselNext className="right-0 translate-x-1/2" />
+        </Carousel>
+      )}
     </div>
   );
 }

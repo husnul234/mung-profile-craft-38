@@ -5,7 +5,6 @@ import { ExpandableSection } from '@/components/ExpandableSection';
 import { TrainingItem } from '@/components/TrainingItem';
 import { Footer } from '@/components/Footer';
 import { Clock } from '@/components/Clock';
-import { ProductCarousel } from '@/components/ProductCarousel';
 import { FreeResourcesCarousel } from '@/components/FreeResourcesCarousel';
 import { useToast } from '@/hooks/use-toast';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
@@ -34,31 +33,6 @@ const Index = () => {
     trackView('main_page');
   }, []);
 
-  // Product images - updated with new images
-  const productImages = [
-    "https://files.catbox.moe/m9468v.jpg", // Keep English text pro
-    "/products/product-1.jpg", 
-    "/products/product-2.jpg", 
-    "/products/product-3.jpg", 
-    "/products/product-4.jpg", 
-    "https://files.catbox.moe/0g8tl2.jpg", 
-    "https://files.catbox.moe/bwxhxq.jpg", 
-    "https://files.catbox.moe/1kbwss.jpg",
-    "https://files.catbox.moe/eg2z77.png"
-  ];
-
-  // Image links mapping - all redirected to digiproshop
-  const imageLinks = {
-    "https://files.catbox.moe/m9468v.jpg": "https://lynk.id/digiproshop",
-    "/products/product-1.jpg": "https://lynk.id/digiproshop",
-    "/products/product-2.jpg": "https://lynk.id/digiproshop",
-    "/products/product-3.jpg": "https://lynk.id/digiproshop",
-    "/products/product-4.jpg": "https://lynk.id/digiproshop",
-    "https://files.catbox.moe/0g8tl2.jpg": "https://lynk.id/digiproshop",
-    "https://files.catbox.moe/bwxhxq.jpg": "https://lynk.id/digiproshop",
-    "https://files.catbox.moe/1kbwss.jpg": "https://lynk.id/digiproshop",
-    "https://files.catbox.moe/eg2z77.png": "https://lynk.id/digiproshop"
-  };
 
   // Free resources data - updated images
   const freeResources = [
@@ -290,17 +264,6 @@ const Index = () => {
                   <SlotRenderer blocks={blocks} position="products" />
                 </div>
               )}
-              
-              {/* PRODUCTS SECTION */}
-              <div className="mb-6">
-                <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
-                  <Briefcase className="w-5 h-5" />
-                  DigiProShop - Produk Digital
-                </h2>
-                <div className="bg-purple-900/30 rounded-lg overflow-hidden shadow-lg border border-purple-300/10 p-4 hover:border-purple-300/20 transition-all duration-300">
-                  <ProductCarousel images={productImages} imageLinks={imageLinks} linkUrl="https://lynk.id/digiproshop" />
-                </div>
-              </div>
 
               {/* Visual Divider */}
               <div className="border-t border-purple-300/20 my-6"></div>

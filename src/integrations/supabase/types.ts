@@ -232,32 +232,50 @@ export type Database = {
       }
       products: {
         Row: {
+          button_color: string | null
+          button_icon: string | null
+          button_text: string | null
           created_at: string | null
+          description: string | null
           id: string
           image_url: string
           is_active: boolean | null
           link: string
           order_index: number
+          original_price: number | null
+          price: number | null
           title: string
           updated_at: string | null
         }
         Insert: {
+          button_color?: string | null
+          button_icon?: string | null
+          button_text?: string | null
           created_at?: string | null
+          description?: string | null
           id?: string
           image_url: string
           is_active?: boolean | null
           link: string
           order_index?: number
+          original_price?: number | null
+          price?: number | null
           title: string
           updated_at?: string | null
         }
         Update: {
+          button_color?: string | null
+          button_icon?: string | null
+          button_text?: string | null
           created_at?: string | null
+          description?: string | null
           id?: string
           image_url?: string
           is_active?: boolean | null
           link?: string
           order_index?: number
+          original_price?: number | null
+          price?: number | null
           title?: string
           updated_at?: string | null
         }
