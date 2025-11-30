@@ -94,7 +94,7 @@ export function ProductsBlock({ block, layoutStyle = 'default' }: ProductsBlockP
         <Carousel className="w-full max-w-full" opts={{ loop: true, align: "start" }}>
           <CarouselContent className="-ml-2">
             {products.map(product => (
-              <CarouselItem key={product.id} className="pl-2 basis-full sm:basis-1/2 md:basis-1/3">
+              <CarouselItem key={product.id} className="pl-2 basis-[85%]">
                 <ProductCard product={product} />
               </CarouselItem>
             ))}
