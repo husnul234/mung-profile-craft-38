@@ -78,6 +78,14 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
   // Watch the type field to determine which editor to show
   const selectedType = form.watch('type');
 
+  // Auto-fill title and layout_style for plain_text blocks
+  useEffect(() => {
+    if (selectedType === 'plain_text') {
+      form.setValue('title', 'Section Label');
+      form.setValue('layout_style', 'naked');
+    }
+  }, [selectedType, form]);
+
   useEffect(() => {
     if (block) {
       form.reset({
@@ -103,6 +111,12 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
       setLoading(true);
+      
+      // For plain_text blocks, auto-fill title and layout_style
+      if (values.type === 'plain_text') {
+        values.title = 'Section Label';
+        values.layout_style = 'naked';
+      }
       
       // For data blocks (tools, products, workshops, resources), use empty object
       let contentJson = values.content;
@@ -199,33 +213,38 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Title</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Enter block title" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {/* Hide Title and Layout Style for Plain Text blocks */}
+            {selectedType !== 'plain_text' && (
+              <>
+                <FormField
+                  control={form.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Title</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter block title" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <FormField
-              control={form.control}
-              name="layout_style"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Layout Style</FormLabel>
-                  <FormControl>
-                    <LayoutStyleSelector value={field.value} onChange={field.onChange} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <FormField
+                  control={form.control}
+                  name="layout_style"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Layout Style</FormLabel>
+                      <FormControl>
+                        <LayoutStyleSelector value={field.value} onChange={field.onChange} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            )}
 
             <FormField
               control={form.control}
@@ -257,7 +276,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
             />
 
             {/* Dynamic content editor based on block type */}
-            {selectedType === 'text' && <TextBlockEditor form={form} />}
+            {(selectedType === 'text' || selectedType === 'plain_text') && <TextBlockEditor form={form} />}
             {selectedType === 'custom_html' && <CustomHtmlEditor form={form} />}
             {selectedType === 'image_gallery' && <ImageGalleryEditor form={form} />}
             {selectedType === 'video' && <VideoEditor form={form} />}
