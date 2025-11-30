@@ -60,53 +60,51 @@ export function ProductCard({ product, variant = 'default' }: ProductCardProps) 
     : 'w-full';
 
   return (
-    <div className={`${cardClasses} relative rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300`}>
-      <AspectRatio ratio={3/4}>
-        <div className="relative w-full h-full">
-          <img
-            src={product.image_url}
-            alt={product.title}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/95 via-background/80 to-transparent p-3 space-y-2">
-            <div>
-              <h3 className="font-bold text-sm text-foreground line-clamp-1">
-                {product.title}
-              </h3>
-              {product.description && (
-                <p className="text-[11px] text-muted-foreground line-clamp-1">
-                  {product.description}
-                </p>
-              )}
-            </div>
-
-            <div className="flex items-end justify-between gap-2">
-              <div className="flex flex-col leading-tight">
-                {product.original_price && product.original_price > 0 && (
-                  <span className="text-[10px] text-red-500 line-through">
-                    {formatPrice(product.original_price)}
-                  </span>
-                )}
-                {product.price && product.price > 0 && (
-                  <span className="text-sm font-bold text-foreground">
-                    {formatPrice(product.price)}
-                  </span>
-                )}
-              </div>
-
-              <Button
-                onClick={handleClick}
-                className={`${buttonColor} h-8 px-3 text-[11px] font-bold flex-shrink-0`}
-                size="sm"
-              >
-                <Icon className="w-3.5 h-3.5 mr-1.5" />
-                {product.button_text}
-              </Button>
-            </div>
-          </div>
-        </div>
+    <div className={`${cardClasses} bg-card rounded-xl border border-border overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300`}>
+      <AspectRatio ratio={4/3}>
+        <img
+          src={product.image_url}
+          alt={product.title}
+          className="w-full h-full object-cover"
+        />
       </AspectRatio>
+
+      <div className="p-3 space-y-2">
+        <div>
+          <h3 className="font-bold text-sm text-foreground line-clamp-2">
+            {product.title}
+          </h3>
+          {product.description && (
+            <p className="text-xs text-muted-foreground line-clamp-2">
+              {product.description}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-end justify-between gap-2 pt-1">
+          <div className="flex flex-col leading-tight">
+            {product.original_price && product.original_price > 0 && (
+              <span className="text-[10px] text-red-500 line-through">
+                {formatPrice(product.original_price)}
+              </span>
+            )}
+            {product.price && product.price > 0 && (
+              <span className="text-sm font-bold text-foreground">
+                {formatPrice(product.price)}
+              </span>
+            )}
+          </div>
+
+          <Button
+            onClick={handleClick}
+            className={`${buttonColor} h-8 px-3 text-[11px] font-bold flex-shrink-0`}
+            size="sm"
+          >
+            <Icon className="w-3.5 h-3.5 mr-1.5" />
+            {product.button_text}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
