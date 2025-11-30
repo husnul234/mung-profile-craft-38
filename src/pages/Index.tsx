@@ -18,6 +18,7 @@ import { useContentBlocks } from '@/hooks/useContentBlocks';
 import { useLayoutPreferences } from '@/hooks/useLayoutPreferences';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AnnouncementPopup } from '@/components/AnnouncementPopup';
+import { SlotRenderer } from '@/components/blocks/SlotRenderer';
 
 const Index = () => {
   const { toast } = useToast();
@@ -152,8 +153,19 @@ const Index = () => {
             </div>
           ) : !isLoading ? (
             <>
+              {/* HEADER SLOT - After Profile & Clock */}
+              {blocks.length > 0 && preferences?.enable_block_system && (
+                <div className="mb-6">
+                  <SlotRenderer blocks={blocks} position="header" />
+                </div>
+              )}
+
               {/* PRIORITY SECTION - Featured Content */}
               <div className="space-y-4 mb-6">
+                {/* Priority Slot - Before static priority content */}
+                {blocks.length > 0 && preferences?.enable_block_system && (
+                  <SlotRenderer blocks={blocks} position="priority" />
+                )}
                 {/* Workshop & Training Section - Moved to top priority */}
                 <WorkshopSection workshopGallery={workshopGallery} />
                 
@@ -169,11 +181,24 @@ const Index = () => {
                 </div>
               </div>
 
+              {/* After Priority Slot */}
+              {blocks.length > 0 && preferences?.enable_block_system && (
+                <div className="mb-6">
+                  <SlotRenderer blocks={blocks} position="after_priority" />
+                </div>
+              )}
+
               {/* Visual Divider */}
               <div className="border-t border-purple-300/20 my-6"></div>
 
               {/* TOOLS & RESOURCES SECTION */}
               <div className="mb-6">
+                {/* Tools Slot - Before static tools */}
+                {blocks.length > 0 && preferences?.enable_block_system && (
+                  <div className="mb-4">
+                    <SlotRenderer blocks={blocks} position="tools" />
+                  </div>
+                )}
                 <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
                   <Layers className="w-5 h-5" />
                   Tools & Resources
@@ -196,6 +221,13 @@ const Index = () => {
 
               {/* Visual Divider */}
               <div className="border-t border-purple-300/20 my-6"></div>
+
+              {/* Services Slot */}
+              {blocks.length > 0 && preferences?.enable_block_system && (
+                <div className="mb-6">
+                  <SlotRenderer blocks={blocks} position="services" />
+                </div>
+              )}
           
               {/* SERVICES SECTION - Card Grid */}
               <div className="mb-6">
@@ -251,6 +283,13 @@ const Index = () => {
 
               {/* Visual Divider */}
               <div className="border-t border-purple-300/20 my-6"></div>
+
+              {/* Products Slot */}
+              {blocks.length > 0 && preferences?.enable_block_system && (
+                <div className="mb-6">
+                  <SlotRenderer blocks={blocks} position="products" />
+                </div>
+              )}
               
               {/* PRODUCTS SECTION */}
               <div className="mb-6">
@@ -265,6 +304,13 @@ const Index = () => {
 
               {/* Visual Divider */}
               <div className="border-t border-purple-300/20 my-6"></div>
+
+              {/* Contact Slot */}
+              {blocks.length > 0 && preferences?.enable_block_system && (
+                <div className="mb-6">
+                  <SlotRenderer blocks={blocks} position="contact" />
+                </div>
+              )}
               
               {/* CONTACT SECTION */}
               <div className="mb-6">
@@ -282,6 +328,20 @@ const Index = () => {
                   </form>
                 </ExpandableSection>
               </div>
+
+              {/* Footer Slot - Before footer */}
+              {blocks.length > 0 && preferences?.enable_block_system && (
+                <div className="mb-6">
+                  <SlotRenderer blocks={blocks} position="footer" />
+                </div>
+              )}
+
+              {/* Middle Slot - Default position for blocks without specific position */}
+              {blocks.length > 0 && preferences?.enable_block_system && (
+                <div className="mb-6">
+                  <SlotRenderer blocks={blocks} position="middle" />
+                </div>
+              )}
             </>
           ) : null}
           

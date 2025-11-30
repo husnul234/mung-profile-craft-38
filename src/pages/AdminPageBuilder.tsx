@@ -13,6 +13,9 @@ import { BlockWrapper } from '@/components/blocks/BlockWrapper';
 import { BlockFormDialog } from '@/components/blocks/admin/BlockFormDialog';
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { useLayoutPreferences } from '@/hooks/useLayoutPreferences';
 
 type ContentBlock = Tables<'content_blocks'>;
 
@@ -24,6 +27,7 @@ export default function AdminPageBuilder() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBlock, setEditingBlock] = useState<ContentBlock | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
+  const { preferences, loading: preferencesLoading, updatePreference } = useLayoutPreferences();
 
   useEffect(() => {
     checkAuth();
@@ -178,6 +182,22 @@ export default function AdminPageBuilder() {
     }
   };
 
+  const handleToggleBlockSystem = async (enabled: boolean) => {
+    const success = await updatePreference(enabled);
+    if (success) {
+      toast({
+        title: "Success",
+        description: `Block system ${enabled ? 'enabled' : 'disabled'}`,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: "Failed to update block system setting",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <AdminLayout title="Page Builder">
       <div className="space-y-6">
@@ -192,6 +212,26 @@ export default function AdminPageBuilder() {
             <Plus className="w-4 h-4 mr-2" />
             Add Block
           </Button>
+        </div>
+
+        {/* Block System Toggle */}
+        <div className="flex items-center justify-between bg-muted/50 p-4 rounded-lg border">
+          <div className="space-y-1">
+            <Label htmlFor="block-system-toggle" className="text-base font-semibold">
+              Enable Block System
+            </Label>
+            <p className="text-sm text-muted-foreground">
+              {preferences?.enable_block_system 
+                ? 'Dynamic blocks are displayed on the public page'
+                : 'Static content is displayed on the public page'}
+            </p>
+          </div>
+          <Switch
+            id="block-system-toggle"
+            checked={preferences?.enable_block_system ?? false}
+            onCheckedChange={handleToggleBlockSystem}
+            disabled={preferencesLoading}
+          />
         </div>
 
         <Tabs defaultValue="edit" className="w-full">
