@@ -181,7 +181,7 @@ export default function AdminAnnouncements() {
   return (
     <AdminLayout title="Kelola Pengumuman">
       <div className="space-y-4">
-        <Button onClick={handleAdd}>
+        <Button onClick={handleAdd} className="w-full sm:w-auto">
           <Plus className="mr-2 h-4 w-4" /> Tambah Pengumuman
         </Button>
 
@@ -192,27 +192,30 @@ export default function AdminAnnouncements() {
             {announcements?.map((item, index) => (
               <Card key={item.id}>
                 <CardHeader>
-                  <CardTitle className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span>{item.title}</span>
-                      <span className={`text-xs px-2 py-1 rounded ${
-                        item.type === 'success' ? 'bg-green-100 text-green-800' :
-                        item.type === 'error' ? 'bg-red-100 text-red-800' :
-                        item.type === 'warning' ? 'bg-yellow-100 text-yellow-800' :
-                        'bg-blue-100 text-blue-800'
-                      }`}>
-                        {item.type}
-                      </span>
-                      {!item.is_active && (
-                        <span className="text-xs px-2 py-1 rounded bg-gray-200 text-gray-600">
-                          Tidak Aktif
+                  <CardTitle className="flex flex-col gap-3">
+                    <div className="flex items-start gap-2 flex-wrap">
+                      <span className="flex-1 min-w-0 break-words">{item.title}</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className={`text-xs px-2 py-1 rounded whitespace-nowrap ${
+                          item.type === 'success' ? 'bg-green-100 text-green-800' :
+                          item.type === 'error' ? 'bg-red-100 text-red-800' :
+                          item.type === 'warning' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-blue-100 text-blue-800'
+                        }`}>
+                          {item.type}
                         </span>
-                      )}
+                        {!item.is_active && (
+                          <span className="text-xs px-2 py-1 rounded bg-gray-200 text-gray-600 whitespace-nowrap">
+                            Tidak Aktif
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-1 justify-end">
                       <Button
                         variant="ghost"
                         size="icon"
+                        className="h-8 w-8"
                         onClick={() => handleMoveUp(index)}
                         disabled={index === 0}
                       >
@@ -221,6 +224,7 @@ export default function AdminAnnouncements() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        className="h-8 w-8"
                         onClick={() => handleMoveDown(index)}
                         disabled={index === announcements.length - 1}
                       >
@@ -229,6 +233,7 @@ export default function AdminAnnouncements() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        className="h-8 w-8"
                         onClick={() => handleEdit(item)}
                       >
                         <Edit className="h-4 w-4" />
@@ -236,6 +241,7 @@ export default function AdminAnnouncements() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        className="h-8 w-8"
                         onClick={() => setDeleteItem(item)}
                       >
                         <Trash2 className="h-4 w-4 text-red-500" />
@@ -259,7 +265,7 @@ export default function AdminAnnouncements() {
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingItem ? 'Edit Pengumuman' : 'Tambah Pengumuman'}

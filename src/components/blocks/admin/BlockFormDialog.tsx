@@ -189,13 +189,13 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{block ? 'Edit Block' : 'Create New Block'}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs md:text-sm">
             {block ? 'Update the block details below' : 'Add a new content block to your page'}
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 md:space-y-6">
             <FormField
               control={form.control}
               name="type"
@@ -293,11 +293,11 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
               <DataBlockInfo blockType={selectedType as any} />
             )}
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={onClose} disabled={loading} className="w-full sm:w-auto">
                 Cancel
               </Button>
-              <Button type="submit" disabled={loading}>
+              <Button type="submit" disabled={loading} className="w-full sm:w-auto">
                 {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 {block ? 'Update Block' : 'Create Block'}
               </Button>
