@@ -53,24 +53,24 @@ export function BlockWrapper({ block, editMode, onUpdate, onEdit, onDelete, onTo
     <div
       ref={setNodeRef}
       style={style}
-      className={`relative group ${editMode ? 'border-2 border-dashed border-border rounded-lg p-4' : ''}`}
+      className={`relative group ${editMode ? 'border-2 border-dashed border-border rounded-lg p-2 md:p-4' : ''}`}
     >
       {editMode && (
         <>
-          <div className="absolute -top-3 left-4 flex items-center gap-2 bg-background border border-border rounded-md px-2 py-1 shadow-sm z-10">
+          <div className="absolute -top-3 left-2 md:left-4 flex items-center gap-1 bg-background border border-border rounded-md px-1.5 md:px-2 py-1 shadow-sm z-10">
             <button
               {...attributes}
               {...listeners}
-              className="cursor-grab active:cursor-grabbing hover:text-primary"
+              className="cursor-grab active:cursor-grabbing hover:text-primary touch-none"
             >
-              <GripVertical className="w-4 h-4" />
+              <GripVertical className="w-3 h-3 md:w-4 md:h-4" />
             </button>
-            <span className="text-xs text-muted-foreground font-medium">{block.type}</span>
-            <div className="w-px h-4 bg-border" />
+            <span className="text-[10px] md:text-xs text-muted-foreground font-medium hidden sm:inline">{block.type}</span>
+            <div className="w-px h-3 md:h-4 bg-border hidden sm:block" />
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6"
+              className="h-5 w-5 md:h-6 md:w-6"
               onClick={() => onToggleActive?.(block)}
               title={block.is_active ? 'Deactivate' : 'Activate'}
             >
@@ -83,7 +83,7 @@ export function BlockWrapper({ block, editMode, onUpdate, onEdit, onDelete, onTo
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6"
+              className="h-5 w-5 md:h-6 md:w-6"
               onClick={() => onEdit?.(block)}
             >
               <Edit className="w-3 h-3" />
@@ -91,7 +91,7 @@ export function BlockWrapper({ block, editMode, onUpdate, onEdit, onDelete, onTo
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6 text-destructive"
+              className="h-5 w-5 md:h-6 md:w-6 text-destructive"
               onClick={() => setDeleteDialogOpen(true)}
             >
               <Trash2 className="w-3 h-3" />

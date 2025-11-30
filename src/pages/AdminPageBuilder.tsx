@@ -200,27 +200,27 @@ export default function AdminPageBuilder() {
 
   return (
     <AdminLayout title="Page Builder">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <div className="space-y-4 md:space-y-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Page Builder</h1>
-            <p className="text-muted-foreground mt-1">
+            <h1 className="text-2xl md:text-3xl font-bold text-foreground">Page Builder</h1>
+            <p className="text-sm md:text-base text-muted-foreground mt-1">
               Create and manage dynamic content blocks
             </p>
           </div>
-          <Button onClick={handleAddBlock} size="lg">
+          <Button onClick={handleAddBlock} size="lg" className="w-full sm:w-auto">
             <Plus className="w-4 h-4 mr-2" />
             Add Block
           </Button>
         </div>
 
         {/* Block System Toggle */}
-        <div className="flex items-center justify-between bg-muted/50 p-4 rounded-lg border">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-muted/50 p-3 md:p-4 rounded-lg border">
           <div className="space-y-1">
-            <Label htmlFor="block-system-toggle" className="text-base font-semibold">
+            <Label htmlFor="block-system-toggle" className="text-sm md:text-base font-semibold">
               Enable Block System
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs md:text-sm text-muted-foreground">
               {preferences?.enable_block_system 
                 ? 'Dynamic blocks are displayed on the public page'
                 : 'Static content is displayed on the public page'}
@@ -231,17 +231,19 @@ export default function AdminPageBuilder() {
             checked={preferences?.enable_block_system ?? false}
             onCheckedChange={handleToggleBlockSystem}
             disabled={preferencesLoading}
+            className="shrink-0"
           />
         </div>
 
         <Tabs defaultValue="edit" className="w-full">
-          <TabsList className="grid w-full max-w-md grid-cols-2">
-            <TabsTrigger value="edit" onClick={() => setPreviewMode(false)}>
-              <Eye className="w-4 h-4 mr-2" />
-              Edit Mode
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="edit" onClick={() => setPreviewMode(false)} className="text-xs sm:text-sm">
+              <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+              <span className="hidden sm:inline">Edit Mode</span>
+              <span className="sm:hidden">Edit</span>
             </TabsTrigger>
-            <TabsTrigger value="preview" onClick={() => setPreviewMode(true)}>
-              <EyeOff className="w-4 h-4 mr-2" />
+            <TabsTrigger value="preview" onClick={() => setPreviewMode(true)} className="text-xs sm:text-sm">
+              <EyeOff className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
               Preview
             </TabsTrigger>
           </TabsList>
@@ -254,9 +256,9 @@ export default function AdminPageBuilder() {
                 <Skeleton className="h-32 w-full" />
               </div>
             ) : blocks.length === 0 ? (
-              <div className="text-center py-12 border-2 border-dashed rounded-lg">
-                <p className="text-muted-foreground mb-4">No blocks yet. Create your first block!</p>
-                <Button onClick={handleAddBlock}>
+              <div className="text-center py-8 md:py-12 border-2 border-dashed rounded-lg px-4">
+                <p className="text-sm md:text-base text-muted-foreground mb-4">No blocks yet. Create your first block!</p>
+                <Button onClick={handleAddBlock} className="w-full sm:w-auto">
                   <Plus className="w-4 h-4 mr-2" />
                   Add Block
                 </Button>
@@ -283,7 +285,7 @@ export default function AdminPageBuilder() {
           </TabsContent>
 
           <TabsContent value="preview" className="mt-6">
-            <div className="bg-muted/30 rounded-lg p-6">
+            <div className="bg-muted/30 rounded-lg p-3 md:p-6">
               <div className="max-w-4xl mx-auto">
                 <BlockRenderer editMode={false} />
               </div>
