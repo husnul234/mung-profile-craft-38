@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { Tables } from '@/integrations/supabase/types';
 import { useToast } from '@/hooks/use-toast';
@@ -47,6 +48,7 @@ const formSchema = z.object({
   type: z.string().min(1, 'Block type is required'),
   title: z.string().min(1, 'Title is required').max(200),
   layout_style: z.string().min(1, 'Layout style is required'),
+  position: z.string().default('middle'),
   content: z.any(),
   is_active: z.boolean().default(true),
 });
@@ -67,6 +69,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
       type: 'text',
       title: '',
       layout_style: 'default',
+      position: 'middle',
       content: { text: '', html: '' },
       is_active: true,
     },
@@ -81,6 +84,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
         type: block.type,
         title: block.title,
         layout_style: block.layout_style,
+        position: (block as any).position || 'middle',
         content: block.content,
         is_active: block.is_active ?? true,
       });
@@ -89,6 +93,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
         type: 'text',
         title: '',
         layout_style: 'default',
+        position: 'middle',
         content: { text: '', html: '' },
         is_active: true,
       });
@@ -112,6 +117,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
             type: values.type,
             title: values.title,
             layout_style: values.layout_style,
+            position: values.position,
             content: contentJson,
             is_active: values.is_active,
           })
@@ -137,6 +143,7 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
             type: values.type,
             title: values.title,
             layout_style: values.layout_style,
+            position: values.position,
             content: contentJson,
             is_active: values.is_active,
             order_index: (maxOrder?.order_index ?? -1) + 1,
@@ -215,6 +222,35 @@ export function BlockFormDialog({ open, onClose, block }: BlockFormDialogProps) 
                   <FormControl>
                     <LayoutStyleSelector value={field.value} onChange={field.onChange} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="position"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Position on Page</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select position" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="header">Header - After profile header</SelectItem>
+                      <SelectItem value="priority">Priority - Top of the page</SelectItem>
+                      <SelectItem value="after_priority">After Priority Section</SelectItem>
+                      <SelectItem value="tools">Tools & Resources Section</SelectItem>
+                      <SelectItem value="services">Services Section</SelectItem>
+                      <SelectItem value="products">Products Section</SelectItem>
+                      <SelectItem value="contact">Contact Section</SelectItem>
+                      <SelectItem value="footer">Footer - Before footer</SelectItem>
+                      <SelectItem value="middle">Middle - Default position</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}

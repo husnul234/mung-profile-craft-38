@@ -145,6 +145,7 @@ export type Database = {
           is_active: boolean | null
           layout_style: string
           order_index: number
+          position: string | null
           title: string
           type: string
           updated_at: string | null
@@ -156,6 +157,7 @@ export type Database = {
           is_active?: boolean | null
           layout_style?: string
           order_index?: number
+          position?: string | null
           title: string
           type: string
           updated_at?: string | null
@@ -167,6 +169,7 @@ export type Database = {
           is_active?: boolean | null
           layout_style?: string
           order_index?: number
+          position?: string | null
           title?: string
           type?: string
           updated_at?: string | null
