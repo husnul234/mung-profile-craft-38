@@ -15,6 +15,7 @@ import AdminWorkshops from "./pages/AdminWorkshops";
 import AdminTools from "./pages/AdminTools";
 import AdminAnalyticsDetails from "./pages/AdminAnalyticsDetails";
 import AdminPageBuilder from "./pages/AdminPageBuilder";
+import AdminAnnouncements from "./pages/AdminAnnouncements";
 
 const queryClient = new QueryClient();
 
@@ -29,6 +30,7 @@ const App = () => (
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/profile" element={<AdminProfile />} />
+          <Route path="/admin/announcements" element={<AdminAnnouncements />} />
           <Route path="/admin/resources" element={<AdminResources />} />
           <Route path="/admin/products" element={<AdminProducts />} />
           <Route path="/admin/workshops" element={<AdminWorkshops />} />

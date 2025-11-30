@@ -17,6 +17,7 @@ import { BlockRenderer } from '@/components/blocks/BlockRenderer';
 import { useContentBlocks } from '@/hooks/useContentBlocks';
 import { useLayoutPreferences } from '@/hooks/useLayoutPreferences';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 
 const Index = () => {
   const { toast } = useToast();
@@ -120,6 +121,9 @@ const Index = () => {
   return <div className="min-h-screen text-white">
       {/* Social Proof Notifications */}
       <SocialProofNotification />
+      
+      {/* Announcement Popup */}
+      <AnnouncementPopup />
       
       <div className="max-w-md mx-auto p-4 pt-8 pb-4">
         <div className="rounded-2xl bg-purple-950/30 backdrop-blur-sm p-6 shadow-lg border border-purple-300/10">
