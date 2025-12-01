@@ -234,22 +234,23 @@ const AdminTools = () => {
               Tambah PM Tool
             </Button>
           </div>
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {pmTools?.map((item, index) => (
-              <li key={item.id} className="border rounded-md px-4 py-3 flex justify-between items-start">
-                <div className="flex-1">
-                  <p className="font-semibold">{item.title}</p>
-                  {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
+              <li key={item.id} className="border rounded-lg p-3 md:p-4 flex flex-col md:flex-row md:justify-between md:items-start gap-3">
+                <div className="w-full md:flex-1">
+                  <p className="font-semibold text-sm md:text-base break-words">{item.title}</p>
+                  {item.description && <p className="text-sm text-muted-foreground mt-1 break-words">{item.description}</p>}
                   <p className="text-xs text-muted-foreground mt-1">
                     Type: {item.type} • Order: {item.order_index}
                   </p>
                 </div>
-                <div className="flex gap-2 ml-4">
+                <div className="w-full md:w-auto flex justify-end gap-2 flex-wrap">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleMoveUp(pmTools as Tool[], item as Tool, index)}
                     disabled={index === 0 || reorderMutation.isPending}
+                    className="h-8 px-2 md:px-3"
                   >
                     <ArrowUp className="w-4 h-4" />
                   </Button>
@@ -258,6 +259,7 @@ const AdminTools = () => {
                     size="sm"
                     onClick={() => handleMoveDown(pmTools as Tool[], item as Tool, index)}
                     disabled={!pmTools || index === pmTools.length - 1 || reorderMutation.isPending}
+                    className="h-8 px-2 md:px-3"
                   >
                     <ArrowDown className="w-4 h-4" />
                   </Button>
@@ -265,6 +267,7 @@ const AdminTools = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => handleEdit(item as Tool)}
+                    className="h-8 px-2 md:px-3"
                   >
                     <Pencil className="w-4 h-4" />
                   </Button>
@@ -272,6 +275,7 @@ const AdminTools = () => {
                     variant="destructive"
                     size="sm"
                     onClick={() => setDeleteItem(item as Tool)}
+                    className="h-8 px-2 md:px-3"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -290,22 +294,23 @@ const AdminTools = () => {
               Tambah KBC Tool
             </Button>
           </div>
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {kbcTools?.map((item, index) => (
-              <li key={item.id} className="border rounded-md px-4 py-3 flex justify-between items-start">
-                <div className="flex-1">
-                  <p className="font-semibold">{item.title}</p>
-                  {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
+              <li key={item.id} className="border rounded-lg p-3 md:p-4 flex flex-col md:flex-row md:justify-between md:items-start gap-3">
+                <div className="w-full md:flex-1">
+                  <p className="font-semibold text-sm md:text-base break-words">{item.title}</p>
+                  {item.description && <p className="text-sm text-muted-foreground mt-1 break-words">{item.description}</p>}
                   <p className="text-xs text-muted-foreground mt-1">
                     Type: {item.type} • Order: {item.order_index}
                   </p>
                 </div>
-                <div className="flex gap-2 ml-4">
+                <div className="w-full md:w-auto flex justify-end gap-2 flex-wrap">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleMoveUp(kbcTools as Tool[], item as Tool, index)}
                     disabled={index === 0 || reorderMutation.isPending}
+                    className="h-8 px-2 md:px-3"
                   >
                     <ArrowUp className="w-4 h-4" />
                   </Button>
@@ -314,6 +319,7 @@ const AdminTools = () => {
                     size="sm"
                     onClick={() => handleMoveDown(kbcTools as Tool[], item as Tool, index)}
                     disabled={!kbcTools || index === kbcTools.length - 1 || reorderMutation.isPending}
+                    className="h-8 px-2 md:px-3"
                   >
                     <ArrowDown className="w-4 h-4" />
                   </Button>
@@ -321,6 +327,7 @@ const AdminTools = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => handleEdit(item as Tool)}
+                    className="h-8 px-2 md:px-3"
                   >
                     <Pencil className="w-4 h-4" />
                   </Button>
@@ -328,6 +335,7 @@ const AdminTools = () => {
                     variant="destructive"
                     size="sm"
                     onClick={() => setDeleteItem(item as Tool)}
+                    className="h-8 px-2 md:px-3"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>

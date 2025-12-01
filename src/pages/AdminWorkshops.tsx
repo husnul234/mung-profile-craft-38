@@ -227,22 +227,23 @@ const AdminWorkshops = () => {
               Tambah Training
             </Button>
           </div>
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {trainings?.map((item, index) => (
-              <li key={item.id} className="border rounded-md px-4 py-3 flex justify-between items-start">
-                <div className="flex-1">
-                  <p className="font-semibold">{item.title}</p>
-                  {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
+              <li key={item.id} className="border rounded-lg p-3 md:p-4 flex flex-col md:flex-row md:justify-between md:items-start gap-3">
+                <div className="w-full md:flex-1">
+                  <p className="font-semibold text-sm md:text-base break-words">{item.title}</p>
+                  {item.description && <p className="text-sm text-muted-foreground mt-1 break-words">{item.description}</p>}
                   <p className="text-xs text-muted-foreground mt-1">
                     Order: {item.order_index} {item.is_locked && '• 🔒 Locked'}
                   </p>
                 </div>
-                <div className="flex gap-2 ml-4">
+                <div className="w-full md:w-auto flex justify-end gap-2 flex-wrap">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleMoveUp(trainings as WorkshopItem[], item as WorkshopItem, index)}
                     disabled={index === 0 || reorderMutation.isPending}
+                    className="h-8 px-2 md:px-3"
                   >
                     <ArrowUp className="w-4 h-4" />
                   </Button>
@@ -251,6 +252,7 @@ const AdminWorkshops = () => {
                     size="sm"
                     onClick={() => handleMoveDown(trainings as WorkshopItem[], item as WorkshopItem, index)}
                     disabled={!trainings || index === trainings.length - 1 || reorderMutation.isPending}
+                    className="h-8 px-2 md:px-3"
                   >
                     <ArrowDown className="w-4 h-4" />
                   </Button>
@@ -258,6 +260,7 @@ const AdminWorkshops = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => handleEdit(item as WorkshopItem)}
+                    className="h-8 px-2 md:px-3"
                   >
                     <Pencil className="w-4 h-4" />
                   </Button>
@@ -265,6 +268,7 @@ const AdminWorkshops = () => {
                     variant="destructive"
                     size="sm"
                     onClick={() => setDeleteItem(item as WorkshopItem)}
+                    className="h-8 px-2 md:px-3"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -283,20 +287,21 @@ const AdminWorkshops = () => {
               Tambah Gallery
             </Button>
           </div>
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {gallery?.map((item, index) => (
-              <li key={item.id} className="border rounded-md px-4 py-3 flex justify-between items-start">
-                <div className="flex-1">
-                  <p className="font-semibold">{item.title}</p>
-                  {item.url && <p className="text-xs text-muted-foreground truncate">{item.url}</p>}
+              <li key={item.id} className="border rounded-lg p-3 md:p-4 flex flex-col md:flex-row md:justify-between md:items-start gap-3">
+                <div className="w-full md:flex-1">
+                  <p className="font-semibold text-sm md:text-base break-words">{item.title}</p>
+                  {item.url && <p className="text-xs text-muted-foreground break-all mt-1">{item.url}</p>}
                   <p className="text-xs text-muted-foreground mt-1">Order: {item.order_index}</p>
                 </div>
-                <div className="flex gap-2 ml-4">
+                <div className="w-full md:w-auto flex justify-end gap-2 flex-wrap">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleMoveUp(gallery as WorkshopItem[], item as WorkshopItem, index)}
                     disabled={index === 0 || reorderMutation.isPending}
+                    className="h-8 px-2 md:px-3"
                   >
                     <ArrowUp className="w-4 h-4" />
                   </Button>
@@ -305,6 +310,7 @@ const AdminWorkshops = () => {
                     size="sm"
                     onClick={() => handleMoveDown(gallery as WorkshopItem[], item as WorkshopItem, index)}
                     disabled={!gallery || index === gallery.length - 1 || reorderMutation.isPending}
+                    className="h-8 px-2 md:px-3"
                   >
                     <ArrowDown className="w-4 h-4" />
                   </Button>
@@ -312,6 +318,7 @@ const AdminWorkshops = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => handleEdit(item as WorkshopItem)}
+                    className="h-8 px-2 md:px-3"
                   >
                     <Pencil className="w-4 h-4" />
                   </Button>
@@ -319,6 +326,7 @@ const AdminWorkshops = () => {
                     variant="destructive"
                     size="sm"
                     onClick={() => setDeleteItem(item as WorkshopItem)}
+                    className="h-8 px-2 md:px-3"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
