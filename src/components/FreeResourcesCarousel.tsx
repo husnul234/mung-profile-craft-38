@@ -18,7 +18,7 @@ interface FreeResourcesCarouselProps {
   resources: FreeResource[];
 }
 
-export function FreeResourcesCarousel({ resources }: FreeResourcesCarouselProps) {
+export const FreeResourcesCarousel = React.memo(({ resources }: FreeResourcesCarouselProps) => {
   return (
     <div className="relative w-full my-4">
       <Carousel className="w-full max-w-[95%] mx-auto" opts={{ loop: true }}>
@@ -31,12 +31,16 @@ export function FreeResourcesCarousel({ resources }: FreeResourcesCarouselProps)
                 rel="noopener noreferrer"
                 className="block"
               >
-                <div className="bg-purple-900/30 rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
+                <div className="bg-purple-900/30 rounded-lg overflow-hidden shadow-md md:shadow-lg hover:shadow-lg md:hover:shadow-xl transition-all duration-300 cursor-pointer">
                   <AspectRatio ratio={16/9} className="w-full">
                     <img
                       src={resource.image}
                       alt={`Free Resource ${index + 1}`}
                       className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                      loading="lazy"
+                      decoding="async"
+                      width="640"
+                      height="360"
                     />
                   </AspectRatio>
                 </div>
@@ -53,6 +57,6 @@ export function FreeResourcesCarousel({ resources }: FreeResourcesCarouselProps)
       </Carousel>
     </div>
   );
-}
+});
 
 export default FreeResourcesCarousel;

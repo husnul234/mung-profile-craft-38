@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Edit, Trash2, Eye, EyeOff } from 'lucide-react';
@@ -14,7 +15,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { DefaultLayout } from './layouts/DefaultLayout';
-import { useState } from 'react';
 
 type ContentBlock = Tables<'content_blocks'>;
 
@@ -27,7 +27,7 @@ interface BlockWrapperProps {
   onToggleActive?: (block: ContentBlock) => void;
 }
 
-export function BlockWrapper({ block, editMode, onUpdate, onEdit, onDelete, onToggleActive }: BlockWrapperProps) {
+export const BlockWrapper = React.memo(({ block, editMode, onUpdate, onEdit, onDelete, onToggleActive }: BlockWrapperProps) => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   
   const {
@@ -125,4 +125,4 @@ export function BlockWrapper({ block, editMode, onUpdate, onEdit, onDelete, onTo
       {renderLayout()}
     </div>
   );
-}
+});

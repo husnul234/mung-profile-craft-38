@@ -8,13 +8,13 @@ interface TrainingItemProps {
   url?: string;
   password?: string;
 }
-export function TrainingItem({
+export const TrainingItem = React.memo(({
   title,
   icon,
   isLocked = true,
   url = "#",
   password = ""
-}: TrainingItemProps) {
+}: TrainingItemProps) => {
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
   const [inputPassword, setInputPassword] = useState("");
   const [error, setError] = useState(false);
@@ -77,5 +77,5 @@ export function TrainingItem({
           </div>
         </div>}
     </>;
-}
+});
 export default TrainingItem;

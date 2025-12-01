@@ -6,16 +6,18 @@ interface AppCardProps {
   alt: string;
 }
 
-export function AppCard({ imageUrl, alt }: AppCardProps) {
+export const AppCard = React.memo(({ imageUrl, alt }: AppCardProps) => {
   return (
     <div className="app-card">
       <img
         src={imageUrl}
         alt={alt}
         className="w-full h-auto"
+        loading="lazy"
+        decoding="async"
       />
     </div>
   );
-}
+});
 
 export default AppCard;

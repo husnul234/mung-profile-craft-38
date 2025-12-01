@@ -7,7 +7,7 @@ interface CopyCardProps {
   content: string;
 }
 
-export function CopyCard({ title, content }: CopyCardProps) {
+export const CopyCard = React.memo(({ title, content }: CopyCardProps) => {
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
@@ -30,7 +30,7 @@ export function CopyCard({ title, content }: CopyCardProps) {
   };
 
   return (
-    <div className="bg-card/60 backdrop-blur-sm rounded-lg p-4 border border-border/40">
+    <div className="bg-card/80 md:bg-card/60 md:backdrop-blur-sm rounded-lg p-4 border border-border/40">
       <div className="flex items-center justify-between mb-3">
         <h4 className="text-foreground font-medium text-sm">{title}</h4>
         <button
@@ -46,6 +46,6 @@ export function CopyCard({ title, content }: CopyCardProps) {
       </div>
     </div>
   );
-}
+});
 
 export default CopyCard;
