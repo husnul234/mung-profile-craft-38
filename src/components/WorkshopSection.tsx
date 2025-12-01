@@ -8,7 +8,7 @@ interface WorkshopSectionProps {
   workshopGallery: Array<{ image: string; link: string }>;
 }
 
-export function WorkshopSection({ workshopGallery }: WorkshopSectionProps) {
+export const WorkshopSection = React.memo(({ workshopGallery }: WorkshopSectionProps) => {
   const [isExpanded, setIsExpanded] = useState(true);
 
   const toggleExpand = () => {
@@ -16,7 +16,7 @@ export function WorkshopSection({ workshopGallery }: WorkshopSectionProps) {
   };
 
   return (
-    <div className="relative bg-gradient-to-br from-purple-800 via-purple-700 to-purple-900 rounded-lg p-1 mb-3 shadow-lg border border-purple-300/30 hover:shadow-xl transition-all duration-300 hover:shadow-purple-400/20">
+    <div className="relative bg-gradient-to-br from-purple-800 via-purple-700 to-purple-900 rounded-lg p-1 mb-3 shadow-md md:shadow-lg border border-purple-300/30 hover:shadow-lg md:hover:shadow-xl transition-all duration-300 hover:shadow-purple-400/20">
       {/* Animated light effects - only show when collapsed */}
       {!isExpanded && (
         <>
@@ -73,6 +73,6 @@ export function WorkshopSection({ workshopGallery }: WorkshopSectionProps) {
       </div>
     </div>
   );
-}
+});
 
 export default WorkshopSection;

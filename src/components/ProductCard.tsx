@@ -1,3 +1,4 @@
+import React from 'react';
 import { ExternalLink, ShoppingCart, Lock, ArrowRight, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
@@ -45,7 +46,7 @@ const formatPrice = (price: number) => {
   }).format(price);
 };
 
-export function ProductCard({ product, variant = 'default' }: ProductCardProps) {
+export const ProductCard = React.memo(({ product, variant = 'default' }: ProductCardProps) => {
   const Icon = iconMap[product.button_icon as keyof typeof iconMap] || ShoppingCart;
   const buttonColor = colorMap[product.button_color as keyof typeof colorMap] || colorMap.green;
   
@@ -60,12 +61,16 @@ export function ProductCard({ product, variant = 'default' }: ProductCardProps) 
     : 'w-full';
 
   return (
-    <div className={`${cardClasses} bg-card rounded-xl border border-border overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300`}>
+    <div className={`${cardClasses} bg-card rounded-xl border border-border overflow-hidden shadow-md md:shadow-lg hover:shadow-lg md:hover:shadow-xl transition-all duration-300`}>
       <AspectRatio ratio={4/3}>
         <img
           src={product.image_url}
           alt={product.title}
           className="w-full h-full object-cover"
+          loading="lazy"
+          decoding="async"
+          width="320"
+          height="240"
         />
       </AspectRatio>
 
@@ -107,4 +112,4 @@ export function ProductCard({ product, variant = 'default' }: ProductCardProps) 
       </div>
     </div>
   );
-}
+});

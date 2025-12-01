@@ -1,3 +1,4 @@
+import React from 'react';
 import { Tables } from '@/integrations/supabase/types';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { Image as ImageIcon } from 'lucide-react';
@@ -9,7 +10,7 @@ interface ImageGalleryBlockProps {
   layoutStyle?: string;
 }
 
-export function ImageGalleryBlock({ block, layoutStyle = 'default' }: ImageGalleryBlockProps) {
+export const ImageGalleryBlock = React.memo(({ block, layoutStyle = 'default' }: ImageGalleryBlockProps) => {
   const content = block.content as { images?: Array<{ url: string; caption?: string; link?: string }> };
 
   if (!content.images || content.images.length === 0) {
@@ -39,6 +40,10 @@ export function ImageGalleryBlock({ block, layoutStyle = 'default' }: ImageGalle
                     src={img.url}
                     alt={img.caption || `Image ${index + 1}`}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
+                    width="640"
+                    height="360"
                   />
                 </AspectRatio>
                 {img.caption && (
@@ -52,6 +57,10 @@ export function ImageGalleryBlock({ block, layoutStyle = 'default' }: ImageGalle
                     src={img.url}
                     alt={img.caption || `Image ${index + 1}`}
                     className="w-full h-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                    width="640"
+                    height="360"
                   />
                 </AspectRatio>
                 {img.caption && (
@@ -64,4 +73,4 @@ export function ImageGalleryBlock({ block, layoutStyle = 'default' }: ImageGalle
       </div>
     </div>
   );
-}
+});

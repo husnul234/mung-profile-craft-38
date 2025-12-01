@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DndContext, closestCenter, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,7 +13,7 @@ interface BlockRendererProps {
   onBlockUpdate?: () => void;
 }
 
-export function BlockRenderer({ editMode = false, onBlockUpdate }: BlockRendererProps) {
+export const BlockRenderer = React.memo(({ editMode = false, onBlockUpdate }: BlockRendererProps) => {
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -103,4 +103,4 @@ export function BlockRenderer({ editMode = false, onBlockUpdate }: BlockRenderer
       </SortableContext>
     </DndContext>
   );
-}
+});
