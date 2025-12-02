@@ -57,45 +57,50 @@ export const BlockWrapper = React.memo(({ block, editMode, onUpdate, onEdit, onD
     >
       {editMode && (
         <>
-          <div className="absolute -top-3 left-2 md:left-4 flex items-center gap-1 bg-background border border-border rounded-md px-1.5 md:px-2 py-1 shadow-sm z-10">
-            <button
-              {...attributes}
-              {...listeners}
-              className="cursor-grab active:cursor-grabbing hover:text-primary touch-none"
-            >
-              <GripVertical className="w-3 h-3 md:w-4 md:h-4" />
-            </button>
-            <span className="text-[10px] md:text-xs text-muted-foreground font-medium hidden sm:inline">{block.type}</span>
-            <div className="w-px h-3 md:h-4 bg-border hidden sm:block" />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-5 w-5 md:h-6 md:w-6"
-              onClick={() => onToggleActive?.(block)}
-              title={block.is_active ? 'Deactivate' : 'Activate'}
-            >
-              {block.is_active ? (
-                <Eye className="w-3 h-3 text-green-600" />
-              ) : (
-                <EyeOff className="w-3 h-3 text-muted-foreground" />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-5 w-5 md:h-6 md:w-6"
-              onClick={() => onEdit?.(block)}
-            >
-              <Edit className="w-3 h-3" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-5 w-5 md:h-6 md:w-6 text-destructive"
-              onClick={() => setDeleteDialogOpen(true)}
-            >
-              <Trash2 className="w-3 h-3" />
-            </Button>
+          <div className="flex items-center justify-between gap-2 mb-2 md:mb-0 md:absolute md:-top-3 md:left-4 bg-background border border-border rounded-md px-2 py-1 shadow-sm z-10 w-full md:w-auto">
+            <div className="flex items-center gap-1 min-w-0">
+              <button
+                {...attributes}
+                {...listeners}
+                className="cursor-grab active:cursor-grabbing hover:text-primary touch-none shrink-0"
+              >
+                <GripVertical className="w-4 h-4 md:w-4 md:h-4" />
+              </button>
+              <span className="text-[11px] md:text-xs text-muted-foreground font-medium truncate">
+                {block.type}
+              </span>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 md:h-6 md:w-6"
+                onClick={() => onToggleActive?.(block)}
+                title={block.is_active ? 'Deactivate' : 'Activate'}
+              >
+                {block.is_active ? (
+                  <Eye className="w-4 h-4 text-green-600" />
+                ) : (
+                  <EyeOff className="w-4 h-4 text-muted-foreground" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 md:h-6 md:w-6"
+                onClick={() => onEdit?.(block)}
+              >
+                <Edit className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 md:h-6 md:w-6 text-destructive"
+                onClick={() => setDeleteDialogOpen(true)}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
 
           <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
