@@ -53,7 +53,7 @@ export const BlockWrapper = React.memo(({ block, editMode, onUpdate, onEdit, onD
     <div
       ref={setNodeRef}
       style={style}
-      className={`relative group ${editMode ? 'border-2 border-dashed border-border rounded-lg p-2 md:p-4' : ''}`}
+      className={`relative group w-full max-w-full ${editMode ? 'border-2 border-dashed border-border rounded-lg p-2 md:p-4' : ''}`}
     >
       {editMode && (
         <>

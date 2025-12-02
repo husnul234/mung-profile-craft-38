@@ -249,44 +249,48 @@ export default function AdminPageBuilder() {
           </TabsList>
 
           <TabsContent value="edit" className="mt-6">
-            {loading ? (
-              <div className="space-y-4">
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
-                <Skeleton className="h-32 w-full" />
-              </div>
-            ) : blocks.length === 0 ? (
-              <div className="text-center py-8 md:py-12 border-2 border-dashed rounded-lg px-4">
-                <p className="text-sm md:text-base text-muted-foreground mb-4">No blocks yet. Create your first block!</p>
-                <Button onClick={handleAddBlock} className="w-full sm:w-auto">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Block
-                </Button>
-              </div>
-            ) : (
-              <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
-                  <div className="space-y-6">
-                    {blocks.map((block) => (
-                      <BlockWrapper
-                        key={block.id}
-                        block={block}
-                        editMode={true}
-                        onUpdate={fetchBlocks}
-                        onEdit={handleEditBlock}
-                        onDelete={handleDeleteBlock}
-                        onToggleActive={handleToggleActive}
-                      />
-                    ))}
-                  </div>
-                </SortableContext>
-              </DndContext>
-            )}
+            <div className="w-full max-w-full overflow-x-hidden">
+              {loading ? (
+                <div className="space-y-4">
+                  <Skeleton className="h-32 w-full" />
+                  <Skeleton className="h-32 w-full" />
+                  <Skeleton className="h-32 w-full" />
+                </div>
+              ) : blocks.length === 0 ? (
+                <div className="text-center py-8 md:py-12 border-2 border-dashed rounded-lg px-4">
+                  <p className="text-sm md:text-base text-muted-foreground mb-4">No blocks yet. Create your first block!</p>
+                  <Button onClick={handleAddBlock} className="w-full sm:w-auto">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Block
+                  </Button>
+                </div>
+              ) : (
+                <div className="border-2 border-dashed rounded-lg p-3 md:p-4">
+                  <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                    <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+                      <div className="space-y-6">
+                        {blocks.map((block) => (
+                          <BlockWrapper
+                            key={block.id}
+                            block={block}
+                            editMode={true}
+                            onUpdate={fetchBlocks}
+                            onEdit={handleEditBlock}
+                            onDelete={handleDeleteBlock}
+                            onToggleActive={handleToggleActive}
+                          />
+                        ))}
+                      </div>
+                    </SortableContext>
+                  </DndContext>
+                </div>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="preview" className="mt-6">
-            <div className="bg-muted/30 rounded-lg p-3 md:p-6">
-              <div className="max-w-4xl mx-auto">
+            <div className="w-full max-w-full overflow-x-hidden bg-muted/30 rounded-lg p-3 md:p-6">
+              <div className="max-w-md md:max-w-lg mx-auto w-full">
                 <BlockRenderer editMode={false} />
               </div>
             </div>
