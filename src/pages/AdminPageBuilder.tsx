@@ -265,7 +265,7 @@ export default function AdminPageBuilder() {
                   </Button>
                 </div>
               ) : (
-                <div className="border-2 border-dashed rounded-lg p-3 md:p-4">
+                <div className="border-2 border-dashed rounded-lg p-2 md:p-4 min-w-0 w-full">
                   <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                     <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
                       <div className="space-y-6">
