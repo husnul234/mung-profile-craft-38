@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useFreeResources } from '@/hooks/useFreeResources';
 import { supabase } from '@/integrations/supabase/client';
@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Upload, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -39,8 +39,10 @@ const AdminResources = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ResourceItem | null>(null);
   const [deleteItem, setDeleteItem] = useState<ResourceItem | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<ResourceFormData>({
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ResourceFormData>({
     resolver: zodResolver(resourceSchema),
     defaultValues: {
       title: '',
@@ -49,6 +51,61 @@ const AdminResources = () => {
       order_index: 0,
     },
   });
+
+  const currentImageUrl = watch('image_url');
+
+  // Upload image to storage
+  const uploadImage = async (file: File): Promise<string> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+    const filePath = `resources/${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('resource-images')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: false,
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data: urlData } = supabase.storage
+      .from('resource-images')
+      .getPublicUrl(filePath);
+
+    return urlData.publicUrl;
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('File harus berupa gambar');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Ukuran file maksimal 5MB');
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setValue('image_url', url);
+      toast.success('Gambar berhasil diupload!');
+    } catch (error: any) {
+      toast.error(`Gagal upload gambar: ${error.message}`);
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
 
   // Create mutation
   const createMutation = useMutation({
@@ -198,10 +255,21 @@ const AdminResources = () => {
       <ul className="space-y-3">
         {data?.map((item, index) => (
           <li key={item.id} className="border rounded-lg p-3 md:p-4 flex flex-col md:flex-row md:justify-between md:items-start gap-3">
-            <div className="w-full md:flex-1">
-              <p className="font-semibold text-sm md:text-base break-words">{item.title}</p>
-              <p className="text-xs text-muted-foreground break-all mt-1">{item.link}</p>
-              <p className="text-xs text-muted-foreground mt-1">Order: {item.order_index}</p>
+            <div className="flex gap-3 w-full md:flex-1">
+              {/* Thumbnail preview */}
+              <div className="w-16 h-12 md:w-20 md:h-14 rounded overflow-hidden bg-muted flex-shrink-0">
+                <img 
+                  src={item.image_url} 
+                  alt={item.title}
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-sm md:text-base break-words">{item.title}</p>
+                <p className="text-xs text-muted-foreground break-all mt-1 truncate">{item.link}</p>
+                <p className="text-xs text-muted-foreground mt-1">Order: {item.order_index}</p>
+              </div>
             </div>
             <div className="w-full md:w-auto flex justify-end gap-2 flex-wrap">
               <Button
@@ -264,8 +332,51 @@ const AdminResources = () => {
               {errors.link && <p className="text-sm text-destructive mt-1">{errors.link.message}</p>}
             </div>
             <div>
-              <Label htmlFor="image_url">Image URL</Label>
-              <Input id="image_url" {...register('image_url')} placeholder="https://example.com/image.jpg" />
+              <Label>Gambar</Label>
+              {/* Image preview */}
+              {currentImageUrl && (
+                <div className="mb-2 rounded overflow-hidden border">
+                  <img 
+                    src={currentImageUrl} 
+                    alt="Preview" 
+                    className="w-full h-32 object-cover"
+                  />
+                </div>
+              )}
+              {/* Upload button */}
+              <div className="flex gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                  className="flex-1"
+                >
+                  {isUploading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4 mr-2" />
+                      Upload Gambar
+                    </>
+                  )}
+                </Button>
+              </div>
+              {/* Manual URL input */}
+              <div className="mt-2">
+                <Label htmlFor="image_url" className="text-xs text-muted-foreground">Atau masukkan URL gambar:</Label>
+                <Input id="image_url" {...register('image_url')} placeholder="https://example.com/image.jpg" className="mt-1" />
+              </div>
               {errors.image_url && <p className="text-sm text-destructive mt-1">{errors.image_url.message}</p>}
             </div>
             <div>
@@ -277,7 +388,7 @@ const AdminResources = () => {
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                 Batal
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending || isUploading}>
                 {(createMutation.isPending || updateMutation.isPending) ? 'Menyimpan...' : 'Simpan'}
               </Button>
             </DialogFooter>
