@@ -5,7 +5,7 @@ interface BentoCardProps {
   children: React.ReactNode;
   className?: string;
   size?: 'full' | 'half';
-  variant?: 'default' | 'glass' | 'accent' | 'gradient';
+  variant?: 'default' | 'glass' | 'accent' | 'gradient' | 'featured';
   onClick?: () => void;
   as?: 'div' | 'a';
   href?: string;
@@ -16,6 +16,7 @@ const variantStyles = {
   glass: 'bg-white/[0.05] border-white/[0.08] backdrop-blur-sm hover:bg-white/[0.08]',
   accent: 'bg-slate-800/60 border-slate-700/50 hover:bg-slate-800/80',
   gradient: 'bg-gradient-to-br from-purple-600/20 to-blue-600/20 border-purple-400/20 hover:border-purple-400/30',
+  featured: 'bg-gradient-to-br from-violet-600/30 via-purple-600/25 to-fuchsia-600/20 border-violet-400/30 hover:border-violet-400/50 shadow-lg shadow-violet-500/10',
 };
 
 export const BentoCard = React.memo(({

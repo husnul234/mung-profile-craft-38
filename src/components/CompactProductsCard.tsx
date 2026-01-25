@@ -2,17 +2,17 @@ import React from 'react';
 import { ShoppingBag, ExternalLink } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { useProducts } from '@/hooks/useProducts';
+import { ProductCard } from './ProductCard';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+} from '@/components/ui/carousel';
 
 export const CompactProductsCard = React.memo(() => {
   const { data: products, isLoading: loading } = useProducts();
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(price);
-  };
 
   if (loading) {
     return (
@@ -21,9 +21,9 @@ export const CompactProductsCard = React.memo(() => {
           <ShoppingBag className="w-4 h-4 text-amber-400/80" />
           <h3 className="text-sm font-medium text-white/90">Produk Digital</h3>
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="aspect-square rounded-lg bg-white/[0.03] animate-pulse" />
+        <div className="flex gap-2 overflow-hidden">
+          {[...Array(2)].map((_, i) => (
+            <div key={i} className="flex-shrink-0 w-[85%] aspect-[4/3] rounded-lg bg-white/[0.03] animate-pulse" />
           ))}
         </div>
       </BentoCard>
@@ -47,31 +47,41 @@ export const CompactProductsCard = React.memo(() => {
         </a>
       </div>
       
-      <div className="grid grid-cols-4 gap-1.5">
-        {products.slice(0, 4).map((product) => (
-          <a
-            key={product.id}
-            href={product.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group"
-          >
-            <div className="aspect-square rounded-lg overflow-hidden bg-white/[0.03] mb-1">
-              <img 
-                src={product.image_url} 
-                alt={product.title}
-                className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
-                loading="lazy"
+      <Carousel
+        opts={{
+          align: 'start',
+          loop: true,
+        }}
+        className="w-full"
+      >
+        <CarouselContent className="-ml-2">
+          {products.map((product) => (
+            <CarouselItem key={product.id} className="pl-2 basis-[85%]">
+              <ProductCard 
+                product={{
+                  id: product.id,
+                  title: product.title,
+                  description: product.description,
+                  image_url: product.image_url,
+                  link: product.link,
+                  price: product.price,
+                  original_price: product.original_price,
+                  button_text: product.button_text || 'BELI',
+                  button_color: product.button_color || 'green',
+                  button_icon: product.button_icon || 'ShoppingCart',
+                }}
+                variant="compact"
               />
-            </div>
-            {product.price && (
-              <p className="text-[9px] text-amber-400/70 text-center truncate">
-                {formatPrice(product.price)}
-              </p>
-            )}
-          </a>
-        ))}
-      </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        {products.length > 1 && (
+          <>
+            <CarouselPrevious className="left-1 h-6 w-6 bg-black/50 border-white/10 text-white hover:bg-black/70" />
+            <CarouselNext className="right-1 h-6 w-6 bg-black/50 border-white/10 text-white hover:bg-black/70" />
+          </>
+        )}
+      </Carousel>
     </BentoCard>
   );
 });
