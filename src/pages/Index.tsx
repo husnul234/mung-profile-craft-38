@@ -1,14 +1,9 @@
 import React from 'react';
-import { FileText, Briefcase, Send, GraduationCap, Computer, Gamepad2, Layers, Palette, LayoutPanelTop, Edit, BookOpen, Gift } from 'lucide-react';
+import { Layers, Gift, GraduationCap, Send } from 'lucide-react';
 import { ProfileHeader } from '@/components/ProfileHeader';
-import { ExpandableSection } from '@/components/ExpandableSection';
-import { TrainingItem } from '@/components/TrainingItem';
 import { Footer } from '@/components/Footer';
 import { Clock } from '@/components/Clock';
 import { FreeResourcesCarousel } from '@/components/FreeResourcesCarousel';
-import { useToast } from '@/hooks/use-toast';
-import ToolsSection from '@/components/ToolsSection';
-import { WorkshopSection } from '@/components/WorkshopSection';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
@@ -18,13 +13,35 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 import { SlotRenderer } from '@/components/blocks/SlotRenderer';
 
+// New compact card components
+import { CompactWorkshopCard } from '@/components/CompactWorkshopCard';
+import { CompactTutorialCard } from '@/components/CompactTutorialCard';
+import { CompactToolsCard } from '@/components/CompactToolsCard';
+import { CompactProductsCard } from '@/components/CompactProductsCard';
+import { CompactContactCard } from '@/components/CompactContactCard';
+import { CtaCard } from '@/components/CtaCard';
+import { BentoCard } from '@/components/ui/BentoCard';
+
+// Tools data for PM and KBC cards
+const pmTools = [
+  { type: 'gpt' as const, title: 'Silabus Crafter AI', imageUrl: '/gpt-images/silabus-crafter.png', gptUrl: 'https://chatgpt.com/g/g-681d904c0d6c8191a1e0a81f6e6d0fd5-silabus-crafter-ai' },
+  { type: 'gpt' as const, title: 'PPM-KBC Generator', imageUrl: '/gpt-images/ppm-kbc-generator.png', gptUrl: 'https://chatgpt.com/g/g-681f2f40decc8191895b6d7a9ba2bce7-ppm-kbc-generator' },
+  { type: 'gpt' as const, title: 'LKPD Crafter AI', imageUrl: '/gpt-images/lkpd-crafter.png', gptUrl: 'https://chatgpt.com/g/g-681fd43d9e8c8191a46a3a91a4a3e00f-lkpd-crafter-ai' },
+  { type: 'gpt' as const, title: 'KKTP Creator', imageUrl: '/gpt-images/kktp-creator.png', gptUrl: 'https://chatgpt.com/g/g-68215e8bbdf081918e4eb9d61fd2f3da-kktp-creator' },
+];
+
+const kbcTools = [
+  { type: 'gpt' as const, title: 'Kisi Builder AI', imageUrl: '/gpt-images/kisi-builder.png', gptUrl: 'https://chatgpt.com/g/g-68216e71dffc819193f0ab4fea41e155-kisi-builder-ai' },
+  { type: 'gpt' as const, title: 'Asesmen Sumatif', imageUrl: '/gpt-images/asesmen-sumatif.png', gptUrl: 'https://chatgpt.com/g/g-6821a90c57a08191a56e28ceefafb10b-asesmen-sumatif-kbc-generator' },
+  { type: 'gpt' as const, title: 'Drill Soal AI', imageUrl: '/gpt-images/drill-soal.png', gptUrl: 'https://chatgpt.com/g/g-6824e4da41108191a9c3d79dd0fe12fa-drill-soal-ai' },
+  { type: 'gpt' as const, title: 'MPI CODE AI', imageUrl: '/gpt-images/mpi-code.png', gptUrl: 'https://chatgpt.com/g/g-682b0c8f5b6c8191bd9d42b5c09f99ae-mpi-code-ai' },
+];
+
 const Index = () => {
-  const { toast } = useToast();
   const { trackView } = useAnalytics();
   useTimeTracking('main_page');
-  useTheme(); // Load theme
+  useTheme();
   
-  // Dynamic block system hooks
   const { blocks, loading: blocksLoading } = useContentBlocks();
   const { preferences, loading: preferencesLoading } = useLayoutPreferences();
 
@@ -32,247 +49,126 @@ const Index = () => {
     trackView('main_page');
   }, []);
 
-
-  // Free resources data - updated images
+  // Free resources data
   const freeResources = [
-    {
-      image: "https://files.catbox.moe/gnyqnr.jpg",
-      link: "https://newsitem.my.canva.site/aplikasi-by-pakhusnul-id"
-    },
-    {
-      image: "https://files.catbox.moe/snh4hl.jpg", 
-      link: "https://bankpromptpakhusnulid.netlify.app/"
-    },
-    {
-      image: "/free-resources/customgpt-gems.png",
-      link: "https://newsitem.my.canva.site/customgpt-gems-manager"
-    },
-    {
-      image: "/free-resources/tutorial.png",
-      link: "https://newsitem.my.canva.site/video-tutorial-manager"
-    }
+    { image: "https://files.catbox.moe/gnyqnr.jpg", link: "https://newsitem.my.canva.site/aplikasi-by-pakhusnul-id" },
+    { image: "https://files.catbox.moe/snh4hl.jpg", link: "https://bankpromptpakhusnulid.netlify.app/" },
+    { image: "/free-resources/customgpt-gems.png", link: "https://newsitem.my.canva.site/customgpt-gems-manager" },
+    { image: "/free-resources/tutorial.png", link: "https://newsitem.my.canva.site/video-tutorial-manager" }
   ];
 
-  // Workshop gallery data
-  const workshopGallery = [
-    { image: "/workshop-images/slide-1.jpeg", link: "#" },
-    { image: "/workshop-images/slide-2.jpeg", link: "#" },
-    { image: "/workshop-images/slide-3.jpg", link: "#" },
-    { image: "/workshop-images/slide-4.jpg", link: "#" },
-    { image: "/workshop-images/slide-5.jpg", link: "#" },
-    { image: "/workshop-images/slide-6.jpg", link: "#" },
-    { image: "/workshop-images/slide-7.jpg", link: "#" },
-    { image: "/workshop-images/slide-8.jfif", link: "#" }
-  ];
-
-  const handleEcourseClick = () => {
-    toast({
-      title: "Oops! E-course-nya masih disiapkan. Belum bisa diakses sekarang ya. Stay tuned!",
-      duration: 5000,
-    });
-  };
-
-  const handleSendMessage = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const nameInput = form.elements.namedItem("name") as HTMLInputElement;
-    const messageInput = form.elements.namedItem("message") as HTMLTextAreaElement;
-    if (nameInput && messageInput) {
-      const name = nameInput.value.trim();
-      const message = messageInput.value.trim();
-      if (name && message) {
-        // Encode the message for WhatsApp
-        const encodedMessage = encodeURIComponent(`Name: ${name}\nMessage: ${message}`);
-        window.open(`https://wa.me/6288228511309?text=${encodedMessage}`, '_blank');
-      }
-    }
-  };
-
-  // Check if we should use dynamic blocks or static content
   const useDynamicBlocks = preferences?.enable_block_system && blocks.length > 0;
   const isLoading = blocksLoading || preferencesLoading;
 
-  return <div className="min-h-screen text-white">
-      {/* Announcement Popup */}
+  return (
+    <div className="min-h-screen text-white">
       <AnnouncementPopup />
       
       <div className="max-w-md mx-auto p-3 pt-6 pb-4">
         <div className="rounded-2xl bg-white/[0.02] backdrop-blur-sm p-4 border border-white/[0.05]">
           
           {/* Profile Header */}
-          <ProfileHeader name="Husnul Khuluq" title="No-Code & AI Builder | Custom GPT | EduTech & Community Lead" avatarUrl="https://files.catbox.moe/zesag4.jpg" />
+          <ProfileHeader 
+            name="Husnul Khuluq" 
+            title="No-Code & AI Builder | Custom GPT | EduTech & Community Lead" 
+            avatarUrl="https://files.catbox.moe/zesag4.jpg" 
+          />
           
-          {/* Clock Component - Compact */}
+          {/* Clock */}
           <div className="mb-3">
             <Clock />
           </div>
 
           {/* Loading State */}
           {isLoading && (
-            <div className="bento-grid">
-              <Skeleton className="h-24 w-full rounded-xl bento-full" />
-              <Skeleton className="h-20 w-full rounded-xl bento-half" />
-              <Skeleton className="h-20 w-full rounded-xl bento-half" />
+            <div className="grid grid-cols-2 gap-3">
+              <Skeleton className="h-24 rounded-xl col-span-2" />
+              <Skeleton className="h-28 rounded-xl" />
+              <Skeleton className="h-28 rounded-xl" />
             </div>
           )}
 
-          {/* Dynamic Blocks or Static Content */}
+          {/* Dynamic Blocks or Static Bento Grid */}
           {!isLoading && useDynamicBlocks ? (
-            <div className="bento-grid">
-              <BlockRenderer editMode={false} />
-            </div>
+            <BlockRenderer editMode={false} />
           ) : !isLoading ? (
             <>
-              {/* HEADER SLOT */}
+              {/* Header Slot */}
               {blocks.length > 0 && preferences?.enable_block_system && (
                 <div className="mb-3">
                   <SlotRenderer blocks={blocks} position="header" />
                 </div>
               )}
 
-              {/* BENTO GRID LAYOUT */}
-              <div className="bento-grid">
+              {/* BENTO GRID - Proper 2-column layout */}
+              <div className="grid grid-cols-2 gap-3">
                 
-                {/* Priority Slot */}
-                {blocks.length > 0 && preferences?.enable_block_system && (
-                  <div className="bento-full">
-                    <SlotRenderer blocks={blocks} position="priority" />
-                  </div>
-                )}
+                {/* Row 1: Workshop + Tutorial (side by side) */}
+                <CompactWorkshopCard />
+                <CompactTutorialCard />
                 
-                {/* Workshop Section - Full Width */}
-                <div className="bento-full">
-                  <WorkshopSection workshopGallery={workshopGallery} />
-                </div>
+                {/* Row 2: CTA Full Width */}
+                <CtaCard />
                 
-                {/* Vibe Coding CTA - Full Width Featured */}
-                <a 
-                  href="https://digiproshop.myscalev.com/infovibecodingforteacher" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="bento-full bg-gradient-to-r from-cyan-500/20 to-purple-500/20 rounded-xl p-4 border border-cyan-400/20 hover:border-cyan-400/40 transition-all duration-200 group"
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-base font-semibold text-white mb-1">Vibe Coding for Teacher</h3>
-                      <p className="text-white/60 text-xs">Belajar membuat aplikasi tanpa koding</p>
-                    </div>
-                    <span className="bg-white/10 text-white text-xs px-3 py-1.5 rounded-lg font-medium group-hover:bg-white/20 transition-colors">
-                      Mulai →
-                    </span>
-                  </div>
-                </a>
-
-                {/* After Priority Slot */}
-                {blocks.length > 0 && preferences?.enable_block_system && (
-                  <div className="bento-full">
-                    <SlotRenderer blocks={blocks} position="after_priority" />
-                  </div>
-                )}
-
-                {/* Tools Slot */}
-                {blocks.length > 0 && preferences?.enable_block_system && (
-                  <div className="bento-full">
-                    <SlotRenderer blocks={blocks} position="tools" />
-                  </div>
-                )}
+                {/* Row 3: Tools PM + Tools KBC (side by side) */}
+                <CompactToolsCard 
+                  title="Tools PM" 
+                  category="pm"
+                  tools={pmTools}
+                />
+                <CompactToolsCard 
+                  title="Tools KBC" 
+                  category="kbc"
+                  tools={kbcTools}
+                />
                 
-                {/* Tools Section Header */}
-                <div className="bento-full flex items-center gap-2 pt-2">
-                  <Layers className="w-4 h-4 text-white/50" />
-                  <h2 className="text-sm font-medium text-white/70">Tools & Resources</h2>
-                </div>
+                {/* Row 4: Products Full Width */}
+                <CompactProductsCard />
                 
-                {/* Tools Section - Full Width */}
-                <div className="bento-full">
-                  <ToolsSection />
-                </div>
-                
-                {/* Free Resources - Full Width */}
-                <div className="bento-full bg-white/[0.03] rounded-xl border border-white/[0.06] p-3">
+                {/* Row 5: Free Resources Full Width */}
+                <BentoCard size="full" variant="default">
                   <div className="flex items-center gap-2 mb-2">
-                    <Gift className="w-4 h-4 text-white/50" />
-                    <h3 className="text-sm font-medium text-white/70">Free Resources</h3>
+                    <Gift className="w-4 h-4 text-emerald-400/80" />
+                    <h3 className="text-sm font-medium text-white/90">Free Resources</h3>
                   </div>
                   <FreeResourcesCarousel resources={freeResources} />
-                </div>
-
-                {/* Services Slot */}
-                {blocks.length > 0 && preferences?.enable_block_system && (
-                  <div className="bento-full">
-                    <SlotRenderer blocks={blocks} position="services" />
-                  </div>
-                )}
-            
-                {/* SERVICES SECTION Header */}
-                <div className="bento-full flex items-center gap-2 pt-2">
-                  <GraduationCap className="w-4 h-4 text-white/50" />
-                  <h2 className="text-sm font-medium text-white/70">Layanan Kami</h2>
-                </div>
+                </BentoCard>
                 
-                {/* Private AI Session - Half Width */}
-                <a 
+                {/* Row 6: Services (side by side) */}
+                <BentoCard 
+                  size="half" 
+                  variant="gradient"
+                  as="a"
                   href="https://digiproshop.myscalev.com/sesi-one-on-one-duplicated"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bento-half bg-purple-500/10 rounded-xl p-3 border border-purple-400/20 hover:border-purple-400/40 transition-all duration-200"
                 >
-                  <GraduationCap className="w-5 h-5 text-purple-400/80 mb-2" />
-                  <h3 className="text-sm font-medium text-white mb-1">Sesi Private AI</h3>
-                  <p className="text-xs text-white/50">One-on-one session</p>
-                </a>
-
-                {/* WhatsApp Group - Half Width */}
-                <a 
-                  href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bento-half bg-green-500/10 rounded-xl p-3 border border-green-400/20 hover:border-green-400/40 transition-all duration-200"
-                >
-                  <Send className="w-5 h-5 text-green-400/80 mb-2" />
-                  <h3 className="text-sm font-medium text-white mb-1">Guru Mahir AI</h3>
-                  <p className="text-xs text-white/50">Gabung Group WA</p>
-                </a>
-
-                {/* Products Slot */}
-                {blocks.length > 0 && preferences?.enable_block_system && (
-                  <div className="bento-full">
-                    <SlotRenderer blocks={blocks} position="products" />
-                  </div>
-                )}
-
-                {/* Contact Slot */}
-                {blocks.length > 0 && preferences?.enable_block_system && (
-                  <div className="bento-full">
-                    <SlotRenderer blocks={blocks} position="contact" />
-                  </div>
-                )}
+                  <GraduationCap className="w-5 h-5 text-purple-400 mb-1" />
+                  <h3 className="text-sm font-medium text-white mb-0.5">Sesi Private AI</h3>
+                  <p className="text-[10px] text-white/50">One-on-one session</p>
+                </BentoCard>
                 
-                {/* CONTACT SECTION */}
-                <div className="bento-full pt-2">
-                  <ExpandableSection title="Kirim Pesan" icon={<Send className="w-4 h-4" />}>
-                    <form onSubmit={handleSendMessage} className="space-y-2">
-                      <input type="text" name="name" placeholder="Nama" className="w-full p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-white text-sm outline-none focus:border-white/20 placeholder:text-white/30 transition-colors" required />
-                      <textarea name="message" placeholder="Pesan" rows={3} className="w-full p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-white text-sm outline-none focus:border-white/20 placeholder:text-white/30 transition-colors" required></textarea>
-                      <button type="submit" className="w-full bg-white/10 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-white/20 transition-all duration-200 border border-white/10">
-                        Kirim
-                      </button>
-                    </form>
-                  </ExpandableSection>
-                </div>
+                <BentoCard 
+                  size="half" 
+                  variant="accent"
+                  as="a"
+                  href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W"
+                >
+                  <Send className="w-5 h-5 text-green-400 mb-1" />
+                  <h3 className="text-sm font-medium text-white mb-0.5">Guru Mahir AI</h3>
+                  <p className="text-[10px] text-white/50">Gabung Group WA</p>
+                </BentoCard>
+                
+                {/* Row 7: Contact Full Width */}
+                <CompactContactCard />
 
-                {/* Footer Slot */}
+                {/* Dynamic Slots */}
                 {blocks.length > 0 && preferences?.enable_block_system && (
-                  <div className="bento-full">
-                    <SlotRenderer blocks={blocks} position="footer" />
-                  </div>
-                )}
-
-                {/* Middle Slot */}
-                {blocks.length > 0 && preferences?.enable_block_system && (
-                  <div className="bento-full">
-                    <SlotRenderer blocks={blocks} position="middle" />
-                  </div>
+                  <>
+                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="priority" /></div>
+                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="tools" /></div>
+                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="services" /></div>
+                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="products" /></div>
+                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="footer" /></div>
+                  </>
                 )}
               </div>
             </>
@@ -281,9 +177,9 @@ const Index = () => {
         </div>
       </div>
 
-      {/* Footer */}
       <Footer />
-    </div>;
+    </div>
+  );
 };
 
 export default Index;

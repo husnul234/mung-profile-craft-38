@@ -157,18 +157,24 @@
   }
 }
 
-/* Bento Grid System */
+/* Bento Grid System - Proper 2-column layout */
 .bento-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem; /* gap-3 = 12px */
+  gap: 0.75rem;
 }
 
-.bento-full {
+.bento-grid > * {
+  min-width: 0; /* Prevent overflow */
+}
+
+.bento-full,
+.col-span-2 {
   grid-column: span 2;
 }
 
-.bento-half {
+.bento-half,
+.col-span-1 {
   grid-column: span 1;
 }
 
