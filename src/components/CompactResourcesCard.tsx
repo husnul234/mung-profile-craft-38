@@ -1,67 +1,65 @@
-import React from 'react';
-import { Gift, ExternalLink } from 'lucide-react';
+import React, { useState } from 'react';
+import { Gift, ChevronRight } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { Skeleton } from './ui/skeleton';
+import { useFreeResources } from '@/hooks/useFreeResources';
 
-interface FreeResource {
-  image: string;
-  link: string;
-}
-
-interface CompactResourcesCardProps {
-  resources: FreeResource[];
-}
-
-export const CompactResourcesCard = React.memo(({ resources }: CompactResourcesCardProps) => {
-  const [loadedImages, setLoadedImages] = React.useState<Record<number, boolean>>({});
+export const CompactResourcesCard = React.memo(() => {
+  const { data: resources, isLoading } = useFreeResources();
+  const [loadedImages, setLoadedImages] = useState<Record<number, boolean>>({});
 
   const handleImageLoad = (index: number) => {
     setLoadedImages(prev => ({ ...prev, [index]: true }));
   };
 
-  // Show first 4 resources in a 2x2 grid
-  const displayResources = resources.slice(0, 4);
+  if (isLoading) {
+    return (
+      <BentoCard size="half" variant="default">
+        <Skeleton className="w-full h-24" />
+      </BentoCard>
+    );
+  }
+
+  const displayResources = resources?.slice(0, 3) || [];
 
   return (
-    <BentoCard size="half" variant="default">
+    <BentoCard size="half" variant="default" className="p-3">
       <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1.5">
-          <Gift className="w-3.5 h-3.5 text-emerald-400/80" />
-          <h3 className="text-xs font-medium text-white/90">Free Resources</h3>
+        <div className="flex items-center gap-2">
+          <Gift className="w-4 h-4 text-pink-400/80" />
+          <h3 className="text-sm font-medium text-white/90">Free Resources</h3>
         </div>
-        <a 
-          href={resources[0]?.link || '#'} 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="text-[9px] text-white/40 hover:text-white/60 flex items-center gap-0.5"
-        >
-          <ExternalLink className="w-2 h-2" />
-        </a>
+        <span className="text-[10px] bg-pink-500/20 text-pink-400 px-2 py-0.5 rounded-full">
+          {resources?.length || 0} Item
+        </span>
       </div>
       
-      <div className="grid grid-cols-2 gap-1">
+      <div className="space-y-2">
         {displayResources.map((resource, index) => (
-          <a
-            key={index}
+          <a 
+            key={resource.id}
             href={resource.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="group block"
+            className="flex items-center gap-2 p-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] transition-colors group"
           >
-            <div className="aspect-[16/10] rounded-md overflow-hidden bg-white/[0.03] relative">
+            <div className="relative w-10 h-10 rounded overflow-hidden flex-shrink-0 bg-white/[0.03]">
               {!loadedImages[index] && (
-                <Skeleton className="absolute inset-0 rounded-md" />
+                <Skeleton className="absolute inset-0" />
               )}
               <img 
-                src={resource.image} 
-                alt={`Resource ${index + 1}`}
-                className={`w-full h-full object-cover transition-all duration-200 group-hover:scale-105 ${
-                  loadedImages[index] ? 'opacity-70 group-hover:opacity-100' : 'opacity-0'
+                src={resource.image_url}
+                alt={resource.title}
+                className={`w-full h-full object-cover transition-opacity ${
+                  loadedImages[index] ? 'opacity-100' : 'opacity-0'
                 }`}
-                loading="lazy"
                 onLoad={() => handleImageLoad(index)}
               />
             </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-white/80 truncate">{resource.title}</p>
+            </div>
+            <ChevronRight className="w-3 h-3 text-white/30 group-hover:text-white/60 transition-colors flex-shrink-0" />
           </a>
         ))}
       </div>

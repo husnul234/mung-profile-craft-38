@@ -157,7 +157,7 @@ const Index = () => {
                 />
                 
                 {/* Priority 6: Free Resources (Half) + Contact (Half) */}
-                <CompactResourcesCard resources={freeResources} />
+                <CompactResourcesCard />
                 <CompactContactCard />
 
                 {/* Dynamic Slots */}
