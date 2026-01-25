@@ -1,26 +1,11 @@
 import React from 'react';
 import { ShoppingBag, ExternalLink } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
+import { useProducts } from '@/hooks/useProducts';
 
-interface Product {
-  title: string;
-  image: string;
-  price?: number;
-  link: string;
-}
+export const CompactProductsCard = React.memo(() => {
+  const { data: products, isLoading: loading } = useProducts();
 
-interface CompactProductsCardProps {
-  products?: Product[];
-}
-
-const defaultProducts: Product[] = [
-  { title: "Modul 1", image: "/products/product-1.jpg", price: 50000, link: "https://lynk.id/digiproshop" },
-  { title: "Modul 2", image: "/products/product-2.jpg", price: 75000, link: "https://lynk.id/digiproshop" },
-  { title: "Modul 3", image: "/products/product-3.jpg", price: 100000, link: "https://lynk.id/digiproshop" },
-  { title: "Modul 4", image: "/products/product-4.jpg", price: 125000, link: "https://lynk.id/digiproshop" },
-];
-
-export const CompactProductsCard = React.memo(({ products = defaultProducts }: CompactProductsCardProps) => {
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
@@ -28,6 +13,22 @@ export const CompactProductsCard = React.memo(({ products = defaultProducts }: C
       minimumFractionDigits: 0,
     }).format(price);
   };
+
+  if (loading) {
+    return (
+      <BentoCard size="full" variant="default">
+        <div className="flex items-center gap-2 mb-2">
+          <ShoppingBag className="w-4 h-4 text-amber-400/80" />
+          <h3 className="text-sm font-medium text-white/90">Produk Digital</h3>
+        </div>
+        <div className="grid grid-cols-4 gap-1.5">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="aspect-square rounded-lg bg-white/[0.03] animate-pulse" />
+          ))}
+        </div>
+      </BentoCard>
+    );
+  }
 
   return (
     <BentoCard size="full" variant="default">
@@ -47,9 +48,9 @@ export const CompactProductsCard = React.memo(({ products = defaultProducts }: C
       </div>
       
       <div className="grid grid-cols-4 gap-1.5">
-        {products.slice(0, 4).map((product, index) => (
+        {products.slice(0, 4).map((product) => (
           <a
-            key={index}
+            key={product.id}
             href={product.link}
             target="_blank"
             rel="noopener noreferrer"
@@ -57,7 +58,7 @@ export const CompactProductsCard = React.memo(({ products = defaultProducts }: C
           >
             <div className="aspect-square rounded-lg overflow-hidden bg-white/[0.03] mb-1">
               <img 
-                src={product.image} 
+                src={product.image_url} 
                 alt={product.title}
                 className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                 loading="lazy"
