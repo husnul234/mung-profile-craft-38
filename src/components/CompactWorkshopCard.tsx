@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, ExternalLink, Lock, Play } from 'lucide-react';
+import { FileText, ExternalLink } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { useWorkshopItems } from '@/hooks/useWorkshopItems';
 import { Skeleton } from './ui/skeleton';
@@ -9,12 +9,12 @@ export const CompactWorkshopCard = React.memo(() => {
   
   // Get the first active workshop item with image
   const featuredItem = trainingItems?.find(item => !item.is_locked && item.image_url);
-  const otherItems = trainingItems?.filter(item => item.id !== featuredItem?.id).slice(0, 2) || [];
+  const itemCount = trainingItems?.length || 0;
 
   if (isLoading) {
     return (
       <BentoCard size="half" variant="default">
-        <Skeleton className="w-full h-24" />
+        <Skeleton className="w-full h-28" />
       </BentoCard>
     );
   }
@@ -26,58 +26,38 @@ export const CompactWorkshopCard = React.memo(() => {
   };
 
   // Use featured item's image or fallback
-  const backgroundImage = featuredItem?.image_url || '/workshop-images/slide-1.jpeg';
-  const title = featuredItem?.title || 'Workshop AI';
-  const itemCount = trainingItems?.length || 0;
+  const thumbnailUrl = featuredItem?.image_url || '/workshop-images/slide-1.jpeg';
+  const title = 'Workshop AI';
 
   return (
     <BentoCard 
       size="half" 
       variant="default"
-      className="relative overflow-hidden min-h-[100px] cursor-pointer group"
+      className="overflow-hidden cursor-pointer group p-0"
       onClick={handleClick}
     >
-      {/* Background Image */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
-        style={{ backgroundImage: `url(${backgroundImage})` }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-black/30" />
+      {/* Thumbnail Area - Top */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden">
+        <img 
+          src={thumbnailUrl} 
+          alt={title}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          loading="lazy"
+        />
+        <div className="absolute top-2 right-2 px-2 py-0.5 bg-cyan-500/90 rounded text-[9px] font-bold text-white">
+          {itemCount} Materi
+        </div>
       </div>
       
-      {/* Content */}
-      <div className="relative z-10 flex flex-col h-full">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-8 h-8 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center">
-            <FileText className="w-4 h-4 text-cyan-400" />
-          </div>
-          <span className="text-[10px] bg-cyan-500/20 text-cyan-400 px-2 py-0.5 rounded-full font-medium">
-            {itemCount} Materi
-          </span>
+      {/* Text Area - Bottom */}
+      <div className="p-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <FileText className="w-4 h-4 text-cyan-400" />
+          <h3 className="text-sm font-medium text-white/90">{title}</h3>
         </div>
-        
-        <h3 className="text-sm font-medium text-white/90 line-clamp-2">{title}</h3>
-        
-        <div className="mt-auto flex items-center justify-between">
-          <div className="flex -space-x-1">
-            {otherItems.slice(0, 2).map((item, idx) => (
-              <div 
-                key={item.id} 
-                className="w-6 h-6 rounded-full bg-white/10 border border-white/20 flex items-center justify-center"
-                title={item.title}
-              >
-                {item.is_locked ? (
-                  <Lock className="w-3 h-3 text-white/40" />
-                ) : (
-                  <Play className="w-3 h-3 text-white/60" />
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="flex items-center gap-1 text-cyan-400/80">
-            <span className="text-xs font-medium">Lihat</span>
-            <ExternalLink className="w-3 h-3" />
-          </div>
+        <div className="flex items-center gap-1 text-cyan-400/80">
+          <span className="text-[10px] font-medium">Lihat</span>
+          <ExternalLink className="w-3 h-3" />
         </div>
       </div>
     </BentoCard>

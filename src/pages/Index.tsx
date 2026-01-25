@@ -1,5 +1,4 @@
 import React from 'react';
-import { GraduationCap, Send, Sparkles } from 'lucide-react';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { Footer } from '@/components/Footer';
 import { Clock } from '@/components/Clock';
@@ -20,7 +19,8 @@ import { CompactProductsCard } from '@/components/CompactProductsCard';
 import { CompactContactCard } from '@/components/CompactContactCard';
 import { CompactResourcesCard } from '@/components/CompactResourcesCard';
 import { CtaCard } from '@/components/CtaCard';
-import { BentoCard } from '@/components/ui/BentoCard';
+import { SesiPrivateCard } from '@/components/SesiPrivateCard';
+import { GuruMahirCard } from '@/components/GuruMahirCard';
 
 // Tools data for PM and KBC cards
 const pmTools = [
@@ -35,14 +35,6 @@ const kbcTools = [
   { type: 'gpt' as const, title: 'Asesmen Sumatif', imageUrl: '/gpt-images/asesmen-sumatif.png', gptUrl: 'https://chatgpt.com/g/g-6821a90c57a08191a56e28ceefafb10b-asesmen-sumatif-kbc-generator' },
   { type: 'gpt' as const, title: 'Drill Soal AI', imageUrl: '/gpt-images/drill-soal.png', gptUrl: 'https://chatgpt.com/g/g-6824e4da41108191a9c3d79dd0fe12fa-drill-soal-ai' },
   { type: 'gpt' as const, title: 'MPI CODE AI', imageUrl: '/gpt-images/mpi-code.png', gptUrl: 'https://chatgpt.com/g/g-682b0c8f5b6c8191bd9d42b5c09f99ae-mpi-code-ai' },
-];
-
-// Free resources data
-const freeResources = [
-  { image: "https://files.catbox.moe/gnyqnr.jpg", link: "https://newsitem.my.canva.site/aplikasi-by-pakhusnul-id" },
-  { image: "https://files.catbox.moe/snh4hl.jpg", link: "https://bankpromptpakhusnulid.netlify.app/" },
-  { image: "/free-resources/customgpt-gems.png", link: "https://newsitem.my.canva.site/customgpt-gems-manager" },
-  { image: "/free-resources/tutorial.png", link: "https://newsitem.my.canva.site/video-tutorial-manager" }
 ];
 
 const Index = () => {
@@ -103,48 +95,20 @@ const Index = () => {
               {/* BENTO GRID - Priority-based layout */}
               <div className="grid grid-cols-2 gap-3">
                 
-                {/* Priority 1 & 5: Workshop + Tutorial */}
+                {/* Row 1: Workshop + Sesi Private AI (half/half) */}
                 <CompactWorkshopCard />
-                <CompactTutorialCard />
+                <SesiPrivateCard />
                 
-                {/* Priority 2: Vibe Coding CTA (Full Width) */}
+                {/* Row 2: Vibe Coding CTA (Full Width) */}
                 <CtaCard />
                 
-                {/* Priority 3 & 8: Sesi Private + Guru Mahir AI */}
-                <BentoCard 
-                  size="half" 
-                  variant="featured"
-                  as="a"
-                  href="https://digiproshop.myscalev.com/sesi-one-on-one-duplicated"
-                  className="relative overflow-hidden"
-                >
-                  <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-amber-500/90 rounded text-[8px] font-bold text-black">
-                    HOT
-                  </div>
-                  <GraduationCap className="w-5 h-5 text-violet-300 mb-1.5" />
-                  <h3 className="text-sm font-semibold text-white mb-0.5">Sesi Private AI</h3>
-                  <p className="text-[10px] text-white/60">Belajar 1-on-1 dengan mentor</p>
-                  <div className="flex items-center gap-1 mt-1.5">
-                    <Sparkles className="w-3 h-3 text-amber-400" />
-                    <span className="text-[9px] text-amber-400/80">Paling Diminati</span>
-                  </div>
-                </BentoCard>
+                {/* Row 3: Guru Mahir AI (Full Width) */}
+                <GuruMahirCard />
                 
-                <BentoCard 
-                  size="half" 
-                  variant="accent"
-                  as="a"
-                  href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W"
-                >
-                  <Send className="w-5 h-5 text-green-400 mb-1" />
-                  <h3 className="text-sm font-medium text-white mb-0.5">Guru Mahir AI</h3>
-                  <p className="text-[10px] text-white/50">Gabung Group WA</p>
-                </BentoCard>
-                
-                {/* Priority 4: Digital Products (Full Width Carousel) */}
+                {/* Row 4: Digital Products (Full Width Carousel) */}
                 <CompactProductsCard />
                 
-                {/* Priority 7: Tools PM + Tools KBC */}
+                {/* Row 5: Tools PM + Tools KBC (half/half) */}
                 <CompactToolsCard 
                   title="Tools PM" 
                   category="pm"
@@ -156,8 +120,13 @@ const Index = () => {
                   tools={kbcTools}
                 />
                 
-                {/* Priority 6: Free Resources (Half) + Contact (Half) */}
+                {/* Row 6: Free Resources (Full Width) */}
                 <CompactResourcesCard />
+                
+                {/* Row 7: Tutorial (Full Width) */}
+                <CompactTutorialCard />
+                
+                {/* Row 8: Contact (Full Width) */}
                 <CompactContactCard />
 
                 {/* Dynamic Slots */}
