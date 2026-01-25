@@ -44,12 +44,11 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
   }, []);
 
   return (
-    <div className="flex flex-col items-center mb-6 animate-fade-in">
-      {/* Avatar with glow effect */}
-      <div className="relative mb-3">
-        <div className="absolute inset-0 rounded-full bg-blue-400 bg-opacity-20 blur-md"></div>
+    <div className="flex flex-col items-center mb-3 animate-fade-in">
+      {/* Avatar - Compact */}
+      <div className="relative mb-2">
         <div 
-          className="w-28 h-28 rounded-full border-2 border-blue-400/30 overflow-hidden relative z-10 cursor-pointer select-none"
+          className="w-20 h-20 rounded-full border border-white/20 overflow-hidden cursor-pointer select-none"
           onClick={handleAvatarClick}
         >
           <img
@@ -60,21 +59,21 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
         </div>
       </div>
 
-      {/* Name and title */}
-      <h1 className="text-3xl font-bold text-white mb-1">{name}</h1>
-      <p className="text-white text-opacity-90 text-center mb-4">{title}</p>
+      {/* Name and title - Compact */}
+      <h1 className="text-xl font-semibold text-white mb-0.5">{name}</h1>
+      <p className="text-white/70 text-center text-sm mb-3 leading-tight">{title}</p>
       
-      {/* Social Media Icons - Monochrome style */}
-      <div className="flex items-center justify-center gap-3 mb-4">
+      {/* Social Media Icons - Compact */}
+      <div className="flex items-center justify-center gap-2 mb-2">
         {/* WhatsApp */}
         <a
           href="https://wa.me/6288228511309"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all duration-300 hover:scale-110"
+          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200"
           aria-label="WhatsApp"
         >
-          <MessageCircle className="w-5 h-5 text-white/80" />
+          <MessageCircle className="w-4 h-4 text-white/70" />
         </a>
 
         {/* YouTube */}
@@ -82,10 +81,10 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
           href="https://www.youtube.com/@miztergood4473"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all duration-300 hover:scale-110"
+          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200"
           aria-label="YouTube"
         >
-          <Youtube className="w-5 h-5 text-white/80" />
+          <Youtube className="w-4 h-4 text-white/70" />
         </a>
 
         {/* Facebook */}
@@ -93,10 +92,10 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
           href="https://www.facebook.com/husnul.khuluq.77"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all duration-300 hover:scale-110"
+          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200"
           aria-label="Facebook"
         >
-          <Facebook className="w-5 h-5 text-white/80" />
+          <Facebook className="w-4 h-4 text-white/70" />
         </a>
 
         {/* Instagram */}
@@ -104,10 +103,10 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
           href="https://www.instagram.com/pakhusnul.id/"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all duration-300 hover:scale-110"
+          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200"
           aria-label="Instagram"
         >
-          <Instagram className="w-5 h-5 text-white/80" />
+          <Instagram className="w-4 h-4 text-white/70" />
         </a>
 
         {/* Threads */}
@@ -115,10 +114,10 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
           href="https://www.threads.com/@pakhusnul.id"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all duration-300 hover:scale-110"
+          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200"
           aria-label="Threads"
         >
-          <AtSign className="w-5 h-5 text-white/80" />
+          <AtSign className="w-4 h-4 text-white/70" />
         </a>
 
         {/* Store/Shop */}
@@ -126,15 +125,12 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
           href="https://lynk.id/digiproshop"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center transition-all duration-300 hover:scale-110"
+          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200"
           aria-label="Toko Online"
         >
-          <ShoppingBag className="w-5 h-5 text-white/80" />
+          <ShoppingBag className="w-4 h-4 text-white/70" />
         </a>
       </div>
-      
-      {/* Divider line */}
-      <div className="w-full h-px bg-gradient-to-r from-transparent via-blue-300/50 to-transparent my-3"></div>
     </div>
   );
 }

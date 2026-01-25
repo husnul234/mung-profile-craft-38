@@ -46,14 +46,14 @@ export const TrainingItem = React.memo(({
   const showUnlocked = title === "Workshop offline Optimalisasi AI untuk Pembelajaran" || !isLocked;
   
   return <>
-      <div className="flex items-center justify-between bg-blue-dark bg-opacity-50 rounded-lg p-3 mb-2 cursor-pointer hover:bg-opacity-70 transition-all duration-200 transform hover:-translate-y-0.5" onClick={handleClick}>
-        <div className="flex items-center">
+      <div className="flex items-center justify-between bg-white/[0.03] rounded-lg p-2.5 cursor-pointer hover:bg-white/[0.06] transition-all duration-200 border border-white/[0.06]" onClick={handleClick}>
+        <div className="flex items-center gap-2">
           {icon}
-          <span className="ml-3 text-white">{title}</span>
+          <span className="text-white/80 text-xs">{title}</span>
         </div>
-        {showUnlocked ? <div className="w-5 h-5 bg-yellow-400 rounded-sm flex items-center justify-center">
-            <Check className="w-3 h-3 text-gray-800" />
-          </div> : <Lock className="w-5 h-5 text-yellow-400" />}
+        {showUnlocked ? <div className="w-4 h-4 bg-cyan-400/20 rounded flex items-center justify-center">
+            <Check className="w-2.5 h-2.5 text-cyan-400" />
+          </div> : <Lock className="w-4 h-4 text-white/30" />}
       </div>
 
       {showPasswordPrompt && <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fade-in">

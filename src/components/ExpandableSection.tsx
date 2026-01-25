@@ -41,33 +41,33 @@ export function ExpandableSection({
 
   return (
     <div className={cn(
-      "expandable-section animate-fade-in",
-      isExpanded ? "border-l-2 border-blue-400" : ""
+      "bg-white/[0.03] rounded-xl border border-white/[0.06] overflow-hidden transition-all duration-200",
+      isExpanded && "border-l-2 border-cyan-400/50"
     )}>
       <div 
-        className="expandable-header"
+        className="flex items-center justify-between p-3 cursor-pointer hover:bg-white/[0.02]"
         onClick={toggleExpand}
       >
-        <div className="flex items-center">
-          {icon && <span className="mr-2 text-blue-300">{icon}</span>}
-          <span className="font-medium">{title}</span>
+        <div className="flex items-center gap-2">
+          {icon && <span className="text-cyan-400/80">{icon}</span>}
+          <span className="font-medium text-sm text-white/90">{title}</span>
         </div>
-        <div className="flex items-center">
-          {rightContent && <span className="mr-2">{rightContent}</span>}
+        <div className="flex items-center gap-2">
+          {rightContent && <span>{rightContent}</span>}
           {isExpanded ? 
-            <ChevronUp className="w-5 h-5 text-blue-300" /> : 
-            <ChevronDown className="w-5 h-5 text-blue-300" />
+            <ChevronUp className="w-4 h-4 text-white/50" /> : 
+            <ChevronDown className="w-4 h-4 text-white/50" />
           }
         </div>
       </div>
       
-      <div 
-        className={cn(
-          "expandable-content",
-          isExpanded ? "max-h-[2000px] p-4" : "max-h-0 p-0"
-        )}
-      >
-        {children}
+      <div className={cn(
+        "overflow-hidden transition-all duration-200",
+        isExpanded ? "max-h-[2000px]" : "max-h-0"
+      )}>
+        <div className="p-3 pt-0">
+          {children}
+        </div>
       </div>
     </div>
   );
