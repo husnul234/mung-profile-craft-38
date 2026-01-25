@@ -1,9 +1,8 @@
 import React from 'react';
-import { Layers, Gift, GraduationCap, Send } from 'lucide-react';
+import { GraduationCap, Send, Sparkles } from 'lucide-react';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { Footer } from '@/components/Footer';
 import { Clock } from '@/components/Clock';
-import { FreeResourcesCarousel } from '@/components/FreeResourcesCarousel';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
@@ -13,12 +12,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 import { SlotRenderer } from '@/components/blocks/SlotRenderer';
 
-// New compact card components
+// Compact card components
 import { CompactWorkshopCard } from '@/components/CompactWorkshopCard';
 import { CompactTutorialCard } from '@/components/CompactTutorialCard';
 import { CompactToolsCard } from '@/components/CompactToolsCard';
 import { CompactProductsCard } from '@/components/CompactProductsCard';
 import { CompactContactCard } from '@/components/CompactContactCard';
+import { CompactResourcesCard } from '@/components/CompactResourcesCard';
 import { CtaCard } from '@/components/CtaCard';
 import { BentoCard } from '@/components/ui/BentoCard';
 
@@ -37,6 +37,14 @@ const kbcTools = [
   { type: 'gpt' as const, title: 'MPI CODE AI', imageUrl: '/gpt-images/mpi-code.png', gptUrl: 'https://chatgpt.com/g/g-682b0c8f5b6c8191bd9d42b5c09f99ae-mpi-code-ai' },
 ];
 
+// Free resources data
+const freeResources = [
+  { image: "https://files.catbox.moe/gnyqnr.jpg", link: "https://newsitem.my.canva.site/aplikasi-by-pakhusnul-id" },
+  { image: "https://files.catbox.moe/snh4hl.jpg", link: "https://bankpromptpakhusnulid.netlify.app/" },
+  { image: "/free-resources/customgpt-gems.png", link: "https://newsitem.my.canva.site/customgpt-gems-manager" },
+  { image: "/free-resources/tutorial.png", link: "https://newsitem.my.canva.site/video-tutorial-manager" }
+];
+
 const Index = () => {
   const { trackView } = useAnalytics();
   useTimeTracking('main_page');
@@ -48,14 +56,6 @@ const Index = () => {
   React.useEffect(() => {
     trackView('main_page');
   }, []);
-
-  // Free resources data
-  const freeResources = [
-    { image: "https://files.catbox.moe/gnyqnr.jpg", link: "https://newsitem.my.canva.site/aplikasi-by-pakhusnul-id" },
-    { image: "https://files.catbox.moe/snh4hl.jpg", link: "https://bankpromptpakhusnulid.netlify.app/" },
-    { image: "/free-resources/customgpt-gems.png", link: "https://newsitem.my.canva.site/customgpt-gems-manager" },
-    { image: "/free-resources/tutorial.png", link: "https://newsitem.my.canva.site/video-tutorial-manager" }
-  ];
 
   const useDynamicBlocks = preferences?.enable_block_system && blocks.length > 0;
   const isLoading = blocksLoading || preferencesLoading;
@@ -100,50 +100,34 @@ const Index = () => {
                 </div>
               )}
 
-              {/* BENTO GRID - Proper 2-column layout */}
+              {/* BENTO GRID - Priority-based layout */}
               <div className="grid grid-cols-2 gap-3">
                 
-                {/* Row 1: Workshop + Tutorial (side by side) */}
+                {/* Priority 1 & 5: Workshop + Tutorial */}
                 <CompactWorkshopCard />
                 <CompactTutorialCard />
                 
-                {/* Row 2: CTA Full Width */}
+                {/* Priority 2: Vibe Coding CTA (Full Width) */}
                 <CtaCard />
                 
-                {/* Row 3: Tools PM + Tools KBC (side by side) */}
-                <CompactToolsCard 
-                  title="Tools PM" 
-                  category="pm"
-                  tools={pmTools}
-                />
-                <CompactToolsCard 
-                  title="Tools KBC" 
-                  category="kbc"
-                  tools={kbcTools}
-                />
-                
-                {/* Row 4: Products Full Width */}
-                <CompactProductsCard />
-                
-                {/* Row 5: Free Resources Full Width */}
-                <BentoCard size="full" variant="default">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Gift className="w-4 h-4 text-emerald-400/80" />
-                    <h3 className="text-sm font-medium text-white/90">Free Resources</h3>
-                  </div>
-                  <FreeResourcesCarousel resources={freeResources} />
-                </BentoCard>
-                
-                {/* Row 6: Services (side by side) */}
+                {/* Priority 3 & 8: Sesi Private + Guru Mahir AI */}
                 <BentoCard 
                   size="half" 
-                  variant="gradient"
+                  variant="featured"
                   as="a"
                   href="https://digiproshop.myscalev.com/sesi-one-on-one-duplicated"
+                  className="relative overflow-hidden"
                 >
-                  <GraduationCap className="w-5 h-5 text-purple-400 mb-1" />
-                  <h3 className="text-sm font-medium text-white mb-0.5">Sesi Private AI</h3>
-                  <p className="text-[10px] text-white/50">One-on-one session</p>
+                  <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-amber-500/90 rounded text-[8px] font-bold text-black">
+                    HOT
+                  </div>
+                  <GraduationCap className="w-5 h-5 text-violet-300 mb-1.5" />
+                  <h3 className="text-sm font-semibold text-white mb-0.5">Sesi Private AI</h3>
+                  <p className="text-[10px] text-white/60">Belajar 1-on-1 dengan mentor</p>
+                  <div className="flex items-center gap-1 mt-1.5">
+                    <Sparkles className="w-3 h-3 text-amber-400" />
+                    <span className="text-[9px] text-amber-400/80">Paling Diminati</span>
+                  </div>
                 </BentoCard>
                 
                 <BentoCard 
@@ -157,7 +141,23 @@ const Index = () => {
                   <p className="text-[10px] text-white/50">Gabung Group WA</p>
                 </BentoCard>
                 
-                {/* Row 7: Contact Full Width */}
+                {/* Priority 4: Digital Products (Full Width Carousel) */}
+                <CompactProductsCard />
+                
+                {/* Priority 7: Tools PM + Tools KBC */}
+                <CompactToolsCard 
+                  title="Tools PM" 
+                  category="pm"
+                  tools={pmTools}
+                />
+                <CompactToolsCard 
+                  title="Tools KBC" 
+                  category="kbc"
+                  tools={kbcTools}
+                />
+                
+                {/* Priority 6: Free Resources (Half) + Contact (Half) */}
+                <CompactResourcesCard resources={freeResources} />
                 <CompactContactCard />
 
                 {/* Dynamic Slots */}
