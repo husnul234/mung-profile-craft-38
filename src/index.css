@@ -153,36 +153,52 @@
 
   body {
     @apply text-foreground;
-    background: linear-gradient(to right, #1A2B64, #3C1E6E);
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
   }
 }
 
+/* Bento Grid System */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem; /* gap-3 = 12px */
+}
+
+.bento-full {
+  grid-column: span 2;
+}
+
+.bento-half {
+  grid-column: span 1;
+}
+
+/* Minimalist Card Styles */
 .expandable-section {
-  @apply bg-purple-900/40 rounded-lg overflow-hidden transition-all duration-300 mb-3 hover:bg-purple-900/50 shadow-md;
+  @apply bg-white/[0.03] rounded-xl overflow-hidden transition-all duration-200 border border-white/[0.06];
 }
 
 .expandable-header {
-  @apply flex items-center justify-between p-4 text-white cursor-pointer;
+  @apply flex items-center justify-between p-3 text-white cursor-pointer;
 }
 
 .expandable-content {
-  @apply bg-purple-950/40 overflow-hidden transition-all duration-300;
+  @apply bg-white/[0.02] overflow-hidden transition-all duration-200;
 }
 
 .app-card {
-  @apply rounded-lg overflow-hidden shadow-md transition-all duration-300 hover:shadow-lg transform hover:-translate-y-1;
+  @apply rounded-xl overflow-hidden transition-all duration-200 hover:bg-white/[0.04];
 }
 
 .btn {
-  @apply rounded-lg px-4 py-2.5 font-medium transition-all duration-300 transform hover:-translate-y-0.5 shadow-lg;
+  @apply rounded-lg px-4 py-2 font-medium transition-all duration-200;
 }
 
 .btn-primary {
-  @apply bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:from-indigo-700 hover:to-purple-700;
+  @apply bg-white/10 text-white hover:bg-white/20 border border-white/10;
 }
 
 .btn-secondary {
-  @apply bg-gradient-to-r from-purple-200 to-indigo-200 text-purple-900 hover:from-purple-300 hover:to-indigo-300;
+  @apply bg-white/5 text-white/80 hover:bg-white/10 border border-white/5;
 }
 
 /* TipTap Editor Styles */

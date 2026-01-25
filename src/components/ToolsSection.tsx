@@ -422,25 +422,25 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
   };
 
   return (
-    <>
+    <div className="space-y-3">
       {/* Tools Administrasi PM Section */}
-      <div className="bg-purple-900/40 rounded-lg overflow-hidden transition-all duration-300 mb-3 hover:bg-purple-900/50 shadow-md">
+      <div className="bg-white/[0.03] rounded-xl border border-white/[0.06] overflow-hidden transition-all duration-200">
         <div 
-          className="p-4 cursor-pointer flex items-center justify-between"
+          className="p-3 cursor-pointer flex items-center justify-between hover:bg-white/[0.02]"
           onClick={handlePMClick}
         >
-          <div className="flex items-center">
-            <Briefcase className="w-5 h-5 text-blue-300 mr-2" />
-            <span className="font-medium">Tools Administrasi PM</span>
+          <div className="flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-cyan-400/80" />
+            <span className="font-medium text-sm text-white/90">Tools Administrasi PM</span>
           </div>
-          {isPMExpanded ? <ChevronUp className="w-5 h-5 text-blue-300" /> : <ChevronDown className="w-5 h-5 text-blue-300" />}
+          {isPMExpanded ? <ChevronUp className="w-4 h-4 text-white/50" /> : <ChevronDown className="w-4 h-4 text-white/50" />}
         </div>
         
         {isPMExpanded && (
-          <div className="px-4 pb-4 space-y-3">
-            {/* Silabus PM - only Custom GPT */}
+          <div className="px-3 pb-3 space-y-2">
+            {/* Silabus PM */}
             <div>
-              <h4 className="text-white font-medium text-sm mb-2">A. Silabus</h4>
+              <h4 className="text-white/70 font-medium text-xs mb-1.5">A. Silabus</h4>
               <GPTCard 
                 title="Silabus Builder PM"
                 imageUrl="/gpt-images/silabus-crafter.png"
@@ -448,9 +448,9 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
               />
             </div>
 
-            {/* RPP PM - only Custom GPT */}
+            {/* RPP PM */}
             <div>
-              <h4 className="text-white font-medium text-sm mb-2">B. RPP</h4>
+              <h4 className="text-white/70 font-medium text-xs mb-1.5">B. RPP</h4>
               <GPTCard 
                 title="RPP Builder PM"
                 imageUrl="/gpt-images/ppm-kbc-generator.png"
@@ -458,9 +458,9 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
               />
             </div>
 
-            {/* MPI Code PM - same as existing */}
+            {/* MPI Code PM */}
             <div>
-              <h4 className="text-white font-medium text-sm mb-2">C. MPI Code</h4>
+              <h4 className="text-white/70 font-medium text-xs mb-1.5">C. MPI Code</h4>
               <GPTCard 
                 title="MPI Code"
                 imageUrl="/gpt-images/mpi-code.png"
@@ -468,91 +468,91 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
               />
             </div>
 
-            {/* LKPD PM - locked Custom GPT only */}
+            {/* LKPD PM - locked */}
             <div>
-              <h4 className="text-white font-medium text-sm mb-2">D. LKPD</h4>
-              <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
-                <div className="flex items-center space-x-3">
+              <h4 className="text-white/70 font-medium text-xs mb-1.5">D. LKPD</h4>
+              <div className="bg-white/[0.02] rounded-lg p-2.5 border border-white/[0.04] opacity-50">
+                <div className="flex items-center gap-2">
                   <img 
                     src="/gpt-images/lkpd-crafter.png" 
                     alt="Custom GPT"
-                    className="w-12 h-12 rounded-lg object-cover"
+                    className="w-8 h-8 rounded-lg object-cover"
                   />
                   <div className="flex-1">
-                    <h4 className="text-white font-medium text-sm">Membuat lembar kerja siswa interaktif</h4>
-                    <p className="text-purple-200 text-xs">Custom GPT</p>
+                    <h4 className="text-white/80 font-medium text-xs">Lembar kerja siswa interaktif</h4>
+                    <p className="text-white/40 text-[10px]">Coming Soon</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* KKTP PM - locked Custom GPT only */}
+            {/* KKTP PM - locked */}
             <div>
-              <h4 className="text-white font-medium text-sm mb-2">E. KKTP</h4>
-              <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
-                <div className="flex items-center space-x-3">
+              <h4 className="text-white/70 font-medium text-xs mb-1.5">E. KKTP</h4>
+              <div className="bg-white/[0.02] rounded-lg p-2.5 border border-white/[0.04] opacity-50">
+                <div className="flex items-center gap-2">
                   <img 
                     src="/gpt-images/kktp-creator.png" 
                     alt="Custom GPT"
-                    className="w-12 h-12 rounded-lg object-cover"
+                    className="w-8 h-8 rounded-lg object-cover"
                   />
                   <div className="flex-1">
-                    <h4 className="text-white font-medium text-sm">Menyusun kriteria ketuntasan pembelajaran</h4>
-                    <p className="text-purple-200 text-xs">Custom GPT</p>
+                    <h4 className="text-white/80 font-medium text-xs">Kriteria ketuntasan pembelajaran</h4>
+                    <p className="text-white/40 text-[10px]">Coming Soon</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Kisi Builder PM - locked Custom GPT only */}
+            {/* Kisi Builder PM - locked */}
             <div>
-              <h4 className="text-white font-medium text-sm mb-2">F. Kisi Builder</h4>
-              <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
-                <div className="flex items-center space-x-3">
+              <h4 className="text-white/70 font-medium text-xs mb-1.5">F. Kisi Builder</h4>
+              <div className="bg-white/[0.02] rounded-lg p-2.5 border border-white/[0.04] opacity-50">
+                <div className="flex items-center gap-2">
                   <img 
                     src="/gpt-images/kisi-builder.png" 
                     alt="Custom GPT"
-                    className="w-12 h-12 rounded-lg object-cover"
+                    className="w-8 h-8 rounded-lg object-cover"
                   />
                   <div className="flex-1">
-                    <h4 className="text-white font-medium text-sm">Membuat kisi-kisi soal otomatis</h4>
-                    <p className="text-purple-200 text-xs">Custom GPT</p>
+                    <h4 className="text-white/80 font-medium text-xs">Kisi-kisi soal otomatis</h4>
+                    <p className="text-white/40 text-[10px]">Coming Soon</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Asesmen Sumatif PM - locked Custom GPT only */}
+            {/* Asesmen Sumatif PM - locked */}
             <div>
-              <h4 className="text-white font-medium text-sm mb-2">G. Asesmen Sumatif</h4>
-              <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
-                <div className="flex items-center space-x-3">
+              <h4 className="text-white/70 font-medium text-xs mb-1.5">G. Asesmen Sumatif</h4>
+              <div className="bg-white/[0.02] rounded-lg p-2.5 border border-white/[0.04] opacity-50">
+                <div className="flex items-center gap-2">
                   <img 
                     src="/gpt-images/asesmen-sumatif.png" 
                     alt="Custom GPT"
-                    className="w-12 h-12 rounded-lg object-cover"
+                    className="w-8 h-8 rounded-lg object-cover"
                   />
                   <div className="flex-1">
-                    <h4 className="text-white font-medium text-sm">Merancang penilaian akhir semester</h4>
-                    <p className="text-purple-200 text-xs">Custom GPT</p>
+                    <h4 className="text-white/80 font-medium text-xs">Penilaian akhir semester</h4>
+                    <p className="text-white/40 text-[10px]">Coming Soon</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Drill Soal PM - locked Custom GPT only */}
+            {/* Drill Soal PM - locked */}
             <div>
-              <h4 className="text-white font-medium text-sm mb-2">H. Drill Soal</h4>
-              <div className="bg-purple-900/40 rounded-lg p-4 border border-purple-300/20 opacity-60">
-                <div className="flex items-center space-x-3">
+              <h4 className="text-white/70 font-medium text-xs mb-1.5">H. Drill Soal</h4>
+              <div className="bg-white/[0.02] rounded-lg p-2.5 border border-white/[0.04] opacity-50">
+                <div className="flex items-center gap-2">
                   <img 
                     src="/gpt-images/drill-soal.png" 
                     alt="Custom GPT"
-                    className="w-12 h-12 rounded-lg object-cover"
+                    className="w-8 h-8 rounded-lg object-cover"
                   />
                   <div className="flex-1">
-                    <h4 className="text-white font-medium text-sm">Membuat latihan soal pilihan ganda</h4>
-                    <p className="text-purple-200 text-xs">Custom GPT</p>
+                    <h4 className="text-white/80 font-medium text-xs">Latihan soal pilihan ganda</h4>
+                    <p className="text-white/40 text-[10px]">Coming Soon</p>
                   </div>
                 </div>
               </div>
@@ -561,33 +561,29 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
         )}
       </div>
 
-      {/* Main Section Header - Tools Administrasi Pembelajaran KBC */}
+      {/* Main Section - Tools Administrasi Pembelajaran KBC */}
       <div 
-        className="bg-purple-900/40 rounded-lg overflow-hidden transition-all duration-300 mb-3 hover:bg-purple-900/50 shadow-md cursor-pointer"
-        onClick={handleClick}
+        className={`bg-white/[0.03] rounded-xl border overflow-hidden transition-all duration-200 ${isExpanded ? 'border-l-2 border-cyan-400/50 border-white/[0.06]' : 'border-white/[0.06]'}`}
+        onClick={!isExpanded ? handleClick : undefined}
       >
-        <div className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <Briefcase className="w-5 h-5 text-blue-300 mr-2" />
-              <span className="font-medium text-white">Tools Administrasi Pembelajaran KBC</span>
-            </div>
-            <div className="flex items-center">
-              {isExpanded ? 
-                <ChevronUp className="w-5 h-5 text-blue-300" /> : 
-                <ChevronDown className="w-5 h-5 text-blue-300" />
-              }
-            </div>
+        <div 
+          className="p-3 cursor-pointer flex items-center justify-between hover:bg-white/[0.02]"
+          onClick={isExpanded ? handleClick : undefined}
+        >
+          <div className="flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-cyan-400/80" />
+            <span className="font-medium text-sm text-white/90">Tools Administrasi Pembelajaran KBC</span>
           </div>
+          {isExpanded ? <ChevronUp className="w-4 h-4 text-white/50" /> : <ChevronDown className="w-4 h-4 text-white/50" />}
         </div>
 
         {/* Expanded Content */}
         {isExpanded && (
-          <div className="p-4 pt-0 space-y-6">
+          <div className="px-3 pb-3 space-y-4">
             
             {/* A. Silabus Crafter */}
-            <div className="space-y-3">
-              <h3 className="text-lg font-semibold text-white border-b border-purple-300/30 pb-2">A. Silabus Crafter</h3>
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-white/60 border-b border-white/[0.06] pb-1">A. Silabus Crafter</h3>
               <GPTCard 
                 title="Silabus Crafter"
                 imageUrl="/gpt-images/silabus-crafter.png"
@@ -597,8 +593,8 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
             </div>
 
             {/* B. PPM KBC Generator */}
-            <div className="space-y-3">
-              <h3 className="text-lg font-semibold text-white border-b border-purple-300/30 pb-2">B. PPM KBC Generator</h3>
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-white/60 border-b border-white/[0.06] pb-1">B. PPM KBC Generator</h3>
               <GPTCard 
                 title="PPM KBC Generator"
                 imageUrl="/gpt-images/ppm-kbc-generator.png"
@@ -608,8 +604,8 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
             </div>
 
             {/* C. MPI Code */}
-            <div className="space-y-3">
-              <h3 className="text-lg font-semibold text-white border-b border-purple-300/30 pb-2">C. MPI Code</h3>
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-white/60 border-b border-white/[0.06] pb-1">C. MPI Code</h3>
               <GPTCard 
                 title="MPI Code Architect"
                 imageUrl="/gpt-images/mpi-code.png"
@@ -618,8 +614,8 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
             </div>
 
             {/* D. LKPD Crafter */}
-            <div className="space-y-3">
-              <h3 className="text-lg font-semibold text-white border-b border-purple-300/30 pb-2">D. LKPD Crafter</h3>
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-white/60 border-b border-white/[0.06] pb-1">D. LKPD Crafter</h3>
               <GPTCard 
                 title="LKPD KBC Maker"
                 imageUrl="/gpt-images/lkpd-crafter.png"
@@ -629,8 +625,8 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
             </div>
 
             {/* E. KKTP Creator */}
-            <div className="space-y-3">
-              <h3 className="text-lg font-semibold text-white border-b border-purple-300/30 pb-2">E. KKTP Creator</h3>
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-white/60 border-b border-white/[0.06] pb-1">E. KKTP Creator</h3>
               <GPTCard 
                 title="KKM KKTP KBC Creator"
                 imageUrl="/gpt-images/kktp-creator.png"
@@ -640,8 +636,8 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
             </div>
 
             {/* F. Kisi-kisi Soal Builder */}
-            <div className="space-y-3">
-              <h3 className="text-lg font-semibold text-white border-b border-purple-300/30 pb-2">F. Kisi-kisi Soal Builder</h3>
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-white/60 border-b border-white/[0.06] pb-1">F. Kisi-kisi Soal Builder</h3>
               <GPTCard 
                 title="Kisi Builder"
                 imageUrl="/gpt-images/kisi-builder.png"
@@ -651,8 +647,8 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
             </div>
 
             {/* G. Asesmen Sumatif Creator */}
-            <div className="space-y-3">
-              <h3 className="text-lg font-semibold text-white border-b border-purple-300/30 pb-2">G. Asesmen Sumatif Creator</h3>
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-white/60 border-b border-white/[0.06] pb-1">G. Asesmen Sumatif Creator</h3>
               <GPTCard 
                 title="Asesmen Sumatif Creator"
                 imageUrl="/gpt-images/asesmen-sumatif.png"
@@ -662,8 +658,8 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
             </div>
 
             {/* H. Drill Soal */}
-            <div className="space-y-3">
-              <h3 className="text-lg font-semibold text-white border-b border-purple-300/30 pb-2">H. Drill Soal</h3>
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-white/60 border-b border-white/[0.06] pb-1">H. Drill Soal</h3>
               <GPTCard 
                 title="Drill Soal Crafter"
                 imageUrl="/gpt-images/drill-soal.png"
@@ -675,7 +671,7 @@ Setelah guru mengetik **"Lanjutkan"**, buat kuis dengan format:
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 };
 

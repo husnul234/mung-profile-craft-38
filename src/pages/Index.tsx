@@ -96,211 +96,185 @@ const Index = () => {
       {/* Announcement Popup */}
       <AnnouncementPopup />
       
-      <div className="max-w-md mx-auto p-4 pt-8 pb-4">
-        <div className="rounded-2xl bg-purple-950/30 backdrop-blur-sm p-6 shadow-lg border border-purple-300/10">
+      <div className="max-w-md mx-auto p-3 pt-6 pb-4">
+        <div className="rounded-2xl bg-white/[0.02] backdrop-blur-sm p-4 border border-white/[0.05]">
           
           {/* Profile Header */}
           <ProfileHeader name="Husnul Khuluq" title="No-Code & AI Builder | Custom GPT | EduTech & Community Lead" avatarUrl="https://files.catbox.moe/zesag4.jpg" />
           
-          {/* Clock Component */}
-          <div className="mb-6">
+          {/* Clock Component - Compact */}
+          <div className="mb-3">
             <Clock />
           </div>
 
           {/* Loading State */}
           {isLoading && (
-            <div className="space-y-4 mb-6">
-              <Skeleton className="h-32 w-full rounded-lg" />
-              <Skeleton className="h-32 w-full rounded-lg" />
-              <Skeleton className="h-32 w-full rounded-lg" />
+            <div className="bento-grid">
+              <Skeleton className="h-24 w-full rounded-xl bento-full" />
+              <Skeleton className="h-20 w-full rounded-xl bento-half" />
+              <Skeleton className="h-20 w-full rounded-xl bento-half" />
             </div>
           )}
 
           {/* Dynamic Blocks or Static Content */}
           {!isLoading && useDynamicBlocks ? (
-            <div className="space-y-6 mb-6">
+            <div className="bento-grid">
               <BlockRenderer editMode={false} />
             </div>
           ) : !isLoading ? (
             <>
-              {/* HEADER SLOT - After Profile & Clock */}
+              {/* HEADER SLOT */}
               {blocks.length > 0 && preferences?.enable_block_system && (
-                <div className="mb-6">
+                <div className="mb-3">
                   <SlotRenderer blocks={blocks} position="header" />
                 </div>
               )}
 
-              {/* PRIORITY SECTION - Featured Content */}
-              <div className="space-y-4 mb-6">
-                {/* Priority Slot - Before static priority content */}
-                {blocks.length > 0 && preferences?.enable_block_system && (
-                  <SlotRenderer blocks={blocks} position="priority" />
-                )}
-                {/* Workshop & Training Section - Moved to top priority */}
-                <WorkshopSection workshopGallery={workshopGallery} />
+              {/* BENTO GRID LAYOUT */}
+              <div className="bento-grid">
                 
-                {/* Vibe Coding for Teacher - Featured with gradient */}
-                <div className="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 rounded-lg p-5 shadow-xl border border-cyan-300/30 hover:shadow-2xl transition-all duration-300 hover:shadow-cyan-400/30 animate-fade-in">
-                  <div className="text-center">
-                    <h3 className="text-xl font-bold text-white mb-2">Vibe Coding for Teacher</h3>
-                    <p className="text-cyan-100 text-sm mb-3">Belajar membuat aplikasi pembelajaran tanpa koding</p>
-                    <a href="https://digiproshop.myscalev.com/infovibecodingforteacher" target="_blank" rel="noopener noreferrer" className="inline-block bg-white text-purple-700 px-6 py-2 rounded-lg text-sm font-bold hover:bg-cyan-50 transition-all duration-200 shadow-lg hover:shadow-cyan-300/50 hover:scale-105">
-                      Mulai Belajar
-                    </a>
-                  </div>
-                </div>
-              </div>
-
-              {/* After Priority Slot */}
-              {blocks.length > 0 && preferences?.enable_block_system && (
-                <div className="mb-6">
-                  <SlotRenderer blocks={blocks} position="after_priority" />
-                </div>
-              )}
-
-              {/* Visual Divider */}
-              <div className="border-t border-purple-300/20 my-6"></div>
-
-              {/* TOOLS & RESOURCES SECTION */}
-              <div className="mb-6">
-                {/* Tools Slot - Before static tools */}
+                {/* Priority Slot */}
                 {blocks.length > 0 && preferences?.enable_block_system && (
-                  <div className="mb-4">
+                  <div className="bento-full">
+                    <SlotRenderer blocks={blocks} position="priority" />
+                  </div>
+                )}
+                
+                {/* Workshop Section - Full Width */}
+                <div className="bento-full">
+                  <WorkshopSection workshopGallery={workshopGallery} />
+                </div>
+                
+                {/* Vibe Coding CTA - Full Width Featured */}
+                <a 
+                  href="https://digiproshop.myscalev.com/infovibecodingforteacher" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="bento-full bg-gradient-to-r from-cyan-500/20 to-purple-500/20 rounded-xl p-4 border border-cyan-400/20 hover:border-cyan-400/40 transition-all duration-200 group"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-base font-semibold text-white mb-1">Vibe Coding for Teacher</h3>
+                      <p className="text-white/60 text-xs">Belajar membuat aplikasi tanpa koding</p>
+                    </div>
+                    <span className="bg-white/10 text-white text-xs px-3 py-1.5 rounded-lg font-medium group-hover:bg-white/20 transition-colors">
+                      Mulai →
+                    </span>
+                  </div>
+                </a>
+
+                {/* After Priority Slot */}
+                {blocks.length > 0 && preferences?.enable_block_system && (
+                  <div className="bento-full">
+                    <SlotRenderer blocks={blocks} position="after_priority" />
+                  </div>
+                )}
+
+                {/* Tools Slot */}
+                {blocks.length > 0 && preferences?.enable_block_system && (
+                  <div className="bento-full">
                     <SlotRenderer blocks={blocks} position="tools" />
                   </div>
                 )}
-                <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
-                  <Layers className="w-5 h-5" />
-                  Tools & Resources
-                </h2>
                 
-                {/* Tools Perencanaan Pembelajaran */}
-                <ToolsSection />
-                
-                {/* Free Resources - Already a separate section */}
-              </div>
-              
-              {/* Free Resources - Integrated into Tools section */}
-              <div className="bg-purple-900/30 rounded-lg overflow-hidden mb-3 shadow-md p-4 border border-purple-300/10">
-                <div className="flex items-center gap-2 mb-3">
-                  <Gift className="w-5 h-5 text-purple-300" />
-                  <h3 className="text-lg font-semibold text-white">Free Resources</h3>
+                {/* Tools Section Header */}
+                <div className="bento-full flex items-center gap-2 pt-2">
+                  <Layers className="w-4 h-4 text-white/50" />
+                  <h2 className="text-sm font-medium text-white/70">Tools & Resources</h2>
                 </div>
-                <FreeResourcesCarousel resources={freeResources} />
-              </div>
-
-              {/* Visual Divider */}
-              <div className="border-t border-purple-300/20 my-6"></div>
-
-              {/* Services Slot */}
-              {blocks.length > 0 && preferences?.enable_block_system && (
-                <div className="mb-6">
-                  <SlotRenderer blocks={blocks} position="services" />
-                </div>
-              )}
-          
-              {/* SERVICES SECTION - Card Grid */}
-              <div className="mb-6">
-                <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
-                  <GraduationCap className="w-5 h-5" />
-                  Layanan Kami
-                </h2>
                 
-                <div className="grid gap-4">
-                  {/* Private AI Session Card */}
-                  <div className="bg-gradient-to-br from-purple-600/90 to-purple-800/90 rounded-lg p-5 shadow-lg border border-purple-400/30 hover:shadow-xl hover:border-purple-400/50 transition-all duration-300 hover:scale-[1.02]">
-                    <div className="flex items-start gap-4">
-                      <div className="bg-white/20 p-3 rounded-lg">
-                        <GraduationCap className="w-6 h-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="text-lg font-bold text-white mb-2">Sesi Private AI untuk Pembelajaran</h3>
-                        <p className="text-purple-100 text-sm mb-4">One-on-one session untuk pembelajaran AI yang dipersonalisasi</p>
-                        <a 
-                          href="https://digiproshop.myscalev.com/sesi-one-on-one-duplicated" 
-                          target="_blank" 
-                          rel="noopener noreferrer" 
-                          className="inline-block bg-white text-purple-700 px-5 py-2 rounded-lg text-sm font-bold hover:bg-purple-50 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105"
-                        >
-                          Daftar Sekarang
-                        </a>
-                      </div>
-                    </div>
+                {/* Tools Section - Full Width */}
+                <div className="bento-full">
+                  <ToolsSection />
+                </div>
+                
+                {/* Free Resources - Full Width */}
+                <div className="bento-full bg-white/[0.03] rounded-xl border border-white/[0.06] p-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Gift className="w-4 h-4 text-white/50" />
+                    <h3 className="text-sm font-medium text-white/70">Free Resources</h3>
                   </div>
+                  <FreeResourcesCarousel resources={freeResources} />
+                </div>
 
-                  {/* WhatsApp Group Card */}
-                  <div className="bg-gradient-to-br from-green-600/90 to-green-800/90 rounded-lg p-5 shadow-lg border border-green-400/30 hover:shadow-xl hover:border-green-400/50 transition-all duration-300 hover:scale-[1.02]">
-                    <div className="flex items-start gap-4">
-                      <div className="bg-white/20 p-3 rounded-lg">
-                        <Send className="w-6 h-6 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="text-lg font-bold text-white mb-2">Group WA Guru Mahir AI</h3>
-                        <p className="text-green-100 text-sm mb-4">Dapatkan info dan tips seputar AI terkini</p>
-                        <a 
-                          href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W" 
-                          target="_blank" 
-                          rel="noopener noreferrer" 
-                          className="inline-block bg-white text-green-700 px-5 py-2 rounded-lg text-sm font-bold hover:bg-green-50 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105"
-                        >
-                          Gabung Sekarang
-                        </a>
-                      </div>
-                    </div>
+                {/* Services Slot */}
+                {blocks.length > 0 && preferences?.enable_block_system && (
+                  <div className="bento-full">
+                    <SlotRenderer blocks={blocks} position="services" />
                   </div>
+                )}
+            
+                {/* SERVICES SECTION Header */}
+                <div className="bento-full flex items-center gap-2 pt-2">
+                  <GraduationCap className="w-4 h-4 text-white/50" />
+                  <h2 className="text-sm font-medium text-white/70">Layanan Kami</h2>
                 </div>
+                
+                {/* Private AI Session - Half Width */}
+                <a 
+                  href="https://digiproshop.myscalev.com/sesi-one-on-one-duplicated"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bento-half bg-purple-500/10 rounded-xl p-3 border border-purple-400/20 hover:border-purple-400/40 transition-all duration-200"
+                >
+                  <GraduationCap className="w-5 h-5 text-purple-400/80 mb-2" />
+                  <h3 className="text-sm font-medium text-white mb-1">Sesi Private AI</h3>
+                  <p className="text-xs text-white/50">One-on-one session</p>
+                </a>
+
+                {/* WhatsApp Group - Half Width */}
+                <a 
+                  href="https://chat.whatsapp.com/Gd1kYkjGXrXG3tWVSoJU8W"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bento-half bg-green-500/10 rounded-xl p-3 border border-green-400/20 hover:border-green-400/40 transition-all duration-200"
+                >
+                  <Send className="w-5 h-5 text-green-400/80 mb-2" />
+                  <h3 className="text-sm font-medium text-white mb-1">Guru Mahir AI</h3>
+                  <p className="text-xs text-white/50">Gabung Group WA</p>
+                </a>
+
+                {/* Products Slot */}
+                {blocks.length > 0 && preferences?.enable_block_system && (
+                  <div className="bento-full">
+                    <SlotRenderer blocks={blocks} position="products" />
+                  </div>
+                )}
+
+                {/* Contact Slot */}
+                {blocks.length > 0 && preferences?.enable_block_system && (
+                  <div className="bento-full">
+                    <SlotRenderer blocks={blocks} position="contact" />
+                  </div>
+                )}
+                
+                {/* CONTACT SECTION */}
+                <div className="bento-full pt-2">
+                  <ExpandableSection title="Kirim Pesan" icon={<Send className="w-4 h-4" />}>
+                    <form onSubmit={handleSendMessage} className="space-y-2">
+                      <input type="text" name="name" placeholder="Nama" className="w-full p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-white text-sm outline-none focus:border-white/20 placeholder:text-white/30 transition-colors" required />
+                      <textarea name="message" placeholder="Pesan" rows={3} className="w-full p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.08] text-white text-sm outline-none focus:border-white/20 placeholder:text-white/30 transition-colors" required></textarea>
+                      <button type="submit" className="w-full bg-white/10 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-white/20 transition-all duration-200 border border-white/10">
+                        Kirim
+                      </button>
+                    </form>
+                  </ExpandableSection>
+                </div>
+
+                {/* Footer Slot */}
+                {blocks.length > 0 && preferences?.enable_block_system && (
+                  <div className="bento-full">
+                    <SlotRenderer blocks={blocks} position="footer" />
+                  </div>
+                )}
+
+                {/* Middle Slot */}
+                {blocks.length > 0 && preferences?.enable_block_system && (
+                  <div className="bento-full">
+                    <SlotRenderer blocks={blocks} position="middle" />
+                  </div>
+                )}
               </div>
-
-              {/* Visual Divider */}
-              <div className="border-t border-purple-300/20 my-6"></div>
-
-              {/* Products Slot */}
-              {blocks.length > 0 && preferences?.enable_block_system && (
-                <div className="mb-6">
-                  <SlotRenderer blocks={blocks} position="products" />
-                </div>
-              )}
-
-              {/* Visual Divider */}
-              <div className="border-t border-purple-300/20 my-6"></div>
-
-              {/* Contact Slot */}
-              {blocks.length > 0 && preferences?.enable_block_system && (
-                <div className="mb-6">
-                  <SlotRenderer blocks={blocks} position="contact" />
-                </div>
-              )}
-              
-              {/* CONTACT SECTION */}
-              <div className="mb-6">
-                <h2 className="text-xl font-semibold text-purple-100 mb-4 flex items-center gap-2">
-                  <Send className="w-5 h-5" />
-                  Hubungi Kami
-                </h2>
-                <ExpandableSection title="Kirim Pesan / Kritik Saran" icon={<Send className="w-5 h-5" />}>
-                  <form onSubmit={handleSendMessage} className="space-y-3">
-                    <input type="text" name="name" placeholder="Nama" className="w-full p-3 rounded bg-purple-950/50 border border-purple-300/30 text-white outline-none focus:border-purple-400/70 placeholder:text-white/50 transition-colors" required />
-                    <textarea name="message" placeholder="Pesan" rows={4} className="w-full p-3 rounded bg-purple-950/50 border border-purple-300/30 text-white outline-none focus:border-purple-400/70 placeholder:text-white/50 transition-colors" required></textarea>
-                    <button type="submit" className="w-full bg-purple-600 text-white px-4 py-3 rounded-lg font-semibold hover:bg-purple-700 transition-all duration-200 shadow-md hover:shadow-lg hover:scale-[1.02]">
-                      Kirim
-                    </button>
-                  </form>
-                </ExpandableSection>
-              </div>
-
-              {/* Footer Slot - Before footer */}
-              {blocks.length > 0 && preferences?.enable_block_system && (
-                <div className="mb-6">
-                  <SlotRenderer blocks={blocks} position="footer" />
-                </div>
-              )}
-
-              {/* Middle Slot - Default position for blocks without specific position */}
-              {blocks.length > 0 && preferences?.enable_block_system && (
-                <div className="mb-6">
-                  <SlotRenderer blocks={blocks} position="middle" />
-                </div>
-              )}
             </>
           ) : null}
           

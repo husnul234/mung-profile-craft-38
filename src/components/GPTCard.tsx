@@ -14,24 +14,24 @@ export const GPTCard = React.memo(({ title, imageUrl, gptUrl }: GPTCardProps) =>
 
   return (
     <div 
-      className="bg-card/80 md:bg-card/60 md:backdrop-blur-sm rounded-lg p-4 cursor-pointer hover:bg-card/90 md:hover:bg-card/80 transition-all duration-200 border border-border/40 hover:border-border/60"
+      className="bg-white/[0.03] rounded-lg p-2.5 cursor-pointer hover:bg-white/[0.06] transition-all duration-200 border border-white/[0.06]"
       onClick={handleClick}
     >
-      <div className="flex items-center space-x-3">
+      <div className="flex items-center gap-2">
         <img 
           src={imageUrl} 
           alt={title}
-          className="w-12 h-12 rounded-lg object-cover"
+          className="w-8 h-8 rounded-lg object-cover"
           loading="lazy"
           decoding="async"
-          width="48"
-          height="48"
+          width="32"
+          height="32"
         />
-        <div className="flex-1">
-          <h4 className="text-foreground font-medium text-sm">{title}</h4>
-          <p className="text-muted-foreground text-xs">Custom GPT</p>
+        <div className="flex-1 min-w-0">
+          <h4 className="text-white/90 font-medium text-xs truncate">{title}</h4>
+          <p className="text-white/40 text-[10px]">Custom GPT</p>
         </div>
-        <ExternalLink className="w-4 h-4 text-muted-foreground" />
+        <ExternalLink className="w-3 h-3 text-white/30 flex-shrink-0" />
       </div>
     </div>
   );

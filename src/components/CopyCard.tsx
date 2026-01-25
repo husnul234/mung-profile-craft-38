@@ -30,19 +30,19 @@ export const CopyCard = React.memo(({ title, content }: CopyCardProps) => {
   };
 
   return (
-    <div className="bg-card/80 md:bg-card/60 md:backdrop-blur-sm rounded-lg p-4 border border-border/40">
-      <div className="flex items-center justify-between mb-3">
-        <h4 className="text-foreground font-medium text-sm">{title}</h4>
+    <div className="bg-white/[0.02] rounded-lg p-2.5 border border-white/[0.04]">
+      <div className="flex items-center justify-between mb-2">
+        <h4 className="text-white/70 font-medium text-xs">{title}</h4>
         <button
           onClick={handleCopy}
-          className="flex items-center space-x-1 bg-primary hover:bg-primary/90 text-primary-foreground px-3 py-1 rounded text-xs transition-colors duration-200"
+          className="flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white/80 px-2 py-1 rounded text-[10px] transition-colors duration-200"
         >
-          {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+          {copied ? <Check className="w-2.5 h-2.5" /> : <Copy className="w-2.5 h-2.5" />}
           <span>{copied ? 'Tersalin' : 'Salin'}</span>
         </button>
       </div>
-      <div className="bg-muted/50 rounded p-3 max-h-32 overflow-y-auto">
-        <p className="text-muted-foreground text-xs whitespace-pre-wrap">{content}</p>
+      <div className="bg-white/[0.02] rounded p-2 max-h-24 overflow-y-auto">
+        <p className="text-white/50 text-[10px] whitespace-pre-wrap leading-relaxed">{content}</p>
       </div>
     </div>
   );

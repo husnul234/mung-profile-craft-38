@@ -34,12 +34,10 @@ export function Clock() {
   };
   
   return (
-    <div className="flex flex-col items-center justify-center text-white text-opacity-80 animate-fade-in">
-      <div className="flex items-center justify-center mb-1">
-        <ClockIcon className="w-4 h-4 mr-2" />
-        <span className="text-sm">{formatDate()}</span>
-      </div>
-      <div className="text-lg font-semibold">{formatTime()}</div>
+    <div className="flex items-center justify-center gap-2 text-white/50 text-xs">
+      <ClockIcon className="w-3 h-3" />
+      <span>{formatDate()}</span>
+      <span className="text-white/70 font-medium">{formatTime()}</span>
     </div>
   );
 }
