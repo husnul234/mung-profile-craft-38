@@ -54,9 +54,9 @@ export const CompactProductsCard = React.memo(() => {
         }}
         className="w-full"
       >
-        <CarouselContent className="-ml-0">
+        <CarouselContent className="!-ml-0 !gap-0">
           {products?.map((product) => (
-            <CarouselItem key={product.id} className="pl-0 basis-[85%]">
+            <CarouselItem key={product.id} className="!pl-0 !pr-0 basis-[85%]">
               <div className="w-full">
                 <ProductCard 
                   product={{
