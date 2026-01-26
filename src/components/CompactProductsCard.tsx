@@ -55,8 +55,8 @@ export const CompactProductsCard = React.memo(() => {
         className="w-full"
       >
         <CarouselContent 
-          className="!-ml-0 !gap-0"
-          style={{ marginLeft: 0, gap: 0 }}
+          className="!-ml-0 !gap-2"
+          style={{ marginLeft: 0, gap: '8px' }}
         >
           {products?.map((product) => (
             <CarouselItem 
