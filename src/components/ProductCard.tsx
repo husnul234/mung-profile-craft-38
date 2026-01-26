@@ -55,7 +55,7 @@ export const ProductCard = React.memo(({ product, variant = 'default' }: Product
   };
 
   const cardClasses = variant === 'compact' 
-    ? 'w-[240px] flex-shrink-0' 
+    ? 'w-full flex-shrink-0 min-w-0' 
     : variant === 'large'
     ? 'max-w-xl'
     : 'w-full';

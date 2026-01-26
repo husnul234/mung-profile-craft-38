@@ -54,26 +54,31 @@ export const CompactProductsCard = React.memo(() => {
         }}
         className="w-full"
       >
-        <CarouselContent className="!-ml-0 !gap-0">
+        <CarouselContent 
+          className="!-ml-0 !gap-0"
+          style={{ marginLeft: 0, gap: 0 }}
+        >
           {products?.map((product) => (
-            <CarouselItem key={product.id} className="!pl-0 !pr-0 basis-[85%]">
-              <div className="w-full">
-                <ProductCard 
-                  product={{
-                    id: product.id,
-                    title: product.title,
-                    description: product.description,
-                    image_url: product.image_url,
-                    link: product.link,
-                    price: product.price,
-                    original_price: product.original_price,
-                    button_text: product.button_text || 'BELI',
-                    button_color: product.button_color || 'green',
-                    button_icon: product.button_icon || 'ShoppingCart',
-                  }}
-                  variant="compact"
-                />
-              </div>
+            <CarouselItem 
+              key={product.id} 
+              className="!pl-0 !pr-0 basis-[85%]"
+              style={{ paddingLeft: 0, paddingRight: 0 }}
+            >
+              <ProductCard 
+                product={{
+                  id: product.id,
+                  title: product.title,
+                  description: product.description,
+                  image_url: product.image_url,
+                  link: product.link,
+                  price: product.price,
+                  original_price: product.original_price,
+                  button_text: product.button_text || 'BELI',
+                  button_color: product.button_color || 'green',
+                  button_icon: product.button_icon || 'ShoppingCart',
+                }}
+                variant="compact"
+              />
             </CarouselItem>
           ))}
         </CarouselContent>
