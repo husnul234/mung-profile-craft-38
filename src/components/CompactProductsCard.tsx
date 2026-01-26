@@ -57,21 +57,23 @@ export const CompactProductsCard = React.memo(() => {
         <CarouselContent>
           {products?.map((product) => (
             <CarouselItem key={product.id} className="basis-[85%]">
-              <ProductCard 
-                product={{
-                  id: product.id,
-                  title: product.title,
-                  description: product.description,
-                  image_url: product.image_url,
-                  link: product.link,
-                  price: product.price,
-                  original_price: product.original_price,
-                  button_text: product.button_text || 'BELI',
-                  button_color: product.button_color || 'green',
-                  button_icon: product.button_icon || 'ShoppingCart',
-                }}
-                variant="compact"
-              />
+              <div className="w-full">
+                <ProductCard 
+                  product={{
+                    id: product.id,
+                    title: product.title,
+                    description: product.description,
+                    image_url: product.image_url,
+                    link: product.link,
+                    price: product.price,
+                    original_price: product.original_price,
+                    button_text: product.button_text || 'BELI',
+                    button_color: product.button_color || 'green',
+                    button_icon: product.button_icon || 'ShoppingCart',
+                  }}
+                  variant="compact"
+                />
+              </div>
             </CarouselItem>
           ))}
         </CarouselContent>
