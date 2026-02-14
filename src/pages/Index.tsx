@@ -11,7 +11,6 @@ import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 import { SlotRenderer } from '@/components/blocks/SlotRenderer';
 import { ExternalLink } from 'lucide-react';
 
-// Compact card components
 import { CompactWorkshopCard } from '@/components/CompactWorkshopCard';
 import { CompactTutorialCard } from '@/components/CompactTutorialCard';
 import { CompactProductsCard } from '@/components/CompactProductsCard';
@@ -42,68 +41,52 @@ const Index = () => {
       <AnnouncementPopup />
       
       <div className="max-w-md mx-auto p-3 pt-6 pb-4">
-        <div className="rounded-2xl bg-white/[0.02] backdrop-blur-sm p-4 border border-white/[0.05]">
+        <div className="rounded-2xl bg-white/[0.01] backdrop-blur-sm p-4 border border-white/[0.04]">
           
-          {/* Profile Header */}
           <ProfileHeader 
             name="Husnul Khuluq" 
             title="No-Code & AI Builder | Custom GPT | EduTech & Community Lead" 
             avatarUrl="https://files.catbox.moe/zesag4.jpg" 
           />
 
-          {/* Loading State */}
           {isLoading && (
-            <div className="space-y-3">
-              <Skeleton className="h-14 rounded-xl" />
-              <Skeleton className="h-32 rounded-xl" />
-              <Skeleton className="h-32 rounded-xl" />
+            <div className="space-y-4">
+              <Skeleton className="h-16 rounded-2xl" />
+              <Skeleton className="h-48 rounded-2xl" />
+              <Skeleton className="h-48 rounded-2xl" />
             </div>
           )}
 
-          {/* Dynamic Blocks or Static Layout */}
           {!isLoading && useDynamicBlocks ? (
             <BlockRenderer editMode={false} />
           ) : !isLoading ? (
-            <div className="space-y-3">
-              {/* Header Slot */}
+            <div className="space-y-4">
               {blocks.length > 0 && preferences?.enable_block_system && (
                 <SlotRenderer blocks={blocks} position="header" />
               )}
 
-              {/* CTA Buttons - Side by side */}
-              <div className="grid grid-cols-2 gap-2">
+              {/* CTA Buttons - Stacked */}
+              <div className="space-y-3">
                 <CtaCard />
                 <GuruMahirCard />
               </div>
 
               {/* Featured Services Header */}
               <div className="flex items-center justify-between pt-1">
-                <h2 className="text-sm font-semibold text-white/80">Featured Services</h2>
-                <a href="#" className="text-[10px] text-white/40 hover:text-white/60 flex items-center gap-1 transition-colors">
+                <h2 className="text-sm font-bold text-white/80">Featured Services</h2>
+                <a href="#" className="text-[10px] text-slate-500 hover:text-slate-300 flex items-center gap-1 transition-colors">
                   View all <ExternalLink className="w-2.5 h-2.5" />
                 </a>
               </div>
 
-              {/* Featured Services */}
               <CompactWorkshopCard />
               <SesiPrivateCard />
-
-              {/* Digital Products */}
               <CompactProductsCard />
-
-              {/* Coming Soon */}
               <ComingSoonCard />
-
-              {/* Curated Resources */}
               <CompactResourcesCard />
-
-              {/* Latest Tutorials */}
               <CompactTutorialCard />
-
-              {/* Contact */}
               <CompactContactCard />
 
-              {/* Dynamic Slots */}
               {blocks.length > 0 && preferences?.enable_block_system && (
                 <>
                   <SlotRenderer blocks={blocks} position="priority" />

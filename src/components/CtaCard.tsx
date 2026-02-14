@@ -8,7 +8,7 @@ export const CtaCard = React.memo(() => {
   const ctaItem = ctaItems[0];
 
   if (isLoading) {
-    return <Skeleton className="w-full h-14 rounded-xl" />;
+    return <Skeleton className="w-full h-16 rounded-2xl" />;
   }
 
   const title = ctaItem?.title || 'Vibe Coding for Teacher';
@@ -20,14 +20,14 @@ export const CtaCard = React.memo(() => {
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      className="col-span-1 flex items-center gap-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/15 transition-all duration-200 group"
+      className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-emerald-600/90 to-emerald-500/80 border border-emerald-400/20 hover:from-emerald-600 hover:to-emerald-500/90 hover:-translate-y-[2px] hover:shadow-lg hover:shadow-emerald-500/20 transition-all duration-300 group"
     >
-      <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
-        <Play className="w-4 h-4 text-emerald-400 fill-emerald-400" />
-      </div>
       <div className="min-w-0">
-        <h3 className="text-sm font-semibold text-white truncate">{title}</h3>
-        <p className="text-[10px] text-white/50 truncate">{description}</p>
+        <h3 className="text-sm font-bold text-white">{title}</h3>
+        <p className="text-xs text-white/70">{description}</p>
+      </div>
+      <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 ml-3 group-hover:bg-white/30 transition-colors">
+        <Play className="w-4 h-4 text-white fill-white" />
       </div>
     </a>
   );
