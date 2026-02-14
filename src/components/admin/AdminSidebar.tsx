@@ -1,16 +1,16 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Blocks, Bell, Zap } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const adminNavItems = [
   { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
   { label: 'Profile Settings', path: '/admin/profile', icon: User2 },
-  { label: 'Page Builder', path: '/admin/page-builder', icon: Blocks },
   { label: 'Pengumuman', path: '/admin/announcements', icon: Bell },
   { label: 'Services & CTA', path: '/admin/services', icon: Zap },
   { label: 'Free Resources', path: '/admin/resources', icon: Gift },
   { label: 'Products', path: '/admin/products', icon: ShoppingBag },
   { label: 'Workshop & Training', path: '/admin/workshops', icon: Presentation },
+  { label: 'Tutorials', path: '/admin/tutorials', icon: Youtube },
   { label: 'Tools', path: '/admin/tools', icon: Wrench },
   { label: 'Analytics Details', path: '/admin/analytics', icon: BarChart3 },
 ];

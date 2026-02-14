@@ -14,9 +14,9 @@ import AdminProducts from "./pages/AdminProducts";
 import AdminWorkshops from "./pages/AdminWorkshops";
 import AdminTools from "./pages/AdminTools";
 import AdminAnalyticsDetails from "./pages/AdminAnalyticsDetails";
-import AdminPageBuilder from "./pages/AdminPageBuilder";
 import AdminAnnouncements from "./pages/AdminAnnouncements";
 import AdminServices from "./pages/AdminServices";
+import AdminTutorials from "./pages/AdminTutorials";
 
 const queryClient = new QueryClient();
 
@@ -38,7 +38,7 @@ const App = () => (
           <Route path="/admin/workshops" element={<AdminWorkshops />} />
           <Route path="/admin/tools" element={<AdminTools />} />
           <Route path="/admin/analytics" element={<AdminAnalyticsDetails />} />
-          <Route path="/admin/page-builder" element={<AdminPageBuilder />} />
+          <Route path="/admin/tutorials" element={<AdminTutorials />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
