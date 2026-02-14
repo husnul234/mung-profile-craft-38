@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export type Theme = 'purple' | 'blue' | 'green' | 'orange' | 'pink' | 'dark-blue' | 'dark-grey';
+export type Theme = 'purple' | 'blue' | 'green' | 'orange' | 'pink' | 'dark-blue' | 'dark-grey' | 'light-clean';
 
 interface ThemeSelectorProps {
   currentTheme: Theme;
@@ -24,6 +24,7 @@ const themes = [
   { name: 'Pink Dream', value: 'pink' as Theme, gradient: 'from-pink-600 to-rose-600' },
   { name: 'Dark Blue Gradient', value: 'dark-blue' as Theme, gradient: 'from-blue-900 to-blue-700' },
   { name: 'Dark Grey', value: 'dark-grey' as Theme, gradient: 'from-gray-800 to-gray-600' },
+  { name: 'Light Clean', value: 'light-clean' as Theme, gradient: 'from-gray-100 to-white' },
 ];
 
 export const ThemeSelector = ({ currentTheme, onThemeChange }: ThemeSelectorProps) => {

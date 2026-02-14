@@ -12,9 +12,9 @@ interface BentoCardProps {
 }
 
 const variantStyles = {
-  default: 'bg-white/[0.03] border-white/[0.08] backdrop-blur-md hover:bg-white/[0.05] hover:border-white/[0.15]',
-  glass: 'bg-white/[0.05] border-white/[0.08] backdrop-blur-md hover:bg-white/[0.08] hover:border-white/[0.15]',
-  accent: 'bg-slate-800/60 border-slate-700/50 backdrop-blur-md hover:bg-slate-800/80 hover:border-slate-600/60',
+  default: 'bg-card/80 border-border/60 backdrop-blur-md hover:bg-card hover:border-border',
+  glass: 'bg-card/90 border-border/60 backdrop-blur-md hover:bg-card hover:border-border',
+  accent: 'bg-card/80 border-border/50 backdrop-blur-md hover:bg-card hover:border-border',
   gradient: 'bg-gradient-to-br from-emerald-600/20 to-cyan-600/20 border-emerald-400/20 backdrop-blur-md hover:border-emerald-400/30',
   featured: 'bg-gradient-to-br from-emerald-600/30 via-teal-600/25 to-cyan-600/20 border-emerald-400/30 backdrop-blur-md hover:border-emerald-400/50 shadow-lg shadow-emerald-500/10',
 };

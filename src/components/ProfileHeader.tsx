@@ -36,8 +36,11 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
   }, []);
 
   const toggleTheme = () => {
-    setTheme(theme === 'dark-blue' ? 'dark-grey' : 'dark-blue');
+    const cycle: Record<string, string> = { 'dark-blue': 'light-clean', 'light-clean': 'dark-grey', 'dark-grey': 'dark-blue' };
+    setTheme((cycle[theme] || 'dark-blue') as any);
   };
+
+  const isLight = theme === 'light-clean';
 
   const socialLinks = [
     { href: 'https://wa.me/6288228511309', icon: MessageCircle, label: 'WhatsApp' },
@@ -74,11 +77,11 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
       </div>
 
       {/* Name and title */}
-      <h1 className="text-2xl font-bold text-white mb-1 tracking-tight">{name}</h1>
-      <p className="text-slate-400 text-center text-sm mb-3 leading-tight">{title}</p>
+      <h1 className={`text-2xl font-bold mb-1 tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>{name}</h1>
+      <p className={`text-center text-sm mb-3 leading-tight ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{title}</p>
 
       {/* Bio description */}
-      <p className="text-slate-500 text-center text-sm mb-4 leading-relaxed max-w-[340px]">
+      <p className={`text-center text-sm mb-4 leading-relaxed max-w-[340px] ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>
         Helping individuals and businesses leverage the power of No-Code tools and Artificial Intelligence to build faster, smarter, and more efficiently.
       </p>
 

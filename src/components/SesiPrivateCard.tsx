@@ -29,7 +29,6 @@ export const SesiPrivateCard = React.memo(() => {
       href={link}
       className="overflow-hidden p-0 group"
     >
-      {/* Image top */}
       <div className="relative w-full aspect-video overflow-hidden rounded-t-2xl">
         <img 
           src={thumbnailUrl} 
@@ -37,14 +36,13 @@ export const SesiPrivateCard = React.memo(() => {
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
         />
-        <div className="absolute top-3 right-3 px-2 py-1 bg-red-500/90 rounded-lg text-[10px] font-bold text-white">
+        <div className="absolute top-3 right-3 px-2 py-0.5 rounded-lg bg-red-500/90 text-[10px] font-bold text-white">
           HOT
         </div>
       </div>
       
-      {/* Content bottom */}
       <div className="p-4">
-        <h3 className="text-base font-bold text-white mb-1.5">{title}</h3>
+        <h3 className="text-base font-bold text-foreground mb-1.5">{title}</h3>
         <div className="flex items-center gap-1.5 mb-2">
           <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
           <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
@@ -52,7 +50,7 @@ export const SesiPrivateCard = React.memo(() => {
           <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
           <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
         </div>
-        <p className="text-sm text-slate-400 mb-3 leading-relaxed">{description}</p>
+        <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{description}</p>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />

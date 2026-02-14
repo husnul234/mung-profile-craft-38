@@ -18,7 +18,7 @@ export const CompactContactCard = React.memo(() => {
     <BentoCard size="full" variant="default">
       <div className="flex items-center gap-2 mb-3">
         <MessageCircle className="w-4 h-4 text-emerald-400" />
-        <h3 className="text-sm font-bold text-white">Hubungi Saya</h3>
+        <h3 className="text-sm font-bold text-foreground">Hubungi Saya</h3>
       </div>
       
       <form onSubmit={handleSend} className="flex gap-2">
@@ -27,7 +27,7 @@ export const CompactContactCard = React.memo(() => {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Ketik pesan..."
-          className="flex-1 bg-white/[0.03] border border-white/[0.08] rounded-xl px-3 py-2.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/30 transition-colors"
+          className="flex-1 bg-muted border border-border rounded-xl px-3 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-emerald-500/30 transition-colors"
         />
         <button
           type="submit"

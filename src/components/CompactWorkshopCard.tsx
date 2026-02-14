@@ -27,7 +27,6 @@ export const CompactWorkshopCard = React.memo(() => {
 
   return (
     <BentoCard size="full" variant="default" className="overflow-hidden cursor-pointer group p-0" onClick={handleClick}>
-      {/* Image top */}
       <div className="relative w-full aspect-video overflow-hidden rounded-t-2xl">
         <img 
           src={thumbnailUrl} 
@@ -40,14 +39,13 @@ export const CompactWorkshopCard = React.memo(() => {
         </div>
       </div>
       
-      {/* Content bottom */}
       <div className="p-4">
         <div className="flex items-center gap-1.5 mb-1.5">
           <FileText className="w-3.5 h-3.5 text-cyan-400" />
           <span className="text-[10px] text-cyan-400/80 font-semibold uppercase tracking-wider">Workshop</span>
         </div>
-        <h3 className="text-base font-bold text-white mb-1">Workshop AI Implementation</h3>
-        <p className="text-sm text-slate-400 mb-3 leading-relaxed">Hands-on workshop for teams looking to integrate AI into their daily workflow.</p>
+        <h3 className="text-base font-bold text-foreground mb-1">Workshop AI Implementation</h3>
+        <p className="text-sm text-muted-foreground mb-3 leading-relaxed">Hands-on workshop for teams looking to integrate AI into their daily workflow.</p>
         <div className="flex items-center gap-1.5 text-emerald-400">
           <span className="text-xs font-medium">Learn more</span>
           <ExternalLink className="w-3.5 h-3.5" />
