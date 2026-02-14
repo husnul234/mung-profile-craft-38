@@ -21,16 +21,14 @@ export const CompactTutorialCard = React.memo(() => {
 
   return (
     <BentoCard size="full" variant="default">
-      {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <PlayCircle className="w-4 h-4 text-red-400" />
-          <h3 className="text-sm font-bold text-white">Latest Tutorials</h3>
+          <h3 className="text-sm font-bold text-foreground">Latest Tutorials</h3>
         </div>
         <span className="px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 text-[10px] text-red-400 font-medium">{tutorials.length} Videos</span>
       </div>
       
-      {/* List view */}
       <div className="space-y-1">
         {tutorials.map((item) => (
           <a
@@ -38,14 +36,14 @@ export const CompactTutorialCard = React.memo(() => {
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/[0.04] transition-all duration-200 group"
+            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/50 transition-all duration-200 group"
           >
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500/20 to-orange-500/10 flex items-center justify-center flex-shrink-0">
               <Play className="w-3.5 h-3.5 text-red-400 fill-red-400" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-white/90 truncate group-hover:text-white transition-colors">{item.title}</p>
-              <p className="text-[10px] text-slate-500">{item.duration || '—'} • {item.platform || 'YouTube'}</p>
+              <p className="text-xs font-medium text-foreground/90 truncate group-hover:text-foreground transition-colors">{item.title}</p>
+              <p className="text-[10px] text-muted-foreground">{item.duration || '—'} • {item.platform || 'YouTube'}</p>
             </div>
           </a>
         ))}

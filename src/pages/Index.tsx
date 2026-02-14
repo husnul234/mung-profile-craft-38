@@ -26,11 +26,11 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="min-h-screen text-white">
+    <div className="min-h-screen text-foreground">
       <AnnouncementPopup />
       
       <div className="max-w-md mx-auto p-3 pt-6 pb-4">
-        <div className="rounded-2xl bg-white/[0.01] backdrop-blur-sm p-4 border border-white/[0.04]">
+        <div className="rounded-2xl bg-card/50 backdrop-blur-sm p-4 border border-border/50">
           
           <ProfileHeader 
             name="Husnul Khuluq" 
@@ -47,7 +47,7 @@ const Index = () => {
 
             {/* Featured Services Header */}
             <div className="flex items-center justify-between pt-1">
-              <h2 className="text-sm font-bold text-white/80">Featured Services</h2>
+              <h2 className="text-sm font-bold text-foreground/80">Featured Services</h2>
               <a href="#" className="text-[10px] text-slate-500 hover:text-slate-300 flex items-center gap-1 transition-colors">
                 View all <ExternalLink className="w-2.5 h-2.5" />
               </a>

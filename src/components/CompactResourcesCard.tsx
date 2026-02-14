@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FolderOpen, ChevronRight, Bot, BookOpen, Play, Gift, Layers } from 'lucide-react';
+import { FolderOpen, ChevronRight, Bot, BookOpen, Gift, Layers } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { Skeleton } from './ui/skeleton';
 import { useFreeResources } from '@/hooks/useFreeResources';
@@ -49,10 +49,8 @@ export const CompactResourcesCard = React.memo(() => {
 
   return (
     <BentoCard size="full" variant="default">
-      {/* Header */}
-      <h3 className="text-sm font-bold text-white mb-3">Curated Resources</h3>
+      <h3 className="text-sm font-bold text-foreground mb-3">Curated Resources</h3>
 
-      {/* Tabs */}
       <div className="flex gap-1.5 mb-4 overflow-x-auto hide-scrollbar">
         {tabs.map(tab => (
           <button
@@ -60,8 +58,8 @@ export const CompactResourcesCard = React.memo(() => {
             onClick={() => setActiveTab(tab.key)}
             className={`px-3 py-1.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-all duration-200 ${
               activeTab === tab.key
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                : 'bg-white/[0.03] text-slate-400 border border-white/[0.06] hover:text-white/70 hover:bg-white/[0.06]'
+                ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30'
+                : 'bg-muted text-muted-foreground border border-border hover:text-foreground/70 hover:bg-muted/80'
             }`}
           >
             {tab.label}
@@ -69,11 +67,10 @@ export const CompactResourcesCard = React.memo(() => {
         ))}
       </div>
 
-      {/* Items list */}
       <div className="space-y-1">
         {filteredItems.slice(0, 6).map((item, index) => {
           const Icon = item.icon;
-          const colorClass = iconColors[item.category] || 'text-slate-400 bg-white/[0.05]';
+          const colorClass = iconColors[item.category] || 'text-muted-foreground bg-muted';
           const [textColor, bgColor] = colorClass.split(' ');
           return (
             <a
@@ -81,16 +78,16 @@ export const CompactResourcesCard = React.memo(() => {
               href={item.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/[0.04] transition-all duration-200 group"
+              className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/50 transition-all duration-200 group"
             >
               <div className={`w-9 h-9 rounded-xl ${bgColor} flex items-center justify-center flex-shrink-0`}>
                 <Icon className={`w-4 h-4 ${textColor}`} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-white/90 truncate group-hover:text-white transition-colors">{item.title}</p>
-                <p className="text-[10px] text-slate-500 truncate">{item.subtitle}</p>
+                <p className="text-xs font-medium text-foreground/90 truncate group-hover:text-foreground transition-colors">{item.title}</p>
+                <p className="text-[10px] text-muted-foreground truncate">{item.subtitle}</p>
               </div>
-              <ChevronRight className="w-4 h-4 text-white/15 group-hover:text-white/40 flex-shrink-0 transition-colors" />
+              <ChevronRight className="w-4 h-4 text-muted-foreground/30 group-hover:text-muted-foreground/60 flex-shrink-0 transition-colors" />
             </a>
           );
         })}

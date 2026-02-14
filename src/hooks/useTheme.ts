@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-export type Theme = 'purple' | 'blue' | 'green' | 'orange' | 'pink' | 'dark-blue' | 'dark-grey';
+export type Theme = 'purple' | 'blue' | 'green' | 'orange' | 'pink' | 'dark-blue' | 'dark-grey' | 'light-clean';
 
 export const themeGradients: Record<Theme, string> = {
   purple: 'linear-gradient(to right, #1A2B64, #3C1E6E)',
@@ -11,6 +11,7 @@ export const themeGradients: Record<Theme, string> = {
   pink: 'linear-gradient(to right, #701A75, #BE185D)',
   'dark-blue': 'linear-gradient(to right, #1e3a8a, #1e40af)',
   'dark-grey': 'linear-gradient(to right, #1f2937, #374151)',
+  'light-clean': '#f8fafc',
 };
 
 export const useTheme = () => {
@@ -20,13 +21,15 @@ export const useTheme = () => {
   // Apply theme class to document
   const applyThemeClass = (themeName: Theme) => {
     // Remove all theme classes
-    document.documentElement.classList.remove('dark', 'dark-blue', 'dark-grey');
+    document.documentElement.classList.remove('dark', 'dark-blue', 'dark-grey', 'light-clean');
     
     // Add the appropriate theme class
     if (themeName === 'dark-blue') {
       document.documentElement.classList.add('dark-blue');
     } else if (themeName === 'dark-grey') {
       document.documentElement.classList.add('dark-grey');
+    } else if (themeName === 'light-clean') {
+      document.documentElement.classList.add('light-clean');
     }
     
     // Set background gradient
