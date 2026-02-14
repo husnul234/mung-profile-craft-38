@@ -1,115 +1,142 @@
 
 
-# Redesign Bio Page - Mengikuti Template Referensi Baru
+# Redesign Premium Bio Page - High-End Tech Portfolio
 
 ## Ringkasan
-Redesign total halaman bio page agar sesuai dengan template HTML yang diberikan. Desain baru lebih clean, terstruktur, dengan section headers yang jelas, tombol CTA yang lebih prominent, dan tab-based resources.
 
-## Perubahan Visual Utama
+Redesign total bio page menjadi tampilan premium, minimalis, dan modern mengikuti referensi screenshot yang diberikan. Fokus pada: background yang lebih lembut (radial gradient gelap), glassmorphism cards, tipografi yang lebih besar dan bernapas, serta hover effects premium.
 
-### 1. Profile Header - Lebih Informatif
-**File: `src/components/ProfileHeader.tsx`**
-- Tambah dark mode toggle button (icon bulan/matahari) di kanan atas
-- Tambah badge "Available for projects" (hijau, dengan dot indicator)
-- Tambah bio description yang lebih panjang di bawah title
-- Social media icons tetap dipertahankan
+---
 
-### 2. CTA Buttons - 2 Tombol Prominent
-**File: `src/components/CtaCard.tsx` dan `src/components/GuruMahirCard.tsx`**
-- Redesign jadi 2 tombol besar full-width yang bersebelahan
-- "Vibe Coding for Teacher" - tombol utama dengan icon play dan subtitle "Build web & apps without coding"
-- "Join Community" - tombol sekunder "Gabung WA Group AI Enthusiast"
+## Perubahan Detail per Komponen
 
-### 3. Featured Services Section
-**File: `src/components/CompactWorkshopCard.tsx` dan `src/components/SesiPrivateCard.tsx`**
-- Tambah section header "Featured Services" dengan link "View all"
-- Workshop card: clean card dengan thumbnail, badge "Materi", title, description, dan link "Learn more"
-- Private AI Session: card dengan badge "HOT", star rating, tag "Paling Diminati", dan tombol "Book Now"
+### 1. Global Styling (`src/index.css`)
 
-### 4. Digital Products - Carousel Lebih Clean
-**File: `src/components/CompactProductsCard.tsx`**
-- Tetap carousel, tapi dengan desain card yang lebih clean
-- Prev/Next arrows yang lebih visible
+- Ubah `body` background dari `linear-gradient(135deg, ...)` menjadi `radial-gradient(circle at top left, #1e293b, #0f172a)` -- lebih lembut, tidak bikin pusing
+- Tambah utility class `.glass-card` untuk glassmorphism standar:
+  - `background: rgba(255, 255, 255, 0.03)`
+  - `backdrop-filter: blur(10px)`
+  - `border: 1px solid rgba(255, 255, 255, 0.08)`
+  - `border-radius: 16px`
+- Tambah `.animated-bg` keyframe untuk subtle gradient animation
+- Tambah scrollbar hide utility
+
+### 2. BentoCard (`src/components/ui/BentoCard.tsx`)
+
+- Update `border-radius` dari `rounded-xl` ke `rounded-2xl` (16px)
+- Update default variant: `bg-white/[0.03]` + `backdrop-blur-md` + `border-white/[0.08]`
+- Tambah hover effect: `hover:border-white/[0.15]` + `hover:translate-y-[-2px]` (kartu sedikit terangkat)
+- Tambah `hover:shadow-lg hover:shadow-emerald-500/5` untuk glow effect halus
+
+### 3. Profile Header (`src/components/ProfileHeader.tsx`)
+
+Sesuai referensi screenshot:
+- Avatar: border lebih halus (`border border-white/10`), ukuran tetap `w-24 h-24`
+- Nama: font lebih besar `text-2xl font-bold` (dari `text-xl`)
+- Title/subtitle: warna `text-slate-400` (bukan `text-white/60`), `text-sm`
+- Bio description: `text-slate-500`, `text-sm`, `leading-relaxed`, max-width lebih lebar
+- Social icons: opacity 50% normal, 100% saat hover (sesuai instruksi)
+- Available badge: tetap seperti sekarang (sudah bagus)
+- Tambah dark mode toggle icon di pojok kanan atas (menggunakan `useTheme`)
+
+### 4. CTA Cards (`src/components/CtaCard.tsx` dan `src/components/GuruMahirCard.tsx`)
+
+Sesuai referensi:
+- **CtaCard (Vibe Coding)**: Full-width card dengan background emerald gradient, teks putih besar, icon play di kanan. Bukan side-by-side lagi, tapi **stack vertikal** (full width masing-masing)
+- **GuruMahirCard (Join Community)**: Card putih/glass dengan border, icon groups, teks "Join Community", tombol "Join" hijau di kanan
+
+### 5. Index Layout (`src/pages/Index.tsx`)
+
+- Ubah CTA dari `grid-cols-2` menjadi **stack vertikal** (`space-y-3`) sesuai referensi
+- Section header "Featured Services" tetap dengan "View all" link
+- Gap antar section: `space-y-4` (dari `space-y-3`) untuk lebih bernapas
+- Outer container: ubah `bg-white/[0.02]` ke `bg-transparent` atau `bg-white/[0.01]` agar lebih subtle
+
+### 6. Workshop Card (`src/components/CompactWorkshopCard.tsx`)
+
+Sesuai referensi (card besar dengan image di atas):
+- Ubah layout dari horizontal (image kiri, text kanan) ke **vertikal** (image atas, text bawah)
+- Image: full-width dengan aspect ratio 16:9, rounded-xl, badge "Materi" di pojok kanan atas
+- Label "WORKSHOP" di bawah kiri image
+- Title: `text-base font-bold text-emerald-500`
+- Description: `text-sm text-slate-400`
+- Link "Learn more" dengan icon external link
+
+### 7. Sesi Private Card (`src/components/SesiPrivateCard.tsx`)
+
+Sesuai referensi:
+- Layout vertikal: image atas (portrait/character), text bawah
+- Badge "HOT" merah di pojok kanan atas image
+- Title: `text-base font-bold`
+- Star icon kuning + rating
+- Tag "Paling Diminati" dengan icon bolt
+- Link "Book Now" di kanan bawah
+
+### 8. Digital Products (`src/components/CompactProductsCard.tsx`)
+
+- Section header: "Digital Products" dengan navigasi chevron
+- Card product: image atas, harga overlay di pojok kiri bawah image (badge hijau gelap)
+- Title dan description di bawah
+- Full-width CTA button emerald "Beli Sekarang" dengan shopping cart icon
 - Badge "SALE" untuk produk diskon
-- Layout card: image top, title, description, price, dan CTA button
 
-### 5. Coming Soon Section (Baru)
-**File baru: `src/components/ComingSoonCard.tsx`**
-- Card sederhana dengan icon "+" dan text "Coming Soon - More powerful tools in development"
-- Full width, subtle background
+### 9. Resources Card (`src/components/CompactResourcesCard.tsx`)
 
-### 6. Curated Resources - Tab-Based
-**File: `src/components/CompactResourcesCard.tsx`**
-- Tambah tab filter: "All Resources", "Tools PM", "Free Assets", "Tutorials"
-- List items dengan icon, title, subtitle, dan chevron right
-- Item: Product Mgmt Kit, Bank Prompt AI, Custom GPT Guide, Learning Apps
+Sesuai referensi:
+- Title "Curated Resources" dengan font serif/bold
+- Tab pills: "All Resources" (aktif, bg emerald), "Tools PM", "Free Assets", "Tutorials"
+- List items: icon berwarna di kiri (bukan monokrom), title bold, subtitle grey, chevron kanan
+- Spacing lebih lega antar items
 
-### 7. Latest Tutorials
-**File: `src/components/CompactTutorialCard.tsx`**
-- Section header "Latest Tutorials" dengan badge jumlah video
-- List view (bukan grid) dengan play icon, title, duration, dan platform
+### 10. Tutorial Card (`src/components/CompactTutorialCard.tsx`)
 
-### 8. Contact Section
-**File: `src/components/CompactContactCard.tsx`**
-- Tetap simple: icon chat, title, input field, dan send button
-- Styling mengikuti template baru (border lebih halus)
+Sesuai referensi:
+- Header: icon play merah + "Latest Tutorials" + badge "2 Videos"
+- List items: thumbnail hijau/gradient kecil dengan play icon, title, duration + platform
+- Hover effect subtle
 
-### 9. Footer
-**File: `src/components/Footer.tsx`**
-- Tambah "Privacy Policy" dan "Terms of Service" links
-- Update copyright text
+### 11. Contact Card (`src/components/CompactContactCard.tsx`)
 
-### 10. Index Page Layout
-**File: `src/pages/Index.tsx`**
-- Ubah urutan section sesuai template:
-  1. Profile Header (dengan dark mode toggle)
-  2. CTA Buttons (Vibe Coding + Join Community) - side by side
-  3. Featured Services (Workshop + Private Session)
-  4. Digital Products Carousel
-  5. Coming Soon
-  6. Curated Resources (dengan tabs)
-  7. Latest Tutorials
-  8. Contact
-  9. Footer
-- Hapus Clock component
-- Hapus Tools PM / Tools KBC cards (digabung ke tab Resources)
+Sesuai referensi:
+- Icon chat hijau + "Hubungi Saya"
+- Input field rounded dengan placeholder "Ketik pesan..."
+- Tombol send emerald bulat di kanan
 
-### 11. Styling Global
-**File: `src/index.css`**
-- Update body background ke animated gradient (dari template)
-- Card style lebih clean: bg surface-dark, border lebih halus
-- Section headers dengan style konsisten
+### 12. Footer (`src/components/Footer.tsx`)
+
+- Copyright text: "© 2024 Husnul Khuluq. All rights reserved."
+- Links: "Privacy Policy" dan "Terms of Service"
+- Styling sudah sesuai, hanya perlu minor tweaks
 
 ---
 
 ## Detail Teknis
 
-### Komponen yang Dimodifikasi (9 file):
-1. `src/pages/Index.tsx` - Layout ulang, hapus Clock, ubah urutan
-2. `src/components/ProfileHeader.tsx` - Dark mode toggle, bio description, available badge
-3. `src/components/CtaCard.tsx` - Redesign jadi tombol prominent
-4. `src/components/GuruMahirCard.tsx` - Redesign jadi tombol Join Community
-5. `src/components/CompactWorkshopCard.tsx` - Card style baru dengan description
-6. `src/components/SesiPrivateCard.tsx` - Card style baru dengan HOT badge dan Book Now
-7. `src/components/CompactResourcesCard.tsx` - Tab-based filtering
-8. `src/components/CompactTutorialCard.tsx` - List view dengan duration
-9. `src/components/Footer.tsx` - Privacy Policy dan Terms links
+### Files yang Dimodifikasi (11 files):
 
-### Komponen Baru (1 file):
-1. `src/components/ComingSoonCard.tsx` - Coming soon placeholder
+1. `src/index.css` -- Background radial gradient, glass-card utility
+2. `src/components/ui/BentoCard.tsx` -- Rounded-2xl, hover translate, glow
+3. `src/components/ProfileHeader.tsx` -- Font sizes, dark mode toggle, social opacity
+4. `src/components/CtaCard.tsx` -- Full-width emerald gradient card
+5. `src/components/GuruMahirCard.tsx` -- Glass card with Join button
+6. `src/pages/Index.tsx` -- Stack layout, spacing, container styling
+7. `src/components/CompactWorkshopCard.tsx` -- Vertical layout, image top
+8. `src/components/SesiPrivateCard.tsx` -- Vertical layout, HOT badge
+9. `src/components/CompactProductsCard.tsx` -- Price badge, full CTA button
+10. `src/components/CompactResourcesCard.tsx` -- Colored icons, better spacing
+11. `src/components/CompactTutorialCard.tsx` -- Thumbnail with play overlay
 
-### Komponen yang Dihapus dari Layout:
-- `Clock` - Dihapus dari Index (komponen tetap ada)
-- `CompactToolsCard` - Dihapus dari layout utama (tools digabung ke Resources tabs)
+### Tidak Ada Perubahan:
+- Database / backend
+- Admin panel
+- Hooks / data fetching
+- Page Builder system
 
-### Data & Hooks:
-- Tidak ada perubahan database
-- Hooks tetap sama, hanya presentasi UI yang berubah
-- Tools PM dan KBC data dipindah ke tab di Resources
-
-### Catatan Penting:
-- Semua data tetap dari database (workshop, services, products, resources)
-- Admin panel tidak terpengaruh
-- Page builder system tetap ada (tidak dihapus)
-- Dark mode toggle menggunakan hook `useTheme` yang sudah ada
+### Prinsip Desain:
+- Gap: 16-20px antar section
+- Border radius: 16px (rounded-2xl)
+- Glassmorphism: `backdrop-blur-md` + `bg-white/[0.03]` + `border-white/[0.08]`
+- Aksen: Emerald Green (#10B981) untuk CTA dan aksen utama
+- Hover: translate-y -2px + border glow
+- Tipografi: Inter font, name 2rem bold, body relaxed leading
 
