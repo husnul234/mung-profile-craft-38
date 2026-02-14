@@ -3,12 +3,6 @@ import { ProfileHeader } from '@/components/ProfileHeader';
 import { Footer } from '@/components/Footer';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
-import { BlockRenderer } from '@/components/blocks/BlockRenderer';
-import { useContentBlocks } from '@/hooks/useContentBlocks';
-import { useLayoutPreferences } from '@/hooks/useLayoutPreferences';
-import { Skeleton } from '@/components/ui/skeleton';
-import { AnnouncementPopup } from '@/components/AnnouncementPopup';
-import { SlotRenderer } from '@/components/blocks/SlotRenderer';
 import { ExternalLink } from 'lucide-react';
 
 import { CompactWorkshopCard } from '@/components/CompactWorkshopCard';
@@ -20,21 +14,16 @@ import { CtaCard } from '@/components/CtaCard';
 import { SesiPrivateCard } from '@/components/SesiPrivateCard';
 import { GuruMahirCard } from '@/components/GuruMahirCard';
 import { ComingSoonCard } from '@/components/ComingSoonCard';
+import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 
 const Index = () => {
   const { trackView } = useAnalytics();
   useTimeTracking('main_page');
   useTheme();
-  
-  const { blocks, loading: blocksLoading } = useContentBlocks();
-  const { preferences, loading: preferencesLoading } = useLayoutPreferences();
 
   React.useEffect(() => {
     trackView('main_page');
   }, []);
-
-  const useDynamicBlocks = preferences?.enable_block_system && blocks.length > 0;
-  const isLoading = blocksLoading || preferencesLoading;
 
   return (
     <div className="min-h-screen text-white">
@@ -49,55 +38,29 @@ const Index = () => {
             avatarUrl="https://files.catbox.moe/zesag4.jpg" 
           />
 
-          {isLoading && (
-            <div className="space-y-4">
-              <Skeleton className="h-16 rounded-2xl" />
-              <Skeleton className="h-48 rounded-2xl" />
-              <Skeleton className="h-48 rounded-2xl" />
+          <div className="space-y-4">
+            {/* CTA Buttons */}
+            <div className="space-y-3">
+              <CtaCard />
+              <GuruMahirCard />
             </div>
-          )}
 
-          {!isLoading && useDynamicBlocks ? (
-            <BlockRenderer editMode={false} />
-          ) : !isLoading ? (
-            <div className="space-y-4">
-              {blocks.length > 0 && preferences?.enable_block_system && (
-                <SlotRenderer blocks={blocks} position="header" />
-              )}
-
-              {/* CTA Buttons - Stacked */}
-              <div className="space-y-3">
-                <CtaCard />
-                <GuruMahirCard />
-              </div>
-
-              {/* Featured Services Header */}
-              <div className="flex items-center justify-between pt-1">
-                <h2 className="text-sm font-bold text-white/80">Featured Services</h2>
-                <a href="#" className="text-[10px] text-slate-500 hover:text-slate-300 flex items-center gap-1 transition-colors">
-                  View all <ExternalLink className="w-2.5 h-2.5" />
-                </a>
-              </div>
-
-              <CompactWorkshopCard />
-              <SesiPrivateCard />
-              <CompactProductsCard />
-              <ComingSoonCard />
-              <CompactResourcesCard />
-              <CompactTutorialCard />
-              <CompactContactCard />
-
-              {blocks.length > 0 && preferences?.enable_block_system && (
-                <>
-                  <SlotRenderer blocks={blocks} position="priority" />
-                  <SlotRenderer blocks={blocks} position="tools" />
-                  <SlotRenderer blocks={blocks} position="services" />
-                  <SlotRenderer blocks={blocks} position="products" />
-                  <SlotRenderer blocks={blocks} position="footer" />
-                </>
-              )}
+            {/* Featured Services Header */}
+            <div className="flex items-center justify-between pt-1">
+              <h2 className="text-sm font-bold text-white/80">Featured Services</h2>
+              <a href="#" className="text-[10px] text-slate-500 hover:text-slate-300 flex items-center gap-1 transition-colors">
+                View all <ExternalLink className="w-2.5 h-2.5" />
+              </a>
             </div>
-          ) : null}
+
+            <CompactWorkshopCard />
+            <SesiPrivateCard />
+            <CompactProductsCard />
+            <ComingSoonCard />
+            <CompactResourcesCard />
+            <CompactTutorialCard />
+            <CompactContactCard />
+          </div>
           
         </div>
       </div>

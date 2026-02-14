@@ -1,31 +1,24 @@
 import React from 'react';
 import { Play, PlayCircle } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
+import { useTutorials } from '@/hooks/useTutorials';
+import { Skeleton } from './ui/skeleton';
 
-interface TutorialItem {
-  title: string;
-  thumbnail?: string;
-  url: string;
-  duration?: string;
-  platform?: string;
-}
+export const CompactTutorialCard = React.memo(() => {
+  const { data: tutorials, isLoading } = useTutorials();
 
-const defaultItems: TutorialItem[] = [
-  { 
-    title: "Custom GPT Setup Guide", 
-    url: "https://www.youtube.com/@miztergood4473",
-    duration: "10 min",
-    platform: "YouTube",
-  },
-  { 
-    title: "Gemini Game Gen", 
-    url: "https://www.youtube.com/@miztergood4473",
-    duration: "15 min",
-    platform: "YouTube",
-  },
-];
+  if (isLoading) {
+    return (
+      <BentoCard size="full" variant="default">
+        <Skeleton className="h-4 w-32 mb-3" />
+        <Skeleton className="h-12 w-full mb-1" />
+        <Skeleton className="h-12 w-full" />
+      </BentoCard>
+    );
+  }
 
-export const CompactTutorialCard = React.memo(({ items = defaultItems }: { items?: TutorialItem[] }) => {
+  if (!tutorials || tutorials.length === 0) return null;
+
   return (
     <BentoCard size="full" variant="default">
       {/* Header */}
@@ -34,14 +27,14 @@ export const CompactTutorialCard = React.memo(({ items = defaultItems }: { items
           <PlayCircle className="w-4 h-4 text-red-400" />
           <h3 className="text-sm font-bold text-white">Latest Tutorials</h3>
         </div>
-        <span className="px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 text-[10px] text-red-400 font-medium">{items.length} Videos</span>
+        <span className="px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 text-[10px] text-red-400 font-medium">{tutorials.length} Videos</span>
       </div>
       
       {/* List view */}
       <div className="space-y-1">
-        {items.map((item, index) => (
+        {tutorials.map((item) => (
           <a
-            key={index}
+            key={item.id}
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"

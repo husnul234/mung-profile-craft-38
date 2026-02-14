@@ -434,6 +434,45 @@ export type Database = {
         }
         Relationships: []
       }
+      tutorials: {
+        Row: {
+          created_at: string | null
+          duration: string | null
+          id: string
+          is_active: boolean | null
+          order_index: number | null
+          platform: string | null
+          thumbnail_url: string | null
+          title: string
+          updated_at: string | null
+          url: string
+        }
+        Insert: {
+          created_at?: string | null
+          duration?: string | null
+          id?: string
+          is_active?: boolean | null
+          order_index?: number | null
+          platform?: string | null
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string | null
+          url: string
+        }
+        Update: {
+          created_at?: string | null
+          duration?: string | null
+          id?: string
+          is_active?: boolean | null
+          order_index?: number | null
+          platform?: string | null
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string | null
+          url?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
