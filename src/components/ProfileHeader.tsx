@@ -1,7 +1,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Youtube, Facebook, Instagram, MessageCircle, ShoppingBag, AtSign, Globe } from 'lucide-react';
+import { Youtube, Facebook, Instagram, MessageCircle, ShoppingBag, AtSign, Moon, Sun } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '@/hooks/useTheme';
 
 interface ProfileHeaderProps {
   name: string;
@@ -11,6 +12,7 @@ interface ProfileHeaderProps {
 
 export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
   const [clickCount, setClickCount] = useState(0);
   const clickTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -33,12 +35,34 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
     };
   }, []);
 
+  const toggleTheme = () => {
+    setTheme(theme === 'dark-blue' ? 'dark-grey' : 'dark-blue');
+  };
+
+  const socialLinks = [
+    { href: 'https://wa.me/6288228511309', icon: MessageCircle, label: 'WhatsApp' },
+    { href: 'https://www.youtube.com/@miztergood4473', icon: Youtube, label: 'YouTube' },
+    { href: 'https://www.facebook.com/husnul.khuluq.77', icon: Facebook, label: 'Facebook' },
+    { href: 'https://www.instagram.com/pakhusnul.id/', icon: Instagram, label: 'Instagram' },
+    { href: 'https://www.threads.com/@pakhusnul.id', icon: AtSign, label: 'Threads' },
+    { href: 'https://lynk.id/digiproshop', icon: ShoppingBag, label: 'Toko Online' },
+  ];
+
   return (
-    <div className="flex flex-col items-center mb-4 animate-fade-in">
+    <div className="relative flex flex-col items-center mb-5 animate-fade-in">
+      {/* Dark mode toggle */}
+      <button
+        onClick={toggleTheme}
+        className="absolute top-0 right-0 w-8 h-8 rounded-full bg-white/[0.05] border border-white/[0.08] flex items-center justify-center hover:bg-white/[0.1] transition-all duration-200"
+        aria-label="Toggle theme"
+      >
+        {theme === 'dark-grey' ? <Moon className="w-3.5 h-3.5 text-slate-400" /> : <Sun className="w-3.5 h-3.5 text-amber-400" />}
+      </button>
+
       {/* Avatar */}
-      <div className="relative mb-3">
+      <div className="relative mb-4">
         <div 
-          className="w-24 h-24 rounded-full border-2 border-white/20 overflow-hidden cursor-pointer select-none shadow-lg"
+          className="w-24 h-24 rounded-full border border-white/10 overflow-hidden cursor-pointer select-none shadow-lg"
           onClick={handleAvatarClick}
         >
           <img
@@ -50,46 +74,34 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
       </div>
 
       {/* Name and title */}
-      <h1 className="text-xl font-bold text-white mb-1">{name}</h1>
-      <p className="text-white/60 text-center text-sm mb-2 leading-tight">{title}</p>
+      <h1 className="text-2xl font-bold text-white mb-1 tracking-tight">{name}</h1>
+      <p className="text-slate-400 text-center text-sm mb-3 leading-tight">{title}</p>
 
       {/* Bio description */}
-      <p className="text-white/40 text-center text-xs mb-3 leading-relaxed max-w-[300px]">
+      <p className="text-slate-500 text-center text-sm mb-4 leading-relaxed max-w-[340px]">
         Helping individuals and businesses leverage the power of No-Code tools and Artificial Intelligence to build faster, smarter, and more efficiently.
       </p>
 
       {/* Available badge */}
-      <div className="flex items-center gap-1.5 mb-3 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+      <div className="flex items-center gap-1.5 mb-4 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
         <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
         <span className="text-[10px] text-emerald-400 font-medium">Available for projects</span>
       </div>
       
       {/* Social Media Icons */}
       <div className="flex items-center justify-center gap-2 mb-1">
-        <a href="https://wa.me/6288228511309" target="_blank" rel="noopener noreferrer"
-          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200" aria-label="WhatsApp">
-          <MessageCircle className="w-4 h-4 text-white/70" />
-        </a>
-        <a href="https://www.youtube.com/@miztergood4473" target="_blank" rel="noopener noreferrer"
-          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200" aria-label="YouTube">
-          <Youtube className="w-4 h-4 text-white/70" />
-        </a>
-        <a href="https://www.facebook.com/husnul.khuluq.77" target="_blank" rel="noopener noreferrer"
-          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200" aria-label="Facebook">
-          <Facebook className="w-4 h-4 text-white/70" />
-        </a>
-        <a href="https://www.instagram.com/pakhusnul.id/" target="_blank" rel="noopener noreferrer"
-          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200" aria-label="Instagram">
-          <Instagram className="w-4 h-4 text-white/70" />
-        </a>
-        <a href="https://www.threads.com/@pakhusnul.id" target="_blank" rel="noopener noreferrer"
-          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200" aria-label="Threads">
-          <AtSign className="w-4 h-4 text-white/70" />
-        </a>
-        <a href="https://lynk.id/digiproshop" target="_blank" rel="noopener noreferrer"
-          className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-all duration-200" aria-label="Toko Online">
-          <ShoppingBag className="w-4 h-4 text-white/70" />
-        </a>
+        {socialLinks.map(({ href, icon: Icon, label }) => (
+          <a
+            key={label}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-8 h-8 rounded-full bg-white/[0.03] hover:bg-white/[0.1] border border-white/[0.06] hover:border-white/[0.15] flex items-center justify-center transition-all duration-200"
+            aria-label={label}
+          >
+            <Icon className="w-4 h-4 text-white/40 hover:text-white/90 transition-colors" />
+          </a>
+        ))}
       </div>
     </div>
   );

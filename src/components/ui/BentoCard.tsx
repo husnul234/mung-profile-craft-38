@@ -12,11 +12,11 @@ interface BentoCardProps {
 }
 
 const variantStyles = {
-  default: 'bg-white/[0.03] border-white/[0.06] hover:bg-white/[0.06]',
-  glass: 'bg-white/[0.05] border-white/[0.08] backdrop-blur-sm hover:bg-white/[0.08]',
-  accent: 'bg-slate-800/60 border-slate-700/50 hover:bg-slate-800/80',
-  gradient: 'bg-gradient-to-br from-purple-600/20 to-blue-600/20 border-purple-400/20 hover:border-purple-400/30',
-  featured: 'bg-gradient-to-br from-violet-600/30 via-purple-600/25 to-fuchsia-600/20 border-violet-400/30 hover:border-violet-400/50 shadow-lg shadow-violet-500/10',
+  default: 'bg-white/[0.03] border-white/[0.08] backdrop-blur-md hover:bg-white/[0.05] hover:border-white/[0.15]',
+  glass: 'bg-white/[0.05] border-white/[0.08] backdrop-blur-md hover:bg-white/[0.08] hover:border-white/[0.15]',
+  accent: 'bg-slate-800/60 border-slate-700/50 backdrop-blur-md hover:bg-slate-800/80 hover:border-slate-600/60',
+  gradient: 'bg-gradient-to-br from-emerald-600/20 to-cyan-600/20 border-emerald-400/20 backdrop-blur-md hover:border-emerald-400/30',
+  featured: 'bg-gradient-to-br from-emerald-600/30 via-teal-600/25 to-cyan-600/20 border-emerald-400/30 backdrop-blur-md hover:border-emerald-400/50 shadow-lg shadow-emerald-500/10',
 };
 
 export const BentoCard = React.memo(({
@@ -29,8 +29,8 @@ export const BentoCard = React.memo(({
   href,
 }: BentoCardProps) => {
   const baseStyles = cn(
-    'rounded-xl border p-3 transition-all duration-200',
-    'hover:shadow-lg hover:shadow-black/10',
+    'rounded-2xl border p-3 transition-all duration-300',
+    'hover:shadow-lg hover:shadow-emerald-500/5 hover:-translate-y-[2px]',
     size === 'full' ? 'col-span-2' : 'col-span-1',
     variantStyles[variant],
     onClick && 'cursor-pointer',
