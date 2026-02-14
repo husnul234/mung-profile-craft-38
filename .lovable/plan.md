@@ -1,143 +1,97 @@
 
-
-# Hapus Page Builder & Tambah Menu Admin Tutorials
+# Tambah Tema "Light Clean" (Background Putih)
 
 ## Ringkasan
-Menghapus fitur Page Builder dari admin panel (sidebar, route, page) dan membuat menu admin baru "Tutorials" di sidebar untuk mengelola data tutorial YouTube yang saat ini masih hardcoded.
+Menambahkan opsi tema baru **"Light Clean"** pada Theme Selector. Tema ini menggunakan background putih/abu-abu sangat muda dengan card putih, teks gelap, dan border abu-abu halus -- persis seperti di screenshot referensi.
 
 ---
 
-## Yang Dihapus
-
-### 1. Hapus dari Sidebar
-**File: `src/components/admin/AdminSidebar.tsx`**
-- Hapus item `{ label: 'Page Builder', path: '/admin/page-builder', icon: Blocks }` dari array `adminNavItems`
-
-### 2. Hapus Route
-**File: `src/App.tsx`**
-- Hapus `import AdminPageBuilder` (line 17)
-- Hapus `<Route path="/admin/page-builder" ...>` (line 41)
-
-### 3. Hapus Index.tsx referensi Block System
-**File: `src/pages/Index.tsx`**
-- Hapus import `BlockRenderer`, `useContentBlocks`, `useLayoutPreferences`, `SlotRenderer`
-- Hapus logic `useDynamicBlocks` dan semua `SlotRenderer` calls
-- Pertahankan semua komponen statis (CtaCard, WorkshopCard, dst.) karena ini yang dipakai
-
-### File Page Builder TIDAK dihapus (aman dibiarkan):
-- `src/pages/AdminPageBuilder.tsx` -- tidak di-route lagi, jadi tidak bisa diakses
-- `src/components/blocks/` folder -- tidak di-import lagi dari public page
+## Tantangan Utama
+Semua komponen public page saat ini menggunakan warna dark-theme yang di-hardcode langsung (contoh: `text-white`, `bg-white/[0.03]`, `border-white/[0.08]`). Untuk tema light, kita perlu **menimpa** warna-warna ini via CSS class `.light-clean` pada parent container, sehingga tidak perlu mengubah setiap komponen satu per satu.
 
 ---
 
-## Yang Ditambah
+## Perubahan
 
-### 4. Tabel Database `tutorials`
-Buat tabel baru untuk menyimpan data tutorial YouTube:
-- `id` (uuid, primary key)
-- `title` (text, not null)
-- `url` (text, not null)
-- `duration` (text, nullable) -- misal "10 min"
-- `platform` (text, default 'YouTube')
-- `thumbnail_url` (text, nullable)
-- `is_active` (boolean, default true)
-- `order_index` (integer, default 0)
-- `created_at` (timestamptz)
-- RLS: public SELECT, admin-only INSERT/UPDATE/DELETE
+### 1. Tambah tipe `'light-clean'` ke Theme system
+**File: `src/hooks/useTheme.ts`**
+- Tambah `'light-clean'` ke union type `Theme`
+- Tambah background: `'#f8fafc'` (slate-50, warna putih keabu-abuan)
+- Update `applyThemeClass` untuk menambah class `light-clean` ke `document.documentElement`
 
-### 5. Admin Tutorials Page
-**File baru: `src/pages/AdminTutorials.tsx`**
-- CRUD interface untuk tutorial YouTube
-- Form: title, URL YouTube, duration, platform, thumbnail URL
-- List view mengikuti pattern mobile-first yang sudah ada (seperti AdminTools)
-- Drag/reorder atau tombol move up/down
+### 2. Tambah opsi di Theme Selector
+**File: `src/components/ThemeSelector.tsx`**
+- Tambah `'light-clean'` ke union type
+- Tambah entry: `{ name: 'Light Clean', value: 'light-clean', gradient: 'from-gray-100 to-white' }`
 
-### 6. Tambah Route & Sidebar
-**File: `src/App.tsx`**
-- Tambah `import AdminTutorials`
-- Tambah `<Route path="/admin/tutorials" element={<AdminTutorials />} />`
+### 3. CSS overrides untuk tema light
+**File: `src/index.css`**
+- Tambah class `.light-clean` dengan CSS variables (background putih, foreground gelap, card putih, border abu-abu)
+- Tambah **override rules** `.light-clean` yang menimpa warna hardcoded di komponen:
+  - `.light-clean .text-white` -> color: dark (slate-900)
+  - `.light-clean .text-slate-400` -> color: slate-500
+  - `.light-clean .text-slate-500` -> color: slate-600
+  - `.light-clean .bg-white\/\[0\.03\]` -> background: white
+  - `.light-clean .border-white\/\[0\.08\]` -> border-color: slate-200
+  - `.light-clean .bg-white\/\[0\.05\]` -> background: slate-50
+  - Dan seterusnya untuk elemen-elemen glassmorphism lainnya
 
-**File: `src/components/admin/AdminSidebar.tsx`**
-- Tambah item `{ label: 'Tutorials', path: '/admin/tutorials', icon: Youtube }` (dari lucide-react)
+### 4. Update komponen-komponen utama untuk mendukung light theme
+**File-file yang perlu sedikit penyesuaian:**
+- `src/pages/Index.tsx` -- container background dan text color menggunakan CSS variable
+- `src/components/ProfileHeader.tsx` -- toggle theme sekarang bisa cycle ke light-clean; warna nama dan bio mengikuti foreground variable
+- `src/components/GuruMahirCard.tsx` -- teks dan border mengikuti theme
+- `src/components/CompactWorkshopCard.tsx` -- teks mengikuti theme
+- `src/components/SesiPrivateCard.tsx` -- teks mengikuti theme
+- `src/components/CompactProductsCard.tsx` -- teks dan button mengikuti theme
+- `src/components/CompactResourcesCard.tsx` -- teks mengikuti theme
+- `src/components/CompactTutorialCard.tsx` -- teks mengikuti theme
+- `src/components/CompactContactCard.tsx` -- input dan teks mengikuti theme
+- `src/components/Footer.tsx` -- teks mengikuti theme
+- `src/components/ComingSoonCard.tsx` -- teks mengikuti theme
 
-### 7. Hook `useTutorials`
-**File baru: `src/hooks/useTutorials.ts`**
-- Fetch tutorials dari tabel `tutorials` (is_active = true, order by order_index)
-- Digunakan oleh `CompactTutorialCard`
-
-### 8. Update CompactTutorialCard
-**File: `src/components/CompactTutorialCard.tsx`**
-- Hapus data hardcoded `defaultItems`
-- Gunakan `useTutorials()` hook untuk ambil data dari database
-- Tampilkan loading skeleton saat fetching
-
----
-
-## Struktur Sidebar Setelah Perubahan
-
-```text
-Admin Menu
------------
-Dashboard
-Profile Settings
-Pengumuman
-Services & CTA
-Free Resources
-Products
-Workshop & Training
-Tutorials          <-- BARU
-Tools
-Analytics Details
-```
+### 5. Profile Header toggle update
+**File: `src/components/ProfileHeader.tsx`**
+- Update `toggleTheme` agar cycle: `dark-blue` -> `light-clean` -> `dark-grey` -> `dark-blue`
+- Icon: Sun untuk light, Moon untuk dark
 
 ---
 
-## Teknis
+## Pendekatan Teknis
 
-### Database Migration:
-```sql
-CREATE TABLE public.tutorials (
-  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-  title text NOT NULL,
-  url text NOT NULL,
-  duration text,
-  platform text DEFAULT 'YouTube',
-  thumbnail_url text,
-  is_active boolean DEFAULT true,
-  order_index integer DEFAULT 0,
-  created_at timestamptz DEFAULT now()
-);
+Daripada refactor seluruh codebase untuk CSS variables (terlalu besar), kita akan:
 
-ALTER TABLE public.tutorials ENABLE ROW LEVEL SECURITY;
+1. **Mengganti warna hardcoded di komponen** dari `text-white` menjadi `text-foreground`, `text-slate-400` menjadi `text-muted-foreground`, dst. Ini memanfaatkan CSS variable system yang sudah ada di `:root`.
+2. **Menambah `.light-clean` CSS variable block** di `index.css` yang set foreground/card/border ke warna light.
+3. **Background body** di-set via JavaScript (`useTheme`) ke `#f8fafc` saat light-clean aktif.
 
--- Public read
-CREATE POLICY "Anyone can view active tutorials"
-  ON public.tutorials FOR SELECT
-  USING (is_active = true);
+Dengan cara ini, saat tema `light-clean` dipilih:
+- Background halaman: putih/abu-abu muda
+- Card: background putih, border abu-abu halus
+- Teks: gelap (slate-900)
+- Aksen: Emerald tetap (CTA button hijau)
+- Overall feel: bersih, profesional, seperti di screenshot
 
--- Admin write
-CREATE POLICY "Admins can manage tutorials"
-  ON public.tutorials FOR ALL
-  USING (public.is_admin(auth.uid()));
+---
 
--- Seed existing hardcoded data
-INSERT INTO public.tutorials (title, url, duration, platform, order_index) VALUES
-  ('Custom GPT Setup Guide', 'https://www.youtube.com/@miztergood4473', '10 min', 'YouTube', 0),
-  ('Gemini Game Gen', 'https://www.youtube.com/@miztergood4473', '15 min', 'YouTube', 1);
-```
+## Files yang Diubah (13):
+1. `src/hooks/useTheme.ts`
+2. `src/components/ThemeSelector.tsx`
+3. `src/index.css`
+4. `src/pages/Index.tsx`
+5. `src/components/ProfileHeader.tsx`
+6. `src/components/CtaCard.tsx`
+7. `src/components/GuruMahirCard.tsx`
+8. `src/components/CompactWorkshopCard.tsx`
+9. `src/components/SesiPrivateCard.tsx`
+10. `src/components/CompactProductsCard.tsx`
+11. `src/components/CompactResourcesCard.tsx`
+12. `src/components/CompactTutorialCard.tsx`
+13. `src/components/CompactContactCard.tsx`
+14. `src/components/Footer.tsx`
+15. `src/components/ComingSoonCard.tsx`
 
-### Files yang Diubah (4):
-1. `src/components/admin/AdminSidebar.tsx` -- hapus Page Builder, tambah Tutorials
-2. `src/App.tsx` -- hapus route page-builder, tambah route tutorials
-3. `src/pages/Index.tsx` -- hapus block system logic
-4. `src/components/CompactTutorialCard.tsx` -- gunakan data dari DB
-
-### Files Baru (3):
-1. `src/pages/AdminTutorials.tsx` -- admin CRUD page
-2. `src/hooks/useTutorials.ts` -- data hook
-3. Database migration -- tabel tutorials
-
-### Tidak Berubah:
-- Semua komponen public page lainnya tetap
-- Admin pages lain tidak terpengaruh
-- Tabel `content_blocks` tetap ada di DB (tidak dihapus, hanya tidak dipakai)
+## Tidak Ada Perubahan:
+- Database
+- Admin panel styling
+- Hooks / data fetching
