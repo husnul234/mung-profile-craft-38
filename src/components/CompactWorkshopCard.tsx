@@ -6,15 +6,13 @@ import { Skeleton } from './ui/skeleton';
 
 export const CompactWorkshopCard = React.memo(() => {
   const { trainingItems, isLoading } = useWorkshopItems();
-  
-  // Get the first active workshop item with image
   const featuredItem = trainingItems?.find(item => !item.is_locked && item.image_url);
   const itemCount = trainingItems?.length || 0;
 
   if (isLoading) {
     return (
-      <BentoCard size="half" variant="default">
-        <Skeleton className="w-full h-28" />
+      <BentoCard size="full" variant="default">
+        <Skeleton className="w-full h-32" />
       </BentoCard>
     );
   }
@@ -25,39 +23,38 @@ export const CompactWorkshopCard = React.memo(() => {
     }
   };
 
-  // Use featured item's image or fallback
   const thumbnailUrl = featuredItem?.image_url || '/workshop-images/slide-1.jpeg';
-  const title = 'Workshop AI';
 
   return (
-    <BentoCard 
-      size="half" 
-      variant="default"
-      className="overflow-hidden cursor-pointer group p-0"
-      onClick={handleClick}
-    >
-      {/* Thumbnail Area - Top */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden">
-        <img 
-          src={thumbnailUrl} 
-          alt={title}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-          loading="lazy"
-        />
-        <div className="absolute top-2 right-2 px-2 py-0.5 bg-cyan-500/90 rounded text-[9px] font-bold text-white">
-          {itemCount} Materi
+    <BentoCard size="full" variant="default" className="overflow-hidden cursor-pointer group p-0" onClick={handleClick}>
+      <div className="flex gap-3 p-3">
+        {/* Thumbnail */}
+        <div className="relative w-28 h-20 rounded-lg overflow-hidden flex-shrink-0">
+          <img 
+            src={thumbnailUrl} 
+            alt="Workshop AI"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            loading="lazy"
+          />
+          <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-cyan-500/90 rounded text-[8px] font-bold text-white">
+            {itemCount} Materi
+          </div>
         </div>
-      </div>
-      
-      {/* Text Area - Bottom */}
-      <div className="p-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <FileText className="w-4 h-4 text-cyan-400" />
-          <h3 className="text-sm font-medium text-white/90">{title}</h3>
-        </div>
-        <div className="flex items-center gap-1 text-cyan-400/80">
-          <span className="text-[10px] font-medium">Lihat</span>
-          <ExternalLink className="w-3 h-3" />
+        
+        {/* Content */}
+        <div className="flex-1 flex flex-col justify-between py-0.5">
+          <div>
+            <div className="flex items-center gap-1.5 mb-1">
+              <FileText className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="text-[10px] text-cyan-400/80 font-medium">Workshop</span>
+            </div>
+            <h3 className="text-sm font-semibold text-white/90 leading-tight">Workshop AI Implementation</h3>
+            <p className="text-[10px] text-white/40 mt-0.5 line-clamp-2">Hands-on workshop for teams looking to integrate AI into their daily workflow.</p>
+          </div>
+          <div className="flex items-center gap-1 text-cyan-400/70 mt-1">
+            <span className="text-[10px] font-medium">Learn more</span>
+            <ExternalLink className="w-3 h-3" />
+          </div>
         </div>
       </div>
     </BentoCard>
@@ -65,5 +62,4 @@ export const CompactWorkshopCard = React.memo(() => {
 });
 
 CompactWorkshopCard.displayName = 'CompactWorkshopCard';
-
 export default CompactWorkshopCard;
