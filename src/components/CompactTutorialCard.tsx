@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
-import { Play, ChevronRight } from 'lucide-react';
+import React from 'react';
+import { Play, PlayCircle } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
-import { Skeleton } from './ui/skeleton';
 
 interface TutorialItem {
   title: string;
   thumbnail?: string;
   url: string;
+  duration?: string;
+  platform?: string;
 }
 
 interface CompactTutorialCardProps {
@@ -15,76 +16,50 @@ interface CompactTutorialCardProps {
 
 const defaultItems: TutorialItem[] = [
   { 
-    title: "Custom GPT Builder", 
+    title: "Custom GPT Setup Guide", 
     thumbnail: "/free-resources/tutorial.png",
-    url: "https://www.youtube.com/@miztergood4473" 
+    url: "https://www.youtube.com/@miztergood4473",
+    duration: "10 min",
+    platform: "YouTube",
   },
   { 
-    title: "Gemini Gems Guide", 
+    title: "Gemini Game Gen", 
     thumbnail: "/free-resources/customgpt-gems.png",
-    url: "https://www.youtube.com/@miztergood4473" 
+    url: "https://www.youtube.com/@miztergood4473",
+    duration: "15 min",
+    platform: "YouTube",
   },
 ];
 
 export const CompactTutorialCard = React.memo(({ items = defaultItems }: CompactTutorialCardProps) => {
-  const [loadedImages, setLoadedImages] = useState<Record<number, boolean>>({});
-
-  const handleImageLoad = (index: number) => {
-    setLoadedImages(prev => ({ ...prev, [index]: true }));
-  };
-
-  const displayItems = items.slice(0, 4);
-
   return (
     <BentoCard size="full" variant="default">
+      {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Play className="w-4 h-4 text-red-400/80" />
-          <h3 className="text-sm font-medium text-white/90">Tutorial</h3>
+          <PlayCircle className="w-4 h-4 text-red-400/80" />
+          <h3 className="text-sm font-semibold text-white/90">Latest Tutorials</h3>
         </div>
-        <span className="text-[10px] text-white/40">{items.length} Video</span>
+        <span className="px-2 py-0.5 rounded-full bg-white/[0.05] text-[10px] text-white/50">{items.length} Videos</span>
       </div>
       
-      {/* 2-column Grid with horizontal layout items */}
-      <div className="grid grid-cols-2 gap-2">
-        {displayItems.map((item, index) => (
+      {/* List view */}
+      <div className="space-y-1">
+        {items.map((item, index) => (
           <a
             key={index}
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 p-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] transition-colors group"
+            className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/[0.04] transition-colors group"
           >
-            {/* Thumbnail - Left */}
-            <div className="relative w-10 h-10 rounded-md overflow-hidden flex-shrink-0 bg-white/[0.05]">
-              {!loadedImages[index] && (
-                <Skeleton className="absolute inset-0" />
-              )}
-              {item.thumbnail ? (
-                <img
-                  src={item.thumbnail}
-                  alt={item.title}
-                  className={`w-full h-full object-cover transition-opacity duration-300 ${
-                    loadedImages[index] ? 'opacity-100' : 'opacity-0'
-                  }`}
-                  onLoad={() => handleImageLoad(index)}
-                  loading="lazy"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <Play className="w-4 h-4 text-white/30" />
-                </div>
-              )}
+            <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center flex-shrink-0">
+              <Play className="w-3.5 h-3.5 text-red-400 fill-red-400" />
             </div>
-            
-            {/* Title - Right */}
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] text-white/80 truncate group-hover:text-white transition-colors">
-                {item.title}
-              </p>
+              <p className="text-xs text-white/80 truncate group-hover:text-white transition-colors">{item.title}</p>
+              <p className="text-[10px] text-white/30">{item.duration || '—'} • {item.platform || 'YouTube'}</p>
             </div>
-            
-            <ChevronRight className="w-3 h-3 text-white/30 group-hover:text-white/50 transition-colors flex-shrink-0" />
           </a>
         ))}
       </div>
@@ -93,5 +68,4 @@ export const CompactTutorialCard = React.memo(({ items = defaultItems }: Compact
 });
 
 CompactTutorialCard.displayName = 'CompactTutorialCard';
-
 export default CompactTutorialCard;

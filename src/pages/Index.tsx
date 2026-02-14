@@ -1,7 +1,6 @@
 import React from 'react';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { Footer } from '@/components/Footer';
-import { Clock } from '@/components/Clock';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
 import { BlockRenderer } from '@/components/blocks/BlockRenderer';
@@ -10,32 +9,18 @@ import { useLayoutPreferences } from '@/hooks/useLayoutPreferences';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 import { SlotRenderer } from '@/components/blocks/SlotRenderer';
+import { ExternalLink } from 'lucide-react';
 
 // Compact card components
 import { CompactWorkshopCard } from '@/components/CompactWorkshopCard';
 import { CompactTutorialCard } from '@/components/CompactTutorialCard';
-import { CompactToolsCard } from '@/components/CompactToolsCard';
 import { CompactProductsCard } from '@/components/CompactProductsCard';
 import { CompactContactCard } from '@/components/CompactContactCard';
 import { CompactResourcesCard } from '@/components/CompactResourcesCard';
 import { CtaCard } from '@/components/CtaCard';
 import { SesiPrivateCard } from '@/components/SesiPrivateCard';
 import { GuruMahirCard } from '@/components/GuruMahirCard';
-
-// Tools data for PM and KBC cards
-const pmTools = [
-  { type: 'gpt' as const, title: 'Silabus Crafter AI', imageUrl: '/gpt-images/silabus-crafter.png', gptUrl: 'https://chatgpt.com/g/g-681d904c0d6c8191a1e0a81f6e6d0fd5-silabus-crafter-ai' },
-  { type: 'gpt' as const, title: 'PPM-KBC Generator', imageUrl: '/gpt-images/ppm-kbc-generator.png', gptUrl: 'https://chatgpt.com/g/g-681f2f40decc8191895b6d7a9ba2bce7-ppm-kbc-generator' },
-  { type: 'gpt' as const, title: 'LKPD Crafter AI', imageUrl: '/gpt-images/lkpd-crafter.png', gptUrl: 'https://chatgpt.com/g/g-681fd43d9e8c8191a46a3a91a4a3e00f-lkpd-crafter-ai' },
-  { type: 'gpt' as const, title: 'KKTP Creator', imageUrl: '/gpt-images/kktp-creator.png', gptUrl: 'https://chatgpt.com/g/g-68215e8bbdf081918e4eb9d61fd2f3da-kktp-creator' },
-];
-
-const kbcTools = [
-  { type: 'gpt' as const, title: 'Kisi Builder AI', imageUrl: '/gpt-images/kisi-builder.png', gptUrl: 'https://chatgpt.com/g/g-68216e71dffc819193f0ab4fea41e155-kisi-builder-ai' },
-  { type: 'gpt' as const, title: 'Asesmen Sumatif', imageUrl: '/gpt-images/asesmen-sumatif.png', gptUrl: 'https://chatgpt.com/g/g-6821a90c57a08191a56e28ceefafb10b-asesmen-sumatif-kbc-generator' },
-  { type: 'gpt' as const, title: 'Drill Soal AI', imageUrl: '/gpt-images/drill-soal.png', gptUrl: 'https://chatgpt.com/g/g-6824e4da41108191a9c3d79dd0fe12fa-drill-soal-ai' },
-  { type: 'gpt' as const, title: 'MPI CODE AI', imageUrl: '/gpt-images/mpi-code.png', gptUrl: 'https://chatgpt.com/g/g-682b0c8f5b6c8191bd9d42b5c09f99ae-mpi-code-ai' },
-];
+import { ComingSoonCard } from '@/components/ComingSoonCard';
 
 const Index = () => {
   const { trackView } = useAnalytics();
@@ -65,82 +50,70 @@ const Index = () => {
             title="No-Code & AI Builder | Custom GPT | EduTech & Community Lead" 
             avatarUrl="https://files.catbox.moe/zesag4.jpg" 
           />
-          
-          {/* Clock */}
-          <div className="mb-3">
-            <Clock />
-          </div>
 
           {/* Loading State */}
           {isLoading && (
-            <div className="grid grid-cols-2 gap-3">
-              <Skeleton className="h-24 rounded-xl col-span-2" />
-              <Skeleton className="h-28 rounded-xl" />
-              <Skeleton className="h-28 rounded-xl" />
+            <div className="space-y-3">
+              <Skeleton className="h-14 rounded-xl" />
+              <Skeleton className="h-32 rounded-xl" />
+              <Skeleton className="h-32 rounded-xl" />
             </div>
           )}
 
-          {/* Dynamic Blocks or Static Bento Grid */}
+          {/* Dynamic Blocks or Static Layout */}
           {!isLoading && useDynamicBlocks ? (
             <BlockRenderer editMode={false} />
           ) : !isLoading ? (
-            <>
+            <div className="space-y-3">
               {/* Header Slot */}
               {blocks.length > 0 && preferences?.enable_block_system && (
-                <div className="mb-3">
-                  <SlotRenderer blocks={blocks} position="header" />
-                </div>
+                <SlotRenderer blocks={blocks} position="header" />
               )}
 
-              {/* BENTO GRID - Priority-based layout */}
-              <div className="grid grid-cols-2 gap-3">
-                
-                {/* Row 1: Workshop + Sesi Private AI (half/half) */}
-                <CompactWorkshopCard />
-                <SesiPrivateCard />
-                
-                {/* Row 2: Vibe Coding CTA (Full Width) */}
+              {/* CTA Buttons - Side by side */}
+              <div className="grid grid-cols-2 gap-2">
                 <CtaCard />
-                
-                {/* Row 3: Guru Mahir AI (Full Width) */}
                 <GuruMahirCard />
-                
-                {/* Row 4: Digital Products (Full Width Carousel) */}
-                <CompactProductsCard />
-                
-                {/* Row 5: Tools PM + Tools KBC (half/half) */}
-                <CompactToolsCard 
-                  title="Tools PM" 
-                  category="pm"
-                  tools={pmTools}
-                />
-                <CompactToolsCard 
-                  title="Tools KBC" 
-                  category="kbc"
-                  tools={kbcTools}
-                />
-                
-                {/* Row 6: Free Resources (Full Width) */}
-                <CompactResourcesCard />
-                
-                {/* Row 7: Tutorial (Full Width) */}
-                <CompactTutorialCard />
-                
-                {/* Row 8: Contact (Full Width) */}
-                <CompactContactCard />
-
-                {/* Dynamic Slots */}
-                {blocks.length > 0 && preferences?.enable_block_system && (
-                  <>
-                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="priority" /></div>
-                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="tools" /></div>
-                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="services" /></div>
-                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="products" /></div>
-                    <div className="col-span-2"><SlotRenderer blocks={blocks} position="footer" /></div>
-                  </>
-                )}
               </div>
-            </>
+
+              {/* Featured Services Header */}
+              <div className="flex items-center justify-between pt-1">
+                <h2 className="text-sm font-semibold text-white/80">Featured Services</h2>
+                <a href="#" className="text-[10px] text-white/40 hover:text-white/60 flex items-center gap-1 transition-colors">
+                  View all <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              </div>
+
+              {/* Featured Services */}
+              <CompactWorkshopCard />
+              <SesiPrivateCard />
+
+              {/* Digital Products */}
+              <CompactProductsCard />
+
+              {/* Coming Soon */}
+              <ComingSoonCard />
+
+              {/* Curated Resources */}
+              <CompactResourcesCard />
+
+              {/* Latest Tutorials */}
+              <CompactTutorialCard />
+
+              {/* Contact */}
+              <CompactContactCard />
+
+              {/* Dynamic Slots */}
+              {blocks.length > 0 && preferences?.enable_block_system && (
+                <>
+                  <SlotRenderer blocks={blocks} position="priority" />
+                  <SlotRenderer blocks={blocks} position="tools" />
+                  <SlotRenderer blocks={blocks} position="services" />
+                  <SlotRenderer blocks={blocks} position="products" />
+                  <SlotRenderer blocks={blocks} position="footer" />
+                </>
+              )}
+            </div>
           ) : null}
           
         </div>
