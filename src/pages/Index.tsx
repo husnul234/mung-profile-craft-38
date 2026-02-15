@@ -3,7 +3,8 @@ import { ProfileHeader } from '@/components/ProfileHeader';
 import { Footer } from '@/components/Footer';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Users } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import { CompactWorkshopCard } from '@/components/CompactWorkshopCard';
 import { CompactTutorialCard } from '@/components/CompactTutorialCard';
@@ -17,6 +18,7 @@ import { ComingSoonCard } from '@/components/ComingSoonCard';
 import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 
 const Index = () => {
+  const navigate = useNavigate();
   const { trackView } = useAnalytics();
   useTimeTracking('main_page');
   useTheme();
@@ -48,7 +50,7 @@ const Index = () => {
             {/* Featured Services Header */}
             <div className="flex items-center justify-between pt-1">
               <h2 className="text-sm font-bold text-foreground/80">Featured Services</h2>
-              <a href="#" className="text-[10px] text-slate-500 hover:text-slate-300 flex items-center gap-1 transition-colors">
+              <a href="#" className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors">
                 View all <ExternalLink className="w-2.5 h-2.5" />
               </a>
             </div>
@@ -59,6 +61,21 @@ const Index = () => {
             <ComingSoonCard />
             <CompactResourcesCard />
             <CompactTutorialCard />
+
+            {/* Member Area CTA */}
+            <button
+              onClick={() => navigate('/member/login')}
+              className="w-full flex items-center gap-3 p-3 rounded-xl bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors text-left"
+            >
+              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Member Area</p>
+                <p className="text-xs text-muted-foreground">Akses materi promosi produk digital</p>
+              </div>
+            </button>
+
             <CompactContactCard />
           </div>
           

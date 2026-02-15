@@ -230,6 +230,39 @@ export type Database = {
         }
         Relationships: []
       }
+      member_profiles: {
+        Row: {
+          created_at: string
+          full_name: string
+          id: string
+          is_approved: boolean
+          tier: Database["public"]["Enums"]["member_tier"]
+          updated_at: string
+          user_id: string
+          whatsapp: string | null
+        }
+        Insert: {
+          created_at?: string
+          full_name: string
+          id?: string
+          is_approved?: boolean
+          tier?: Database["public"]["Enums"]["member_tier"]
+          updated_at?: string
+          user_id: string
+          whatsapp?: string | null
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          id?: string
+          is_approved?: boolean
+          tier?: Database["public"]["Enums"]["member_tier"]
+          updated_at?: string
+          user_id?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           button_color: string | null
@@ -322,6 +355,94 @@ export type Database = {
           youtube?: string | null
         }
         Relationships: []
+      }
+      promo_material_files: {
+        Row: {
+          caption: string | null
+          created_at: string
+          file_name: string
+          file_type: string
+          file_url: string
+          id: string
+          material_id: string
+          order_index: number
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          file_name: string
+          file_type?: string
+          file_url: string
+          id?: string
+          material_id: string
+          order_index?: number
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          file_name?: string
+          file_type?: string
+          file_url?: string
+          id?: string
+          material_id?: string
+          order_index?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promo_material_files_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "promo_materials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      promo_materials: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          min_tier: Database["public"]["Enums"]["member_tier"]
+          order_index: number
+          product_id: string | null
+          title: string
+          type: Database["public"]["Enums"]["material_type"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          min_tier?: Database["public"]["Enums"]["member_tier"]
+          order_index?: number
+          product_id?: string | null
+          title: string
+          type: Database["public"]["Enums"]["material_type"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          min_tier?: Database["public"]["Enums"]["member_tier"]
+          order_index?: number
+          product_id?: string | null
+          title?: string
+          type?: Database["public"]["Enums"]["material_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promo_materials_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       section_passwords: {
         Row: {
@@ -547,10 +668,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_member_tier: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["member_tier"]
+      }
       is_admin: { Args: { user_id: string }; Returns: boolean }
+      tier_gte: {
+        Args: {
+          _required_tier: Database["public"]["Enums"]["member_tier"]
+          _user_tier: Database["public"]["Enums"]["member_tier"]
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "user"
+      material_type: "image" | "caption" | "video" | "bundle"
+      member_tier: "free" | "premium" | "vip"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -679,6 +813,8 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
+      material_type: ["image", "caption", "video", "bundle"],
+      member_tier: ["free", "premium", "vip"],
     },
   },
 } as const
