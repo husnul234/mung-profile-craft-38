@@ -15,14 +15,21 @@ import { TierBadge } from '@/components/member/TierBadge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Plus, Pencil, Trash2, Package, Upload, Link as LinkIcon, FileText, ChevronDown, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Package, Upload, Link as LinkIcon, FileText, X } from 'lucide-react';
 
 type MemberTier = 'free' | 'premium' | 'vip';
 
-// Sub-component: File list for a material
+interface StagedFile {
+  file?: File;
+  url?: string;
+  name: string;
+  caption: string;
+  fileType: string;
+}
+
+// Sub-component: File list for a material (used inside accordion & edit dialog)
 function MaterialFiles({ materialId }: { materialId: string }) {
   const { addFile, deleteFile, uploadFile } = useAdminPromoMaterials();
-  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [adding, setAdding] = useState(false);
   const [fileMode, setFileMode] = useState<'upload' | 'link'>('upload');
@@ -150,19 +157,109 @@ function MaterialFiles({ materialId }: { materialId: string }) {
   );
 }
 
+// Staged files section for the dialog
+function StagedFilesSection({ stagedFiles, setStagedFiles }: {
+  stagedFiles: StagedFile[];
+  setStagedFiles: React.Dispatch<React.SetStateAction<StagedFile[]>>;
+}) {
+  const [mode, setMode] = useState<'upload' | 'link'>('upload');
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkName, setLinkName] = useState('');
+  const [caption, setCaption] = useState('');
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+    const newFiles: StagedFile[] = Array.from(files).map(f => ({
+      file: f,
+      name: f.name,
+      caption: caption,
+      fileType: f.type.startsWith('image') ? 'image' : f.type.startsWith('video') ? 'video' : 'file',
+    }));
+    setStagedFiles(prev => [...prev, ...newFiles]);
+    setCaption('');
+    e.target.value = '';
+  };
+
+  const handleAddLink = () => {
+    if (!linkUrl.trim()) return;
+    setStagedFiles(prev => [...prev, {
+      url: linkUrl,
+      name: linkName || linkUrl,
+      caption,
+      fileType: 'link',
+    }]);
+    setLinkUrl('');
+    setLinkName('');
+    setCaption('');
+  };
+
+  const removeStaged = (index: number) => {
+    setStagedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  return (
+    <div className="space-y-3 border rounded-lg p-3 bg-muted/20">
+      <Label className="text-sm font-medium">File / Link (opsional)</Label>
+      
+      {stagedFiles.length > 0 && (
+        <div className="space-y-1">
+          {stagedFiles.map((sf, i) => (
+            <div key={i} className="flex items-center gap-2 text-sm bg-muted/50 rounded p-2">
+              <span className="flex-1 truncate">
+                {sf.fileType === 'link' ? <LinkIcon className="w-3 h-3 inline mr-1" /> : <FileText className="w-3 h-3 inline mr-1" />}
+                {sf.name}
+              </span>
+              {sf.caption && <span className="text-xs text-muted-foreground truncate max-w-24">{sf.caption}</span>}
+              <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeStaged(i)}>
+                <X className="w-3 h-3 text-destructive" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        <Button type="button" size="sm" variant={mode === 'upload' ? 'default' : 'outline'} onClick={() => setMode('upload')}>
+          <Upload className="w-3 h-3 mr-1" /> Upload
+        </Button>
+        <Button type="button" size="sm" variant={mode === 'link' ? 'default' : 'outline'} onClick={() => setMode('link')}>
+          <LinkIcon className="w-3 h-3 mr-1" /> Link
+        </Button>
+      </div>
+
+      <Input placeholder="Caption/deskripsi (opsional)" value={caption} onChange={e => setCaption(e.target.value)} />
+
+      {mode === 'upload' ? (
+        <Input type="file" multiple onChange={handleFileSelect} />
+      ) : (
+        <div className="space-y-2">
+          <Input placeholder="Nama file" value={linkName} onChange={e => setLinkName(e.target.value)} />
+          <Input placeholder="URL link" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} />
+          <Button type="button" size="sm" onClick={handleAddLink} disabled={!linkUrl.trim()}>
+            <Plus className="w-3 h-3 mr-1" /> Tambah Link
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const AdminPromoMaterials = () => {
-  const { materialsQuery, createMaterial, updateMaterial, deleteMaterial } = useAdminPromoMaterials();
+  const { materialsQuery, createMaterial, updateMaterial, deleteMaterial, addFile, uploadFile } = useAdminPromoMaterials();
   const productsQuery = useProducts();
   const { toast } = useToast();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<PromoMaterial | null>(null);
   const [selectedProductId, setSelectedProductId] = useState<string>('');
+  const [saving, setSaving] = useState(false);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [type, setType] = useState('');
   const [minTier, setMinTier] = useState<MemberTier>('free');
+  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
 
   const resetForm = () => {
     setTitle('');
@@ -170,6 +267,7 @@ const AdminPromoMaterials = () => {
     setType('');
     setMinTier('free');
     setEditing(null);
+    setStagedFiles([]);
   };
 
   const openAdd = (productId: string) => {
@@ -185,6 +283,7 @@ const AdminPromoMaterials = () => {
     setDescription(m.description || '');
     setType(m.type);
     setMinTier(m.min_tier);
+    setStagedFiles([]);
     setDialogOpen(true);
   };
 
@@ -193,17 +292,49 @@ const AdminPromoMaterials = () => {
       toast({ title: 'Judul dan tipe wajib diisi', variant: 'destructive' });
       return;
     }
-    if (editing) {
-      await updateMaterial.mutateAsync({ id: editing.id, title, description: description || null, type, min_tier: minTier } as any);
-    } else {
-      const materialsForProduct = materialsQuery.data?.filter(m => m.product_id === selectedProductId) || [];
-      await createMaterial.mutateAsync({
-        title, description: description || null, type, min_tier: minTier,
-        product_id: selectedProductId, order_index: materialsForProduct.length,
-      } as any);
+    setSaving(true);
+    try {
+      let materialId: string;
+
+      if (editing) {
+        await updateMaterial.mutateAsync({ id: editing.id, title, description: description || null, type, min_tier: minTier } as any);
+        materialId = editing.id;
+      } else {
+        const materialsForProduct = materialsQuery.data?.filter(m => m.product_id === selectedProductId) || [];
+        const result = await createMaterial.mutateAsync({
+          title, description: description || null, type, min_tier: minTier,
+          product_id: selectedProductId, order_index: materialsForProduct.length,
+        } as any);
+        materialId = (result as any).id;
+      }
+
+      // Process staged files
+      for (let i = 0; i < stagedFiles.length; i++) {
+        const sf = stagedFiles[i];
+        let fileUrl = sf.url || '';
+        
+        if (sf.file) {
+          const path = `${materialId}/${Date.now()}-${sf.file.name}`;
+          fileUrl = await uploadFile(sf.file, path);
+        }
+
+        await addFile.mutateAsync({
+          material_id: materialId,
+          file_url: fileUrl,
+          file_type: sf.fileType,
+          file_name: sf.name,
+          caption: sf.caption || null,
+          order_index: i,
+        });
+      }
+
+      setDialogOpen(false);
+      resetForm();
+    } catch (err: any) {
+      toast({ title: 'Gagal menyimpan', description: err.message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
     }
-    setDialogOpen(false);
-    resetForm();
   };
 
   const handleDelete = async (id: string) => {
@@ -214,7 +345,6 @@ const AdminPromoMaterials = () => {
 
   const products = productsQuery.data || [];
   const materials = materialsQuery.data || [];
-
   const isLoading = productsQuery.isLoading || materialsQuery.isLoading;
 
   return (
@@ -290,7 +420,7 @@ const AdminPromoMaterials = () => {
         )}
 
         <Dialog open={dialogOpen} onOpenChange={open => { setDialogOpen(open); if (!open) resetForm(); }}>
-          <DialogContent>
+          <DialogContent className="max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editing ? 'Edit Materi' : 'Tambah Materi Baru'}</DialogTitle>
             </DialogHeader>
@@ -318,8 +448,20 @@ const AdminPromoMaterials = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={handleSubmit} className="w-full" disabled={createMaterial.isPending || updateMaterial.isPending}>
-                {editing ? 'Update' : 'Simpan'}
+
+              {/* Staged files for new material / additional files for edit */}
+              <StagedFilesSection stagedFiles={stagedFiles} setStagedFiles={setStagedFiles} />
+
+              {/* Show existing files when editing */}
+              {editing && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">File Existing</Label>
+                  <MaterialFiles materialId={editing.id} />
+                </div>
+              )}
+
+              <Button onClick={handleSubmit} className="w-full" disabled={saving}>
+                {saving ? 'Menyimpan...' : editing ? 'Update' : 'Simpan'}
               </Button>
             </div>
           </DialogContent>
