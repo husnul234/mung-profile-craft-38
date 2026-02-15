@@ -2,11 +2,13 @@ import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import { usePromoMaterials } from '@/hooks/usePromoMaterials';
+import { useMemberAuth } from '@/hooks/useMemberAuth';
+import { useProfile } from '@/hooks/useProfile';
 import { TierBadge } from '@/components/member/TierBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Download, Copy, Play, Image, FileText } from 'lucide-react';
+import { ArrowLeft, Download, Copy, Play, Image, FileText, Lock, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const MemberMaterialDetail = () => {
@@ -15,8 +17,24 @@ const MemberMaterialDetail = () => {
   const { materialsQuery, filesQuery } = usePromoMaterials();
   const filesData = filesQuery(id || '');
   const { toast } = useToast();
+  const { profile } = useMemberAuth();
+  const { data: profileConfig } = useProfile();
 
   const material = materialsQuery.data?.find(m => m.id === id);
+  const userTier = profile?.tier || 'free';
+
+  const tierGte = (userTier: string, requiredTier: string) => {
+    if (requiredTier === 'free') return true;
+    if (requiredTier === 'premium') return userTier === 'premium' || userTier === 'vip';
+    if (requiredTier === 'vip') return userTier === 'vip';
+    return false;
+  };
+
+  const isLocked = material ? !tierGte(userTier, material.min_tier) : false;
+
+  const whatsappLink = profileConfig?.whatsapp
+    ? `https://wa.me/${profileConfig.whatsapp.replace(/[^0-9]/g, '')}?text=Halo%20admin,%20saya%20ingin%20upgrade%20membership%20saya.`
+    : null;
 
   const handleCopyCaption = (caption: string) => {
     navigator.clipboard.writeText(caption);
@@ -57,6 +75,33 @@ const MemberMaterialDetail = () => {
     );
   }
 
+  if (isLocked) {
+    return (
+      <MemberLayout>
+        <div className="space-y-6">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/member/dashboard')}>
+            <ArrowLeft className="w-4 h-4 mr-1" /> Kembali
+          </Button>
+          <div className="text-center py-12 space-y-4">
+            <Lock className="w-16 h-16 mx-auto text-muted-foreground" />
+            <h2 className="text-xl font-bold">Materi Terkunci</h2>
+            <p className="text-muted-foreground">
+              Materi "{material.title}" membutuhkan level <TierBadge tier={material.min_tier} size="lg" />.
+              <br />Silakan hubungi admin untuk upgrade membership Anda.
+            </p>
+            {whatsappLink && (
+              <Button asChild>
+                <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+                  Hubungi via WhatsApp
+                </a>
+              </Button>
+            )}
+          </div>
+        </div>
+      </MemberLayout>
+    );
+  }
+
   return (
     <MemberLayout>
       <div className="space-y-6">
@@ -73,7 +118,6 @@ const MemberMaterialDetail = () => {
           <p className="text-muted-foreground">{material.description}</p>
         )}
 
-        {/* Files */}
         {filesData.isLoading ? (
           <div className="space-y-3">
             {[1, 2, 3].map(i => <Skeleton key={i} className="h-24 w-full" />)}
@@ -121,6 +165,28 @@ const MemberMaterialDetail = () => {
                           <Copy className="w-3 h-3 mr-1" /> Copy
                         </Button>
                       </div>
+                    </div>
+                  )}
+                  {file.file_type === 'link' && (
+                    <div className="flex items-center gap-2">
+                      <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm flex-1">{file.file_name}</span>
+                      {file.caption && <span className="text-xs text-muted-foreground">{file.caption}</span>}
+                      <Button size="sm" variant="outline" asChild>
+                        <a href={file.file_url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="w-3 h-3 mr-1" /> Buka
+                        </a>
+                      </Button>
+                    </div>
+                  )}
+                  {file.file_type === 'file' && (
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm flex-1">{file.file_name}</span>
+                      {file.caption && <span className="text-xs text-muted-foreground">{file.caption}</span>}
+                      <Button size="sm" variant="outline" onClick={() => handleDownload(file.file_url, file.file_name)}>
+                        <Download className="w-3 h-3 mr-1" /> Download
+                      </Button>
                     </div>
                   )}
                 </CardContent>

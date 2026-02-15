@@ -3,13 +3,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
 type MemberTier = 'free' | 'premium' | 'vip';
-type MaterialType = 'image' | 'caption' | 'video' | 'bundle';
 
 export interface PromoMaterial {
   id: string;
   title: string;
   description: string | null;
-  type: MaterialType;
+  type: string;
   min_tier: MemberTier;
   product_id: string | null;
   order_index: number;
@@ -30,9 +29,6 @@ export interface PromoMaterialFile {
 }
 
 export function usePromoMaterials() {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-
   const materialsQuery = useQuery({
     queryKey: ['promo-materials'],
     queryFn: async () => {
@@ -129,7 +125,6 @@ export function useAdminPromoMaterials() {
     },
   });
 
-  // File operations
   const addFile = useMutation({
     mutationFn: async (file: Partial<PromoMaterialFile>) => {
       const { data, error } = await supabase
@@ -142,6 +137,10 @@ export function useAdminPromoMaterials() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['promo-material-files'] });
+      toast({ title: 'File berhasil ditambahkan' });
+    },
+    onError: (e: Error) => {
+      toast({ title: 'Gagal menambah file', description: e.message, variant: 'destructive' });
     },
   });
 
@@ -152,6 +151,10 @@ export function useAdminPromoMaterials() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['promo-material-files'] });
+      toast({ title: 'File berhasil dihapus' });
+    },
+    onError: (e: Error) => {
+      toast({ title: 'Gagal hapus file', description: e.message, variant: 'destructive' });
     },
   });
 
