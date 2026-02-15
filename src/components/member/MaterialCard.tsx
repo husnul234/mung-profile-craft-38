@@ -1,37 +1,41 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TierBadge } from './TierBadge';
-import { Image, FileText, Video, Package } from 'lucide-react';
+import { Lock, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { PromoMaterial } from '@/hooks/usePromoMaterials';
+import { Badge } from '@/components/ui/badge';
 
-const typeIcons = {
-  image: Image,
-  caption: FileText,
-  video: Video,
-  bundle: Package,
-};
+interface MaterialCardProps {
+  material: PromoMaterial;
+  isLocked?: boolean;
+  onLockedClick?: () => void;
+}
 
-const typeLabels = {
-  image: 'Gambar/Banner',
-  caption: 'Caption',
-  video: 'Video',
-  bundle: 'Bundle',
-};
-
-export function MaterialCard({ material }: { material: PromoMaterial }) {
+export function MaterialCard({ material, isLocked = false, onLockedClick }: MaterialCardProps) {
   const navigate = useNavigate();
-  const Icon = typeIcons[material.type];
+
+  const handleClick = () => {
+    if (isLocked) {
+      onLockedClick?.();
+    } else {
+      navigate(`/member/material/${material.id}`);
+    }
+  };
 
   return (
     <Card
-      className="cursor-pointer hover:shadow-md transition-shadow"
-      onClick={() => navigate(`/member/material/${material.id}`)}
+      className={`cursor-pointer transition-all ${isLocked ? 'opacity-60 hover:opacity-80' : 'hover:shadow-md'}`}
+      onClick={handleClick}
     >
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Icon className="w-4 h-4 text-muted-foreground" />
-            <span className="text-xs text-muted-foreground">{typeLabels[material.type]}</span>
+            {isLocked ? (
+              <Lock className="w-4 h-4 text-muted-foreground" />
+            ) : (
+              <FileText className="w-4 h-4 text-muted-foreground" />
+            )}
+            <Badge variant="outline" className="text-xs">{material.type}</Badge>
           </div>
           <TierBadge tier={material.min_tier} />
         </div>

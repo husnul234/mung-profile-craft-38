@@ -407,7 +407,7 @@ export type Database = {
           order_index: number
           product_id: string | null
           title: string
-          type: Database["public"]["Enums"]["material_type"]
+          type: string
           updated_at: string
         }
         Insert: {
@@ -419,7 +419,7 @@ export type Database = {
           order_index?: number
           product_id?: string | null
           title: string
-          type: Database["public"]["Enums"]["material_type"]
+          type: string
           updated_at?: string
         }
         Update: {
@@ -431,7 +431,7 @@ export type Database = {
           order_index?: number
           product_id?: string | null
           title?: string
-          type?: Database["public"]["Enums"]["material_type"]
+          type?: string
           updated_at?: string
         }
         Relationships: [
@@ -683,7 +683,6 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
-      material_type: "image" | "caption" | "video" | "bundle"
       member_tier: "free" | "premium" | "vip"
     }
     CompositeTypes: {
@@ -813,7 +812,6 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
-      material_type: ["image", "caption", "video", "bundle"],
       member_tier: ["free", "premium", "vip"],
     },
   },
