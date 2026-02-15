@@ -1,12 +1,14 @@
 import React from 'react';
-import { FileText, ExternalLink } from 'lucide-react';
+import { FileText, ExternalLink, BookOpen } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { useWorkshopItems } from '@/hooks/useWorkshopItems';
 import { Skeleton } from './ui/skeleton';
+import { TrainingItem } from './TrainingItem';
+import { WorkshopGalleryCarousel } from './WorkshopGalleryCarousel';
 
 export const CompactWorkshopCard = React.memo(() => {
-  const { trainingItems, isLoading } = useWorkshopItems();
-  const featuredItem = trainingItems?.find(item => !item.is_locked && item.image_url);
+  const { trainingItems, galleryItems, isLoading } = useWorkshopItems();
+  const featuredImage = galleryItems?.[0]?.image_url || trainingItems?.[0]?.image_url || '/workshop-images/slide-1.jpeg';
   const itemCount = trainingItems?.length || 0;
 
   if (isLoading) {
@@ -17,41 +19,69 @@ export const CompactWorkshopCard = React.memo(() => {
     );
   }
 
-  const handleClick = () => {
-    if (featuredItem?.url && !featuredItem.is_locked) {
-      window.open(featuredItem.url, '_blank');
-    }
-  };
-
-  const thumbnailUrl = featuredItem?.image_url || '/workshop-images/slide-1.jpeg';
-
   return (
-    <BentoCard size="full" variant="default" className="overflow-hidden cursor-pointer group p-0" onClick={handleClick}>
-      <div className="relative w-full aspect-video overflow-hidden rounded-t-2xl">
-        <img 
-          src={thumbnailUrl} 
-          alt="Workshop AI"
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          loading="lazy"
-        />
-        <div className="absolute top-3 right-3 px-2 py-1 bg-cyan-500/90 rounded-lg text-[10px] font-bold text-white">
-          {itemCount} Materi
+    <div className="space-y-3">
+      {/* Workshop Header Card */}
+      <BentoCard size="full" variant="default" className="overflow-hidden group p-0">
+        <div className="relative w-full aspect-video overflow-hidden rounded-t-2xl">
+          <img
+            src={featuredImage}
+            alt="Workshop AI"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+          {itemCount > 0 && (
+            <div className="absolute top-3 right-3 px-2 py-1 bg-primary/90 rounded-lg text-[10px] font-bold text-primary-foreground">
+              {itemCount} Materi
+            </div>
+          )}
         </div>
-      </div>
-      
-      <div className="p-4">
-        <div className="flex items-center gap-1.5 mb-1.5">
-          <FileText className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="text-[10px] text-cyan-400/80 font-semibold uppercase tracking-wider">Workshop</span>
+
+        <div className="p-4">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <FileText className="w-3.5 h-3.5 text-primary" />
+            <span className="text-[10px] text-primary/80 font-semibold uppercase tracking-wider">Workshop</span>
+          </div>
+          <h3 className="text-base font-bold text-foreground mb-1">
+            Workshop Offline Optimalisasi AI untuk Pembelajaran
+          </h3>
+          <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
+            Pelatihan hands-on bagi guru untuk mengintegrasikan AI ke dalam aktivitas belajar-mengajar sehari-hari.
+          </p>
         </div>
-        <h3 className="text-base font-bold text-foreground mb-1">Workshop AI Implementation</h3>
-        <p className="text-sm text-muted-foreground mb-3 leading-relaxed">Hands-on workshop for teams looking to integrate AI into their daily workflow.</p>
-        <div className="flex items-center gap-1.5 text-emerald-400">
-          <span className="text-xs font-medium">Learn more</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </div>
-      </div>
-    </BentoCard>
+      </BentoCard>
+
+      {/* Training Items List */}
+      {trainingItems.length > 0 && (
+        <BentoCard size="full" variant="default" className="p-3">
+          <div className="flex items-center gap-1.5 mb-2.5">
+            <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Materi Pelatihan
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {trainingItems.map((item) => (
+              <TrainingItem
+                key={item.id}
+                title={item.title}
+                icon={<FileText className="w-3.5 h-3.5 text-muted-foreground" />}
+                isLocked={item.is_locked}
+                url={item.url || '#'}
+                password={item.password || ''}
+              />
+            ))}
+          </div>
+        </BentoCard>
+      )}
+
+      {/* Gallery Carousel */}
+      {galleryItems.length > 0 && (
+        <BentoCard size="full" variant="default" className="p-3">
+          <WorkshopGalleryCarousel />
+        </BentoCard>
+      )}
+    </div>
   );
 });
 
