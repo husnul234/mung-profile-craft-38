@@ -1,97 +1,90 @@
 
-# Tambah Tema "Light Clean" (Background Putih)
+
+# Perbaiki Workshop Card & Tambah Gallery Dokumentasi
 
 ## Ringkasan
-Menambahkan opsi tema baru **"Light Clean"** pada Theme Selector. Tema ini menggunakan background putih/abu-abu sangat muda dengan card putih, teks gelap, dan border abu-abu halus -- persis seperti di screenshot referensi.
+1. Memperbaiki `CompactWorkshopCard` agar menampilkan data training dari database (bukan hardcoded)
+2. Menambah carousel gallery dokumentasi workshop tepat di bawah Workshop card di public page
 
 ---
 
-## Tantangan Utama
-Semua komponen public page saat ini menggunakan warna dark-theme yang di-hardcode langsung (contoh: `text-white`, `bg-white/[0.03]`, `border-white/[0.08]`). Untuk tema light, kita perlu **menimpa** warna-warna ini via CSS class `.light-clean` pada parent container, sehingga tidak perlu mengubah setiap komponen satu per satu.
+## Masalah Saat Ini
+
+- **CompactWorkshopCard** menampilkan title hardcoded "Workshop AI Implementation" dan deskripsi bahasa Inggris, padahal admin sudah punya 4 training items di DB (Pelatihan 1-4)
+- **Gallery items** (8 foto dokumentasi workshop) sudah ada di DB tapi tidak ditampilkan di public page
+- Komponen lama `WorkshopSection` yang menampilkan data DB dengan benar sudah tidak di-render sejak Page Builder dihapus
 
 ---
 
-## Perubahan
+## Solusi: Gabungkan Workshop + Gallery dalam Satu Section
 
-### 1. Tambah tipe `'light-clean'` ke Theme system
-**File: `src/hooks/useTheme.ts`**
-- Tambah `'light-clean'` ke union type `Theme`
-- Tambah background: `'#f8fafc'` (slate-50, warna putih keabu-abuan)
-- Update `applyThemeClass` untuk menambah class `light-clean` ke `document.documentElement`
+Konsep: Workshop card (info + training items) di atas, langsung diikuti carousel gallery dokumentasi di bawahnya -- satu kesatuan visual.
 
-### 2. Tambah opsi di Theme Selector
-**File: `src/components/ThemeSelector.tsx`**
-- Tambah `'light-clean'` ke union type
-- Tambah entry: `{ name: 'Light Clean', value: 'light-clean', gradient: 'from-gray-100 to-white' }`
+### 1. Redesign `CompactWorkshopCard`
+**File: `src/components/CompactWorkshopCard.tsx`**
 
-### 3. CSS overrides untuk tema light
-**File: `src/index.css`**
-- Tambah class `.light-clean` dengan CSS variables (background putih, foreground gelap, card putih, border abu-abu)
-- Tambah **override rules** `.light-clean` yang menimpa warna hardcoded di komponen:
-  - `.light-clean .text-white` -> color: dark (slate-900)
-  - `.light-clean .text-slate-400` -> color: slate-500
-  - `.light-clean .text-slate-500` -> color: slate-600
-  - `.light-clean .bg-white\/\[0\.03\]` -> background: white
-  - `.light-clean .border-white\/\[0\.08\]` -> border-color: slate-200
-  - `.light-clean .bg-white\/\[0\.05\]` -> background: slate-50
-  - Dan seterusnya untuk elemen-elemen glassmorphism lainnya
+Ubah dari card statis menjadi section lengkap:
+- **Header**: Thumbnail workshop (dari gallery item pertama atau training item), badge jumlah materi
+- **Training Items List**: Daftar materi dari DB, masing-masing bisa diklik. Item yang locked tampil dengan icon gembok, yang unlocked bisa langsung buka URL. Gunakan komponen `TrainingItem` yang sudah ada tapi dengan styling yang disesuaikan untuk tema baru (text-foreground, border-border)
+- **Gallery Carousel**: Di bawah training list, tampilkan carousel foto dokumentasi workshop dari DB (type='gallery'). Gunakan `FreeResourcesCarousel` yang sudah ada atau buat carousel baru yang mirip product carousel (basis-[85%] untuk peek effect)
 
-### 4. Update komponen-komponen utama untuk mendukung light theme
-**File-file yang perlu sedikit penyesuaian:**
-- `src/pages/Index.tsx` -- container background dan text color menggunakan CSS variable
-- `src/components/ProfileHeader.tsx` -- toggle theme sekarang bisa cycle ke light-clean; warna nama dan bio mengikuti foreground variable
-- `src/components/GuruMahirCard.tsx` -- teks dan border mengikuti theme
-- `src/components/CompactWorkshopCard.tsx` -- teks mengikuti theme
-- `src/components/SesiPrivateCard.tsx` -- teks mengikuti theme
-- `src/components/CompactProductsCard.tsx` -- teks dan button mengikuti theme
-- `src/components/CompactResourcesCard.tsx` -- teks mengikuti theme
-- `src/components/CompactTutorialCard.tsx` -- teks mengikuti theme
-- `src/components/CompactContactCard.tsx` -- input dan teks mengikuti theme
-- `src/components/Footer.tsx` -- teks mengikuti theme
-- `src/components/ComingSoonCard.tsx` -- teks mengikuti theme
+Layout di public page:
+```
++------------------------------------------+
+| [Workshop Image]              [4 Materi] |
+|                                          |
+| WORKSHOP                                 |
+| Workshop Offline AI untuk Pembelajaran   |
+| Hands-on workshop untuk guru...          |
+| Learn more ->                            |
++------------------------------------------+
+| > Pelatihan 1                    [lock]  |
+| > Pelatihan 2                    [lock]  |
+| > Pelatihan 3                    [lock]  |
+| > Pelatihan 4                    [lock]  |
++------------------------------------------+
+| Dokumentasi Workshop                     |
+| [< ] [foto1] [foto2 peek] [ >]          |
++------------------------------------------+
+```
 
-### 5. Profile Header toggle update
-**File: `src/components/ProfileHeader.tsx`**
-- Update `toggleTheme` agar cycle: `dark-blue` -> `light-clean` -> `dark-grey` -> `dark-blue`
-- Icon: Sun untuk light, Moon untuk dark
+### 2. Update `TrainingItem` untuk Tema Baru
+**File: `src/components/TrainingItem.tsx`**
 
----
+Ganti warna hardcoded dark-theme (`text-white/80`, `bg-white/[0.03]`) menjadi semantic colors (`text-foreground`, `bg-card`, `border-border`) agar compatible dengan light-clean theme.
 
-## Pendekatan Teknis
+### 3. Buat Komponen Gallery Carousel
+**File baru: `src/components/WorkshopGalleryCarousel.tsx`**
 
-Daripada refactor seluruh codebase untuk CSS variables (terlalu besar), kita akan:
+Carousel khusus untuk dokumentasi workshop:
+- Fetch gallery items dari `useWorkshopItems('gallery')`
+- Tampilkan sebagai carousel horizontal dengan peek effect (basis-[85%])
+- Aspect ratio 16:9 per foto
+- Rounded corners, shadow halus
+- Navigation arrows di kiri-kanan
 
-1. **Mengganti warna hardcoded di komponen** dari `text-white` menjadi `text-foreground`, `text-slate-400` menjadi `text-muted-foreground`, dst. Ini memanfaatkan CSS variable system yang sudah ada di `:root`.
-2. **Menambah `.light-clean` CSS variable block** di `index.css` yang set foreground/card/border ke warna light.
-3. **Background body** di-set via JavaScript (`useTheme`) ke `#f8fafc` saat light-clean aktif.
+### 4. Update Index.tsx
+**File: `src/pages/Index.tsx`**
 
-Dengan cara ini, saat tema `light-clean` dipilih:
-- Background halaman: putih/abu-abu muda
-- Card: background putih, border abu-abu halus
-- Teks: gelap (slate-900)
-- Aksen: Emerald tetap (CTA button hijau)
-- Overall feel: bersih, profesional, seperti di screenshot
+Tidak perlu perubahan besar -- `CompactWorkshopCard` sudah ada di sana, hanya isinya yang berubah dari dalam.
 
 ---
 
-## Files yang Diubah (13):
-1. `src/hooks/useTheme.ts`
-2. `src/components/ThemeSelector.tsx`
-3. `src/index.css`
-4. `src/pages/Index.tsx`
-5. `src/components/ProfileHeader.tsx`
-6. `src/components/CtaCard.tsx`
-7. `src/components/GuruMahirCard.tsx`
-8. `src/components/CompactWorkshopCard.tsx`
-9. `src/components/SesiPrivateCard.tsx`
-10. `src/components/CompactProductsCard.tsx`
-11. `src/components/CompactResourcesCard.tsx`
-12. `src/components/CompactTutorialCard.tsx`
-13. `src/components/CompactContactCard.tsx`
-14. `src/components/Footer.tsx`
-15. `src/components/ComingSoonCard.tsx`
+## Detail Teknis
 
-## Tidak Ada Perubahan:
-- Database
-- Admin panel styling
-- Hooks / data fetching
+### Files yang diubah (2):
+1. `src/components/CompactWorkshopCard.tsx` -- redesign total: header + training list + gallery carousel
+2. `src/components/TrainingItem.tsx` -- semantic colors untuk light theme support
+
+### Files baru (1):
+1. `src/components/WorkshopGalleryCarousel.tsx` -- carousel dokumentasi workshop
+
+### Tidak ada perubahan:
+- Database (sudah ada semua data yang dibutuhkan)
+- Admin page (sudah berfungsi dengan baik)
+- Hooks (`useWorkshopItems` sudah support filter by type)
+
+### Data yang sudah tersedia di DB:
+- 4 training items (Pelatihan 1-4, semua locked)
+- 8 gallery items (foto dokumentasi, menggunakan local images `/workshop-images/slide-*.jpeg`)
+
