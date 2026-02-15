@@ -1,144 +1,137 @@
 
 
-# Member Area: Pusat Materi Promosi Produk Digital
+# Restrukturisasi Materi Promosi: Berbasis Produk
 
 ## Ringkasan
-Membuat halaman Member Area di mana user yang terdaftar bisa mengakses materi promosi (gambar/banner, caption, video, bundle) berdasarkan level membership mereka. Admin bisa CRUD materi dan mengelola level akses member.
+
+Mengubah sistem materi promosi dari "flat list" menjadi **hierarki berbasis produk**. Setiap produk digital memiliki kumpulan materi promosinya sendiri, dan setiap materi punya tier akses + file-file yang bisa di-CRUD.
 
 ---
 
-## Konsep Tier/Level
+## Struktur Data Baru
 
 ```text
-+------------------+---------------------+------------------------+
-|     FREE         |     PREMIUM         |       VIP              |
-+------------------+---------------------+------------------------+
-| Akses materi     | Semua materi FREE + | Semua materi PREMIUM + |
-| yang ditandai    | materi premium      | materi VIP eksklusif   |
-| "free"           | (caption, banner)   | (video, bundle)        |
-+------------------+---------------------+------------------------+
-| Gratis setelah   | Diatur admin        | Diatur admin           |
-| registrasi       | (manual assign)     | (manual assign)        |
-+------------------+---------------------+------------------------+
+Produk Digital (dari tabel products)
+  |
+  +-- Materi Promosi 1: "Banner" [Free]
+  |     +-- file: banner-ig.png
+  |     +-- file: banner-fb.png
+  |
+  +-- Materi Promosi 2: "Copy Promosi" [Premium]
+  |     +-- file: caption-wa.txt
+  |     +-- file: caption-ig.txt
+  |
+  +-- Materi Promosi 3: "Source Code LP" [VIP]
+        +-- file: landingpage.zip
 ```
 
 ---
 
-## Arsitektur Fitur
+## Perubahan yang Diperlukan
 
-### A. Database (4 tabel baru + 1 bucket storage)
+### 1. Database: Pastikan `product_id` terisi
 
-**1. Tabel `member_profiles`**
-- `id` (uuid, PK)
-- `user_id` (uuid, references auth.users, unique)
-- `full_name` (text)
-- `whatsapp` (text, nullable)
-- `tier` (enum: free, premium, vip) -- default 'free'
-- `is_approved` (boolean, default true)
-- `created_at`, `updated_at`
+Kolom `product_id` di tabel `promo_materials` sudah ada tapi belum digunakan. Kita akan:
+- Menambahkan foreign key constraint ke tabel `products`
+- Menjadikan `product_id` **wajib** untuk materi baru (nullable tetap untuk backward compat)
 
-**2. Tabel `promo_materials`** (materi promosi yang di-CRUD admin)
-- `id` (uuid, PK)
-- `title` (text)
-- `description` (text, nullable)
-- `type` (enum: image, caption, video, bundle)
-- `min_tier` (enum: free, premium, vip) -- level minimum untuk akses
-- `product_id` (uuid, nullable, FK ke products) -- opsional, link ke produk tertentu
-- `order_index` (integer)
-- `is_active` (boolean, default true)
-- `created_at`, `updated_at`
+### 2. Admin: Redesign `/admin/promo-materials`
 
-**3. Tabel `promo_material_files`** (file-file dalam satu materi)
-- `id` (uuid, PK)
-- `material_id` (uuid, FK ke promo_materials)
-- `file_url` (text) -- URL dari storage
-- `file_type` (text: image, video, text)
-- `file_name` (text)
-- `caption` (text, nullable) -- untuk teks/caption
-- `order_index` (integer)
-- `created_at`
+**Sebelum**: Flat table semua materi
+**Sesudah**: Tampilan per produk dengan accordion/tabs
 
-**4. Storage bucket `promo-materials`** (public: false, hanya member yang bisa akses)
+- Halaman utama menampilkan daftar **produk** (dari tabel `products`)
+- Klik produk -> expand/buka -> lihat semua materi promosi produk itu
+- Tombol "Tambah Materi" di dalam setiap produk
+- Dialog tambah materi: Judul, Tipe (bebas diisi admin, bukan enum), Min. Tier dropdown (Free/Premium/VIP)
+- Setiap materi bisa di-expand untuk lihat & kelola **file-file** di dalamnya
+- Tombol "Tambah File" per materi: upload file ATAU isi link + caption
 
-### B. Halaman & Komponen Baru
+### 3. Admin: Kelola File per Materi
 
-**Public / Member Side:**
+Setiap materi promosi bisa punya banyak file. Admin bisa:
+- Upload file (gambar, video, zip) ke storage bucket `promo-materials`
+- Atau isi link (URL external)
+- Tambah caption/deskripsi per file
+- Hapus file individual
+- Reorder file
 
-1. **`/member/register`** -- Halaman registrasi member (email + password + nama + WA)
-2. **`/member/login`** -- Halaman login member
-3. **`/member/dashboard`** -- Dashboard member, daftar materi yang bisa diakses sesuai tier
-4. **`/member/material/:id`** -- Detail materi (download gambar, copy caption, tonton video)
+### 4. Member Dashboard: Tampilan per Produk
 
-**Admin Side:**
+**Sebelum**: Grid card flat semua materi
+**Sesudah**: Grouped by produk
 
-5. **`/admin/members`** -- Daftar member, ubah tier, approve/block
-6. **`/admin/promo-materials`** -- CRUD materi promosi (upload gambar, tulis caption, embed video, buat bundle)
+- Tampilkan daftar produk (dengan gambar & nama)
+- Di bawah setiap produk, tampilkan materi-materinya
+- **Semua materi terlihat** (free, premium, VIP) tapi yang di luar tier user ditampilkan **terkunci**
+- Materi terkunci: overlay lock icon + blur/opacity
+- Klik materi terkunci -> popup: "Materi ini untuk member [TIER]. Silakan hubungi admin untuk upgrade." + link WhatsApp admin
 
-### C. Alur User
+### 5. Member Material Detail: Akses File
 
-```text
-User buka link -> Register (email+password+nama)
-    -> Email verifikasi -> Login
-    -> Dashboard Member (lihat materi sesuai tier)
-    -> Klik materi -> Lihat detail (download/copy/tonton)
+- Jika tier cukup: tampilkan file, bisa download/copy
+- Jika tier kurang: tampilkan pesan + tombol hubungi admin (WA link dari `profiles_config`)
 
-Admin -> /admin/members -> Lihat daftar member -> Ubah tier
-Admin -> /admin/promo-materials -> Tambah materi -> Set min_tier
-```
+### 6. Ubah Tipe Materi dari Enum ke Text Bebas
 
-### D. RLS (Row Level Security)
-
-- `member_profiles`: User hanya bisa baca profil sendiri. Admin bisa CRUD semua.
-- `promo_materials`: User bisa SELECT jika `is_active = true` AND tier user >= min_tier materi. Admin bisa CRUD semua.
-- `promo_material_files`: Akses mengikuti parent material (join check).
-- Storage `promo-materials`: Authenticated users bisa download. Upload hanya admin.
+Saat ini tipe materi adalah enum (`image`, `caption`, `video`, `bundle`). Karena admin ingin bebas menambah jenis materi (banner, copy promosi, source code LP, dll), kita ubah kolom `type` di `promo_materials` menjadi **text biasa** (bukan enum). Admin bisa ketik sendiri nama tipe materi.
 
 ---
 
 ## Detail Teknis
 
-### Files baru yang akan dibuat:
+### Migration SQL:
+1. Ubah kolom `type` di `promo_materials` dari enum `material_type` menjadi `text`
+2. Tambah foreign key `product_id` references `products(id)` on delete cascade
 
-1. `src/pages/MemberRegister.tsx` -- Form registrasi member
-2. `src/pages/MemberLogin.tsx` -- Form login member
-3. `src/pages/MemberDashboard.tsx` -- Dashboard materi (grid card dengan badge tier)
-4. `src/pages/MemberMaterialDetail.tsx` -- Detail & download materi
-5. `src/pages/AdminMembers.tsx` -- Admin kelola member & tier
-6. `src/pages/AdminPromoMaterials.tsx` -- Admin CRUD materi promosi
-7. `src/hooks/useMemberAuth.ts` -- Hook untuk auth member (login, register, session)
-8. `src/hooks/usePromoMaterials.ts` -- Hook fetch materi sesuai tier
-9. `src/components/member/MemberLayout.tsx` -- Layout wrapper untuk member pages
-10. `src/components/member/MaterialCard.tsx` -- Card materi di dashboard
-11. `src/components/member/TierBadge.tsx` -- Badge level (FREE/PREMIUM/VIP)
+### Perubahan RLS:
+- Member: Query `promo_materials` tanpa filter tier (semua terlihat), tapi file hanya bisa diakses jika tier cukup
+- Ubah RLS policy `promo_materials` agar semua member yang login bisa SELECT semua materi aktif (untuk melihat yang terkunci)
+- RLS policy `promo_material_files` tetap: hanya bisa akses jika tier cukup
 
 ### Files yang diubah:
+1. **`src/pages/AdminPromoMaterials.tsx`** -- Redesign total: tampilan per produk, accordion materi, kelola file inline
+2. **`src/pages/MemberDashboard.tsx`** -- Group materi by produk, locked/unlocked UI
+3. **`src/pages/MemberMaterialDetail.tsx`** -- Cek tier, locked state, WA link
+4. **`src/hooks/usePromoMaterials.ts`** -- Update query join products, fetch semua materi (bukan filter tier)
+5. **`src/components/member/MaterialCard.tsx`** -- Tambah locked state UI (blur + lock icon + tier badge)
 
-12. `src/App.tsx` -- Tambah routes baru untuk member & admin
-13. `src/components/admin/AdminSidebar.tsx` -- Tambah menu Members & Promo Materials
-14. `src/pages/Index.tsx` -- Tambah CTA "Member Area" di public page
-
-### Database migrations:
-
-- Enum `member_tier` (free, premium, vip)
-- Enum `material_type` (image, caption, video, bundle)
-- Tabel `member_profiles` + RLS
-- Tabel `promo_materials` + RLS
-- Tabel `promo_material_files` + RLS
-- Storage bucket `promo-materials`
-- Trigger auto-create member_profiles saat user register
-- Function `get_member_tier` (security definer) untuk RLS check
+### Files baru:
+- Tidak ada file baru, semua perubahan di file existing
 
 ### Tidak ada perubahan pada:
-- Tabel existing (products, workshop_items, dll)
-- Auth admin (tetap terpisah dari member auth)
-- Tema/styling system
+- Tabel `products` (sudah ada)
+- Tabel `promo_material_files` (sudah ada)
+- Storage bucket `promo-materials` (sudah ada)
+- Auth system (sudah ada)
+- Admin Members page (sudah ada)
 
 ---
 
-## Catatan Penting
+## UX Member Area
 
-- Auth member **terpisah** dari auth admin. Keduanya pakai sistem auth yang sama (email/password) tapi role-nya berbeda: admin ada di `user_roles`, member ada di `member_profiles`.
-- Tier default saat register adalah **free**. Admin bisa upgrade ke premium/vip dari panel admin.
-- Materi bertipe **bundle** adalah kumpulan files (gambar + caption + video) dalam satu `promo_materials` entry dengan multiple `promo_material_files`.
-- File disimpan di storage bucket, bukan di database. Database hanya menyimpan URL referensi.
+### Materi Unlocked (tier cukup):
+```text
++----------------------------------+
+| [Gambar Produk]                  |
+| Modul Ajar Generator             |
++----------------------------------+
+| [V] Banner Promo         FREE    |  <- bisa diklik, buka detail
+| [V] Copy Promosi WA      FREE   |
+| [X] Source Code LP        VIP    |  <- terkunci, ada icon gembok
+| [X] Video Tutorial        PREM   |  <- terkunci
++----------------------------------+
+```
+
+### Klik materi terkunci -> Dialog:
+```text
++----------------------------------+
+|  Materi ini untuk member VIP     |
+|                                  |
+|  Silakan hubungi admin untuk     |
+|  upgrade membership Anda.        |
+|                                  |
+|  [Hubungi via WhatsApp]          |
++----------------------------------+
+```
 
