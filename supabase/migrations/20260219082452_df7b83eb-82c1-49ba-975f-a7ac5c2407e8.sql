@@ -1,0 +1,1 @@
+ALTER TABLE public.prompts ADD COLUMN sections JSONB DEFAULT NULL;
