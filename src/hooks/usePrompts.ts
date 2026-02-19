@@ -10,6 +10,11 @@ export interface PromptCategory {
   created_at: string;
 }
 
+export interface PromptSection {
+  label: string;
+  text: string;
+}
+
 export interface Prompt {
   id: string;
   category_id: string | null;
@@ -23,6 +28,7 @@ export interface Prompt {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  sections: PromptSection[] | null;
   prompt_categories?: PromptCategory | null;
 }
 
@@ -58,7 +64,7 @@ export const usePrompts = (categoryId?: string, search?: string) => {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as Prompt[];
+      return data as unknown as Prompt[];
     },
   });
 };
@@ -74,7 +80,7 @@ export const usePromptDetail = (id: string) => {
         .eq('id', id)
         .single();
       if (error) throw error;
-      return data as Prompt;
+      return data as unknown as Prompt;
     },
   });
 };
