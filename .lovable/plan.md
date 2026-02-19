@@ -1,37 +1,107 @@
 
 
-# Fix: Link Resources Hardcoded di Halaman Publik
+# Bank Prompt Management - Dengan Halaman Preview Detail
 
-## Masalah
-Di file `src/components/CompactResourcesCard.tsx`, ada **4 item resource yang di-hardcode** langsung di kode (baris 20-25):
+## Ringkasan
+Membuat sistem **Bank Prompt** lengkap dengan halaman listing (card grid), halaman detail/preview per prompt, dan admin panel. Tanpa login untuk pengunjung.
 
-- Product Mgmt Kit (link: '#')
-- Bank Prompt AI (link: '#')
-- Custom GPT Guide (link: '#')
-- Learning Apps (link: '#')
+## Fitur Utama (Berdasarkan Video)
 
-Semua link-nya adalah `'#'` sehingga tidak berfungsi. Sementara resource dari database (yang dikelola di Admin Resources) sudah menggunakan link yang benar, tapi hanya muncul di kategori "Free Assets".
+### Halaman Publik
 
-## Solusi
-**Hapus semua item hardcoded** dan tampilkan **semua resource dari database saja**. Ini memastikan:
-- Semua link berfungsi sesuai yang diatur di admin
-- Admin punya kontrol penuh atas konten yang tampil
-- Tidak ada duplikasi item
+**1. Halaman Listing `/bank-prompt`**
+- Header: logo + judul "Bank Prompt by pakhusnul.id"
+- Search bar untuk cari prompt
+- Filter dropdown: "All Categories" dan "All Types"
+- Grid card 3 kolom (responsive):
+  - Gambar/thumbnail prompt
+  - Badge kategori (warna ungu seperti di video)
+  - Judul prompt
+  - Tag platform/tipe (misal: "Gemini", "Image")
+  - Tombol "View Details"
+- Tanpa login
+
+**2. Halaman Detail `/bank-prompt/:id`**
+- Tombol "Back to Dashboard"
+- Layout 2 kolom:
+  - **Kiri**: Card info prompt (gambar, judul, tags, kategori, tanggal dibuat, status)
+  - **Kanan**: Area prompt teks (dark background, font monospace) + tombol **"Copy Prompt"** di pojok kanan atas
+- Tombol "Add to Favorites" (opsional, bisa ditambahkan nanti)
+
+### Halaman Admin `/admin/prompts`
+- CRUD kategori prompt
+- CRUD prompt: judul, konten/teks prompt, kategori, tipe/platform tags, gambar (upload), status (Published/Draft)
+- Menu "Bank Prompt" di sidebar admin
+
+---
 
 ## Detail Teknis
 
-### File yang diubah:
-**`src/components/CompactResourcesCard.tsx`**
+### Database (Migration SQL)
 
-1. Hapus array `staticItems` (baris 20-25)
-2. Hapus sistem tab/kategori (tools, free, tutorials) karena semua data sekarang dari satu sumber (tabel `free_resources`)
-3. Tampilkan semua resource dari database sebagai list sederhana dengan icon dan link yang berfungsi
-4. Pertahankan UI card dan styling yang sama (BentoCard, icon, hover effect)
-5. Setiap item tetap berupa `<a>` tag dengan `href={item.link}` dan `target="_blank"`
+**Tabel `prompt_categories`:**
+| Kolom | Tipe | Keterangan |
+|-------|------|------------|
+| id | UUID (PK) | Auto-generate |
+| name | TEXT | Nama kategori (Writing, Coding, Marketing, SEO, Business, dll) |
+| description | TEXT | Deskripsi opsional |
+| order_index | INT | Urutan tampil |
+| is_active | BOOL | Default true |
+| created_at | TIMESTAMPTZ | Auto |
 
-### Tidak ada perubahan pada:
-- Database / tabel `free_resources`
-- Halaman Admin Resources
-- Hook `useFreeResources`
-- RLS policies
+**Tabel `prompts`:**
+| Kolom | Tipe | Keterangan |
+|-------|------|------------|
+| id | UUID (PK) | Auto-generate |
+| category_id | UUID (FK) | Referensi ke prompt_categories |
+| title | TEXT | Judul prompt |
+| content | TEXT | Teks prompt yang bisa di-copy |
+| description | TEXT | Deskripsi singkat (opsional) |
+| image_url | TEXT | URL gambar/thumbnail |
+| tags | TEXT[] | Array tag seperti ["Gemini", "Image"] |
+| status | TEXT | 'published' atau 'draft' |
+| order_index | INT | Urutan |
+| is_active | BOOL | Default true |
+| created_at | TIMESTAMPTZ | Auto |
+
+**RLS Policies:**
+- Public: SELECT pada prompt_categories dan prompts yang `is_active = true` dan `status = 'published'`
+- Admin: ALL access (menggunakan fungsi `is_admin` yang sudah ada)
+
+**Storage bucket:** `prompt-images` untuk upload gambar prompt
+
+### File Baru
+
+1. **`src/pages/BankPrompt.tsx`** - Halaman listing publik
+   - Search + filter kategori + filter tipe
+   - Grid card dengan gambar, badge kategori, judul, tags, tombol "View Details"
+   - Dark/light theme mengikuti tema situs
+
+2. **`src/pages/BankPromptDetail.tsx`** - Halaman detail/preview
+   - Layout 2 kolom: info card (kiri) + prompt text area (kanan)
+   - Tombol "Copy Prompt" untuk salin teks
+   - Tombol back ke listing
+   - Responsive (stack di mobile)
+
+3. **`src/pages/AdminPrompts.tsx`** - Admin CRUD
+   - Tab/section untuk kelola kategori dan prompt
+   - Form: judul, konten prompt (textarea besar), pilih kategori, input tags, upload gambar, status
+   - Tabel daftar prompt dengan edit/delete
+
+4. **`src/hooks/usePrompts.ts`** - Hook untuk data
+   - `usePromptCategories()` - fetch kategori
+   - `usePrompts(categoryId?, search?)` - fetch prompt dengan filter
+   - `usePromptDetail(id)` - fetch satu prompt untuk halaman detail
+   - Mutasi: create, update, delete untuk admin
+
+### File yang Diubah
+
+- **`src/App.tsx`** - Tambah 3 route: `/bank-prompt`, `/bank-prompt/:id`, `/admin/prompts`
+- **`src/components/admin/AdminSidebar.tsx`** - Tambah menu "Bank Prompt"
+
+### Tidak Berubah
+- Database tabel lain
+- Halaman admin lain
+- Hook/komponen yang sudah ada
+- RLS policies tabel lain
 
