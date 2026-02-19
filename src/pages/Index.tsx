@@ -14,7 +14,7 @@ import { CompactResourcesCard } from '@/components/CompactResourcesCard';
 import { CtaCard } from '@/components/CtaCard';
 import { SesiPrivateCard } from '@/components/SesiPrivateCard';
 import { GuruMahirCard } from '@/components/GuruMahirCard';
-import { ComingSoonCard } from '@/components/ComingSoonCard';
+
 import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 
 const Index = () => {
@@ -58,7 +58,7 @@ const Index = () => {
             <CompactWorkshopCard />
             <SesiPrivateCard />
             <CompactProductsCard />
-            <ComingSoonCard />
+            
             <CompactResourcesCard />
             <CompactTutorialCard />
 
