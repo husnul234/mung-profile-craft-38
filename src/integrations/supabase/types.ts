@@ -481,6 +481,8 @@ export type Database = {
           image_url: string | null
           is_active: boolean
           order_index: number
+          preview_type: string
+          preview_url: string | null
           sections: Json | null
           status: string
           tags: string[] | null
@@ -496,6 +498,8 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean
           order_index?: number
+          preview_type?: string
+          preview_url?: string | null
           sections?: Json | null
           status?: string
           tags?: string[] | null
@@ -511,6 +515,8 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean
           order_index?: number
+          preview_type?: string
+          preview_url?: string | null
           sections?: Json | null
           status?: string
           tags?: string[] | null

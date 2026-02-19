@@ -29,6 +29,8 @@ export interface Prompt {
   created_at: string;
   updated_at: string;
   sections: PromptSection[] | null;
+  preview_url: string | null;
+  preview_type: string;
   prompt_categories?: PromptCategory | null;
 }
 

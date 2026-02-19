@@ -115,8 +115,10 @@ const PromptsTab = () => {
   const [imageUrl, setImageUrl] = useState('');
   const [uploading, setUploading] = useState(false);
   const [sections, setSections] = useState<PromptSection[]>([]);
+  const [previewType, setPreviewType] = useState('image');
+  const [previewUrl, setPreviewUrl] = useState('');
 
-  const resetForm = () => { setTitle(''); setContent(''); setDescription(''); setCategoryId(''); setTagsStr(''); setStatus('published'); setImageUrl(''); setSections([]); };
+  const resetForm = () => { setTitle(''); setContent(''); setDescription(''); setCategoryId(''); setTagsStr(''); setStatus('published'); setImageUrl(''); setSections([]); setPreviewType('image'); setPreviewUrl(''); };
 
   const openNew = () => { resetForm(); setEditItem(null); setDialogOpen(true); };
   const openEdit = (p: Prompt) => {
@@ -129,6 +131,8 @@ const PromptsTab = () => {
     setStatus(p.status);
     setImageUrl(p.image_url ?? '');
     setSections(p.sections ?? []);
+    setPreviewType(p.preview_type || 'image');
+    setPreviewUrl(p.preview_url ?? '');
     setDialogOpen(true);
   };
 
@@ -161,6 +165,8 @@ const PromptsTab = () => {
       category_id: categoryId || null, tags, status,
       image_url: imageUrl || null,
       sections: validSections.length > 0 ? validSections : null,
+      preview_type: previewType,
+      preview_url: previewUrl || null,
     };
     try {
       if (editItem) {
@@ -264,6 +270,19 @@ const PromptsTab = () => {
               {imageUrl && <img src={imageUrl} alt="Preview" className="w-full h-32 object-cover rounded mb-2" />}
               <Input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} />
             </div>
+            <div><Label>Tipe Preview</Label>
+              <Select value={previewType} onValueChange={setPreviewType}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="image">Image (Lightbox)</SelectItem>
+                  <SelectItem value="video">Video (YouTube/Embed)</SelectItem>
+                  <SelectItem value="website">Website (External Link)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {(previewType === 'video' || previewType === 'website') && (
+              <div><Label>Preview URL {previewType === 'video' ? '(YouTube/Embed URL)' : '(Website URL)'}</Label><Input value={previewUrl} onChange={e => setPreviewUrl(e.target.value)} placeholder={previewType === 'video' ? 'https://youtube.com/watch?v=...' : 'https://example.com'} /></div>
+            )}
             <Button onClick={handleSave} disabled={!title.trim() || !content.trim()} className="w-full">Simpan</Button>
           </div>
         </DialogContent>
