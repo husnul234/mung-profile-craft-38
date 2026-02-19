@@ -11,14 +11,13 @@ const BankPromptDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: prompt, isLoading } = usePromptDetail(id!);
   const { toast } = useToast();
-  const [copied, setCopied] = useState(false);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
-  const handleCopy = async () => {
-    if (!prompt) return;
-    await navigator.clipboard.writeText(prompt.content);
-    setCopied(true);
+  const copyToClipboard = async (text: string, idx: number) => {
+    await navigator.clipboard.writeText(text);
+    setCopiedIdx(idx);
     toast({ title: 'Copied!', description: 'Prompt berhasil disalin ke clipboard.' });
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setCopiedIdx(null), 2000);
   };
 
   if (isLoading) {
@@ -44,17 +43,17 @@ const BankPromptDetail = () => {
     );
   }
 
+  const sections = prompt.sections && prompt.sections.length > 0 ? prompt.sections : null;
+
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-        {/* Back button */}
         <Link to="/bank-prompt">
           <Button variant="ghost" className="gap-2">
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
           </Button>
         </Link>
 
-        {/* 2-column layout */}
         <div className="grid md:grid-cols-[360px_1fr] gap-6">
           {/* Left: Info card */}
           <div className="rounded-xl border bg-card p-5 space-y-4 h-fit">
@@ -86,31 +85,50 @@ const BankPromptDetail = () => {
                 <Calendar className="w-4 h-4" />
                 <span>{new Date(prompt.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge variant={prompt.status === 'published' ? 'default' : 'secondary'}>
-                  {prompt.status === 'published' ? 'Published' : 'Draft'}
-                </Badge>
-              </div>
             </div>
           </div>
 
-          {/* Right: Prompt content */}
-          <div className="rounded-xl border bg-zinc-900 text-zinc-100 p-0 overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
-              <span className="text-sm font-medium text-zinc-400">Prompt</span>
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700"
-                onClick={handleCopy}
-              >
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copied ? 'Copied!' : 'Copy Prompt'}
-              </Button>
-            </div>
-            <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed flex-1 overflow-auto max-h-[70vh]">
-              {prompt.content}
-            </pre>
+          {/* Right: Prompt content(s) */}
+          <div className="space-y-4">
+            {sections ? (
+              sections.map((section, idx) => (
+                <div key={idx} className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
+                  <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
+                    <span className="text-sm font-medium text-purple-400">{section.label}</span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700"
+                      onClick={() => copyToClipboard(section.text, idx)}
+                    >
+                      {copiedIdx === idx ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                      {copiedIdx === idx ? 'Copied!' : 'Copy'}
+                    </Button>
+                  </div>
+                  <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-[50vh]">
+                    {section.text}
+                  </pre>
+                </div>
+              ))
+            ) : (
+              <div className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden flex flex-col">
+                <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
+                  <span className="text-sm font-medium text-zinc-400">Prompt</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700"
+                    onClick={() => copyToClipboard(prompt.content, -1)}
+                  >
+                    {copiedIdx === -1 ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    {copiedIdx === -1 ? 'Copied!' : 'Copy Prompt'}
+                  </Button>
+                </div>
+                <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed flex-1 overflow-auto max-h-[70vh]">
+                  {prompt.content}
+                </pre>
+              </div>
+            )}
           </div>
         </div>
       </div>

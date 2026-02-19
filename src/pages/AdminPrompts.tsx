@@ -12,14 +12,14 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import {
   usePromptCategories, usePrompts,
   useCreateCategory, useUpdateCategory, useDeleteCategory,
   useCreatePrompt, useUpdatePrompt, useDeletePrompt,
-  type PromptCategory, type Prompt,
+  type PromptCategory, type Prompt, type PromptSection,
 } from '@/hooks/usePrompts';
 
 // ---- Category Management ----
@@ -114,8 +114,9 @@ const PromptsTab = () => {
   const [status, setStatus] = useState('published');
   const [imageUrl, setImageUrl] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [sections, setSections] = useState<PromptSection[]>([]);
 
-  const resetForm = () => { setTitle(''); setContent(''); setDescription(''); setCategoryId(''); setTagsStr(''); setStatus('published'); setImageUrl(''); };
+  const resetForm = () => { setTitle(''); setContent(''); setDescription(''); setCategoryId(''); setTagsStr(''); setStatus('published'); setImageUrl(''); setSections([]); };
 
   const openNew = () => { resetForm(); setEditItem(null); setDialogOpen(true); };
   const openEdit = (p: Prompt) => {
@@ -127,7 +128,16 @@ const PromptsTab = () => {
     setTagsStr((p.tags ?? []).join(', '));
     setStatus(p.status);
     setImageUrl(p.image_url ?? '');
+    setSections(p.sections ?? []);
     setDialogOpen(true);
+  };
+
+  const addSection = () => setSections([...sections, { label: '', text: '' }]);
+  const removeSection = (idx: number) => setSections(sections.filter((_, i) => i !== idx));
+  const updateSection = (idx: number, field: keyof PromptSection, value: string) => {
+    const updated = [...sections];
+    updated[idx] = { ...updated[idx], [field]: value };
+    setSections(updated);
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -145,10 +155,12 @@ const PromptsTab = () => {
 
   const handleSave = async () => {
     const tags = tagsStr.split(',').map(t => t.trim()).filter(Boolean);
-    const payload = {
+    const validSections = sections.filter(s => s.label.trim() && s.text.trim());
+    const payload: any = {
       title, content, description: description || null,
       category_id: categoryId || null, tags, status,
       image_url: imageUrl || null,
+      sections: validSections.length > 0 ? validSections : null,
     };
     try {
       if (editItem) {
@@ -208,7 +220,28 @@ const PromptsTab = () => {
           <DialogHeader><DialogTitle>{editItem ? 'Edit Prompt' : 'Tambah Prompt'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div><Label>Judul</Label><Input value={title} onChange={e => setTitle(e.target.value)} /></div>
-            <div><Label>Konten Prompt</Label><Textarea value={content} onChange={e => setContent(e.target.value)} className="min-h-[200px] font-mono text-sm" /></div>
+            <div><Label>Konten Prompt (fallback jika tidak ada sections)</Label><Textarea value={content} onChange={e => setContent(e.target.value)} className="min-h-[120px] font-mono text-sm" /></div>
+            
+            {/* Sections */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-base font-semibold">Prompt Sections (multi-prompt)</Label>
+                <Button type="button" size="sm" variant="outline" onClick={addSection} className="gap-1"><Plus className="w-3 h-3" /> Tambah Section</Button>
+              </div>
+              {sections.length === 0 && (
+                <p className="text-xs text-muted-foreground">Belum ada section. Jika tidak ada section, kolom "Konten Prompt" di atas akan digunakan.</p>
+              )}
+              {sections.map((s, idx) => (
+                <div key={idx} className="border rounded-lg p-3 space-y-2 relative">
+                  <Button type="button" size="icon" variant="ghost" className="absolute top-2 right-2 h-6 w-6" onClick={() => removeSection(idx)}>
+                    <X className="w-3 h-3 text-destructive" />
+                  </Button>
+                  <div><Label className="text-xs">Label Section {idx + 1}</Label><Input value={s.label} onChange={e => updateSection(idx, 'label', e.target.value)} placeholder="Contoh: Prompt Utama" /></div>
+                  <div><Label className="text-xs">Konten</Label><Textarea value={s.text} onChange={e => updateSection(idx, 'text', e.target.value)} className="min-h-[100px] font-mono text-sm" /></div>
+                </div>
+              ))}
+            </div>
+
             <div><Label>Deskripsi (opsional)</Label><Input value={description} onChange={e => setDescription(e.target.value)} /></div>
             <div><Label>Kategori</Label>
               <Select value={categoryId} onValueChange={setCategoryId}>
