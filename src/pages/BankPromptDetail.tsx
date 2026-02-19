@@ -1,17 +1,24 @@
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Copy, Check, Calendar, Tag } from 'lucide-react';
+import { ArrowLeft, Copy, Check, Calendar, Tag, ExternalLink, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { usePromptDetail } from '@/hooks/usePrompts';
 import { useToast } from '@/hooks/use-toast';
+
+const getYouTubeEmbedUrl = (url: string) => {
+  const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/);
+  return match ? `https://www.youtube.com/embed/${match[1]}` : null;
+};
 
 const BankPromptDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: prompt, isLoading } = usePromptDetail(id!);
   const { toast } = useToast();
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const copyToClipboard = async (text: string, idx: number) => {
     await navigator.clipboard.writeText(text);
@@ -44,6 +51,61 @@ const BankPromptDetail = () => {
   }
 
   const sections = prompt.sections && prompt.sections.length > 0 ? prompt.sections : null;
+  const previewType = prompt.preview_type || 'image';
+  const previewUrl = prompt.preview_url || '';
+
+  const renderMediaPreview = () => {
+    if (previewType === 'video' && previewUrl) {
+      const embedUrl = getYouTubeEmbedUrl(previewUrl);
+      return (
+        <div className="w-full aspect-video rounded-lg overflow-hidden bg-black">
+          <iframe
+            src={embedUrl || previewUrl}
+            className="w-full h-full"
+            allowFullScreen
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            title="Video Preview"
+          />
+        </div>
+      );
+    }
+
+    if (previewType === 'website' && previewUrl) {
+      return (
+        <>
+          {prompt.image_url ? (
+            <img
+              src={prompt.image_url}
+              alt={prompt.title}
+              className="w-full rounded-lg object-cover aspect-video cursor-pointer hover:opacity-90 transition-opacity"
+              onClick={() => setLightboxOpen(true)}
+            />
+          ) : (
+            <div className="w-full aspect-video bg-muted rounded-lg flex items-center justify-center text-5xl">🧠</div>
+          )}
+          <a href={previewUrl} target="_blank" rel="noopener noreferrer">
+            <Button variant="outline" className="w-full gap-2 mt-2">
+              <ExternalLink className="w-4 h-4" /> Lihat Website Hasil Prompt
+            </Button>
+          </a>
+        </>
+      );
+    }
+
+    // Default: image with lightbox
+    if (prompt.image_url) {
+      return (
+        <img
+          src={prompt.image_url}
+          alt={prompt.title}
+          className="w-full rounded-lg object-cover aspect-video cursor-pointer hover:opacity-90 transition-opacity"
+          onClick={() => setLightboxOpen(true)}
+        />
+      );
+    }
+
+    return <div className="w-full aspect-video bg-muted rounded-lg flex items-center justify-center text-5xl">🧠</div>;
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -57,11 +119,7 @@ const BankPromptDetail = () => {
         <div className="grid md:grid-cols-[360px_1fr] gap-6">
           {/* Left: Info card */}
           <div className="rounded-xl border bg-card p-5 space-y-4 h-fit">
-            {prompt.image_url ? (
-              <img src={prompt.image_url} alt={prompt.title} className="w-full rounded-lg object-cover aspect-video" />
-            ) : (
-              <div className="w-full aspect-video bg-muted rounded-lg flex items-center justify-center text-5xl">🧠</div>
-            )}
+            {renderMediaPreview()}
             <h1 className="text-xl font-bold text-foreground">{prompt.title}</h1>
             {prompt.description && <p className="text-sm text-muted-foreground">{prompt.description}</p>}
 
@@ -132,6 +190,19 @@ const BankPromptDetail = () => {
           </div>
         </div>
       </div>
+
+      {/* Lightbox Dialog */}
+      {prompt.image_url && (
+        <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+          <DialogContent className="max-w-[90vw] max-h-[90vh] p-2 bg-black/95 border-zinc-800">
+            <img
+              src={prompt.image_url}
+              alt={prompt.title}
+              className="w-full h-full object-contain max-h-[85vh] rounded"
+            />
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
