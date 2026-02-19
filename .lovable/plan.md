@@ -1,59 +1,50 @@
 
 
-# Fix Bank Prompt: Multi-Prompt Support + Link di Halaman Publik
+# Enhanced Media Preview di Bank Prompt
 
-## 2 Masalah yang Ditemukan
+## Ringkasan
+Menambahkan kemampuan preview media di halaman detail prompt:
+- **Gambar**: Klik untuk melihat ukuran penuh (lightbox/modal)
+- **Video**: Bisa diputar langsung di halaman
+- **Website**: Ada tombol link untuk membuka preview website hasil prompt
 
-### 1. Link "Bank Prompt" di Curated Resources masih mengarah ke situs eksternal
-Di database `free_resources`, item "Bank Prompt" masih memiliki link `https://bankpromptpakhusnulid.netlify.app/`. Perlu diubah ke `/bank-prompt` (internal) dan dibuka di tab yang sama (bukan `target="_blank"`).
+## Perubahan Database
 
-### 2. Satu judul hanya bisa 1 prompt
-Saat ini kolom `content` di tabel `prompts` hanya menyimpan 1 teks prompt. Perlu diubah agar 1 judul bisa memiliki beberapa prompt, masing-masing dengan tombol "Copy" sendiri.
+Tambah 2 kolom baru di tabel `prompts`:
+- `preview_url` (TEXT, nullable) - URL untuk preview hasil prompt (video URL / website URL)
+- `preview_type` (TEXT, default 'image') - Tipe preview: `image`, `video`, atau `website`
 
----
+Jika `preview_type = image`, gambar yang sudah ada di `image_url` bisa diklik untuk dilihat full size.
+Jika `preview_type = video`, `preview_url` berisi link video (YouTube/embed) yang ditampilkan sebagai player.
+Jika `preview_type = website`, `preview_url` berisi link website yang bisa diklik.
 
-## Solusi
+## Perubahan File
 
-### A. Update link Bank Prompt di database
-- Update record di tabel `free_resources` agar link "Bank Prompt" mengarah ke `/bank-prompt`
+### 1. `src/pages/BankPromptDetail.tsx`
+- Tambah lightbox modal: klik gambar di info card membuka dialog full-size
+- Jika `preview_type = video`: tampilkan video player (iframe YouTube/embed) di area kiri
+- Jika `preview_type = website`: tampilkan tombol "Lihat Website" dengan link ke `preview_url`
+- Import Dialog dari UI components
 
-### B. Update CompactResourcesCard untuk handle link internal
-- Deteksi link yang dimulai dengan `/` dan gunakan React Router `Link` (tanpa `target="_blank"`) alih-alih `<a>` tag biasa
+### 2. `src/pages/BankPrompt.tsx`  
+- Klik gambar di card bisa langsung buka lightbox (opsional, bisa juga hanya di detail page)
 
-### C. Multi-prompt per judul
-Tambah kolom baru `sections` (JSONB) di tabel `prompts` untuk menyimpan array prompt:
-```
-[
-  { "label": "Prompt 1", "text": "Isi prompt pertama..." },
-  { "label": "Prompt 2", "text": "Isi prompt kedua..." }
-]
-```
+### 3. `src/pages/AdminPrompts.tsx`
+- Tambah field "Tipe Preview" (select: Image / Video / Website)
+- Tambah field "Preview URL" (muncul jika tipe = video atau website)
+- Update form save logic
 
-Jika `sections` kosong/null, fallback ke kolom `content` yang sudah ada (backward compatible).
-
-### D. Update halaman detail (`BankPromptDetail.tsx`)
-- Jika ada `sections`, tampilkan setiap prompt sebagai blok terpisah dengan label dan tombol "Copy" masing-masing
-- Jika tidak ada sections, tampilkan `content` seperti sekarang (fallback)
-
-### E. Update admin form (`AdminPrompts.tsx`)
-- Tambahkan UI untuk menambah/hapus beberapa section prompt dalam satu judul
-- Setiap section punya field label dan textarea konten
-
----
+### 4. `src/hooks/usePrompts.ts`
+- Update interface `Prompt` dengan `preview_url` dan `preview_type`
 
 ## Detail Teknis
 
-### Database Migration
-- `ALTER TABLE prompts ADD COLUMN sections JSONB DEFAULT NULL`
+### Lightbox untuk Gambar
+Menggunakan Dialog dari Radix UI yang sudah terinstall. Klik gambar membuka modal dengan gambar full-size dan tombol close.
 
-### File yang diubah:
-1. **`src/components/CompactResourcesCard.tsx`** - Handle link internal vs eksternal
-2. **`src/pages/BankPromptDetail.tsx`** - Render multi-section prompts dengan tombol copy per section
-3. **`src/pages/AdminPrompts.tsx`** - Form dinamis untuk tambah/hapus prompt sections
-4. **`src/hooks/usePrompts.ts`** - Update tipe Prompt untuk include `sections`
+### Video Player
+Deteksi YouTube URL dan konversi ke embed URL. Tampilkan dalam iframe dengan aspect ratio 16:9.
 
-### Tidak berubah:
-- Tabel/data lain
-- Halaman publik listing (`BankPrompt.tsx`)
-- RLS policies
+### Website Preview
+Tombol "Buka Website" dengan icon ExternalLink yang membuka tab baru.
 
