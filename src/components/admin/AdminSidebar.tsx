@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const adminNavItems = [
@@ -15,6 +15,7 @@ const adminNavItems = [
   { label: 'Analytics Details', path: '/admin/analytics', icon: BarChart3 },
   { label: 'Members', path: '/admin/members', icon: Users },
   { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
+  { label: 'Bank Prompt', path: '/admin/prompts', icon: BookOpen },
 ];
 
 const NavItems = () => {
