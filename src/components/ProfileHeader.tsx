@@ -87,7 +87,7 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
 
       {/* Available badge */}
       <div className="flex items-center gap-1.5 mb-4 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-        <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+        <div className="w-2 h-2 rounded-full bg-emerald-400" />
         <span className="text-[10px] text-emerald-400 font-medium">Available for projects</span>
       </div>
       

@@ -20,7 +20,7 @@ export const CtaCard = React.memo(() => {
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-emerald-600/90 to-emerald-500/80 border border-emerald-400/20 hover:from-emerald-600 hover:to-emerald-500/90 hover:-translate-y-[2px] hover:shadow-lg hover:shadow-emerald-500/20 transition-all duration-300 group"
+      className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-emerald-600/90 to-emerald-500/80 border border-emerald-400/20 hover:from-emerald-600 hover:to-emerald-500/90 hover:shadow-lg hover:shadow-emerald-500/20 transition-[background-color,border-color,box-shadow] duration-200 group"
     >
       <div className="min-w-0">
         <h3 className="text-sm font-bold text-white">{title}</h3>

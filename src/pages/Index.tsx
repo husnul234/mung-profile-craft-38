@@ -32,7 +32,7 @@ const Index = () => {
       <AnnouncementPopup />
       
       <div className="max-w-md mx-auto p-3 pt-6 pb-4">
-        <div className="rounded-2xl bg-card/50 backdrop-blur-sm p-4 border border-border/50">
+        <div className="rounded-2xl bg-card/50 md:backdrop-blur-sm p-4 border border-border/50">
           
           <ProfileHeader 
             name="Husnul Khuluq" 

@@ -20,7 +20,7 @@ export const GuruMahirCard = React.memo(() => {
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center justify-between p-4 rounded-2xl bg-card/80 backdrop-blur-md border border-border/60 hover:bg-card hover:border-border hover:-translate-y-[2px] hover:shadow-lg hover:shadow-emerald-500/5 transition-all duration-300 group"
+      className="flex items-center justify-between p-4 rounded-2xl bg-card/80 md:backdrop-blur-md border border-border/60 hover:bg-card hover:border-border hover:shadow-lg hover:shadow-emerald-500/5 transition-[background-color,border-color,box-shadow] duration-200 group"
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0">
