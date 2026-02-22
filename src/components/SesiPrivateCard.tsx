@@ -3,9 +3,11 @@ import { ExternalLink, Sparkles, Star } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { useServiceItems } from '@/hooks/useServices';
 import { Skeleton } from './ui/skeleton';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 export const SesiPrivateCard = React.memo(() => {
   const { data: serviceItems, isLoading } = useServiceItems();
+  const { trackClick } = useAnalytics();
   const serviceItem = serviceItems[0];
 
   if (isLoading) {
@@ -22,12 +24,13 @@ export const SesiPrivateCard = React.memo(() => {
   const thumbnailUrl = serviceItem?.image_url || '/workshop-images/slide-2.jpeg';
 
   return (
-    <BentoCard 
-      size="full" 
-      variant="default"
-      as="a"
-      href={link}
-      className="overflow-hidden p-0 group"
+      <BentoCard 
+        size="full" 
+        variant="default"
+        as="a"
+        href={link}
+        onClick={() => trackClick('private_session', 'book_click', undefined, title)}
+        className="overflow-hidden p-0 group"
     >
       <div className="relative w-full aspect-video overflow-hidden rounded-t-2xl">
         <img 

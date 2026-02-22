@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { Send, MessageCircle } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 export const CompactContactCard = React.memo(() => {
   const [message, setMessage] = useState('');
+  const { trackClick } = useAnalytics();
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (message.trim()) {
+      trackClick('contact_section', 'whatsapp_click', undefined, 'WhatsApp Message');
       const waUrl = `https://wa.me/6288228511309?text=${encodeURIComponent(message)}`;
       window.open(waUrl, '_blank');
       setMessage('');

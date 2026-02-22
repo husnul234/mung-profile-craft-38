@@ -25,6 +25,12 @@ const Index = () => {
 
   React.useEffect(() => {
     trackView('main_page');
+    trackView('cta_section');
+    trackView('workshop_section');
+    trackView('products_section');
+    trackView('resources_section');
+    trackView('tutorials_section');
+    trackView('contact_section');
   }, []);
 
   return (

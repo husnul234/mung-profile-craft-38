@@ -2,6 +2,7 @@ import React from 'react';
 import { ShoppingBag, ShoppingCart } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { useProducts } from '@/hooks/useProducts';
+import { useAnalytics } from '@/hooks/useAnalytics';
 import {
   Carousel,
   CarouselContent,
@@ -12,6 +13,7 @@ import {
 
 export const CompactProductsCard = React.memo(() => {
   const { data: products, isLoading: loading } = useProducts();
+  const { trackClick } = useAnalytics();
 
   if (loading) {
     return (
@@ -71,6 +73,7 @@ export const CompactProductsCard = React.memo(() => {
                       href={product.link}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() => trackClick('products_section', 'buy_click', product.id, product.title)}
                       className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />

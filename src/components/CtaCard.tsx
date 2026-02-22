@@ -2,9 +2,11 @@ import React from 'react';
 import { Play } from 'lucide-react';
 import { useCtaItems } from '@/hooks/useServices';
 import { Skeleton } from './ui/skeleton';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 export const CtaCard = React.memo(() => {
   const { data: ctaItems, isLoading } = useCtaItems();
+  const { trackClick } = useAnalytics();
   const ctaItem = ctaItems[0];
 
   if (isLoading) {
@@ -20,6 +22,7 @@ export const CtaCard = React.memo(() => {
       href={link}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={() => trackClick('cta_section', 'cta_click', undefined, title)}
       className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-emerald-600/90 to-emerald-500/80 border border-emerald-400/20 hover:from-emerald-600 hover:to-emerald-500/90 hover:shadow-lg hover:shadow-emerald-500/20 transition-[background-color,border-color,box-shadow] duration-200 group"
     >
       <div className="min-w-0">

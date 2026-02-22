@@ -76,24 +76,30 @@ export type Database = {
           id: string
           item_id: string | null
           item_title: string | null
+          referrer: string | null
           section_name: string
           session_id: string
+          user_agent: string | null
           viewed_at: string | null
         }
         Insert: {
           id?: string
           item_id?: string | null
           item_title?: string | null
+          referrer?: string | null
           section_name: string
           session_id: string
+          user_agent?: string | null
           viewed_at?: string | null
         }
         Update: {
           id?: string
           item_id?: string | null
           item_title?: string | null
+          referrer?: string | null
           section_name?: string
           session_id?: string
+          user_agent?: string | null
           viewed_at?: string | null
         }
         Relationships: []
