@@ -1,7 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-// Get or create session ID
 const getSessionId = () => {
   let sessionId = sessionStorage.getItem('analytics_session_id');
   if (!sessionId) {
@@ -12,8 +11,7 @@ const getSessionId = () => {
 };
 
 export const useAnalytics = () => {
-  // Track page/section view
-  const trackView = async (sectionName: string, itemId?: string, itemTitle?: string) => {
+  const trackView = useCallback(async (sectionName: string, itemId?: string, itemTitle?: string) => {
     const sessionId = getSessionId();
     try {
       await supabase.from('analytics_views').insert({
@@ -21,14 +19,15 @@ export const useAnalytics = () => {
         section_name: sectionName,
         item_id: itemId || null,
         item_title: itemTitle || null,
-      });
+        user_agent: navigator.userAgent || null,
+        referrer: document.referrer || null,
+      } as any);
     } catch (error) {
       console.error('Analytics tracking error:', error);
     }
-  };
+  }, []);
 
-  // Track click event
-  const trackClick = async (
+  const trackClick = useCallback(async (
     sectionName: string,
     clickType: string,
     itemId?: string,
@@ -46,10 +45,9 @@ export const useAnalytics = () => {
     } catch (error) {
       console.error('Analytics tracking error:', error);
     }
-  };
+  }, []);
 
-  // Track time spent on a section
-  const trackTimeSpent = async (sectionName: string, seconds: number, itemId?: string) => {
+  const trackTimeSpent = useCallback(async (sectionName: string, seconds: number, itemId?: string) => {
     const sessionId = getSessionId();
     try {
       await supabase.from('analytics_time_spent').insert({
@@ -61,12 +59,11 @@ export const useAnalytics = () => {
     } catch (error) {
       console.error('Analytics tracking error:', error);
     }
-  };
+  }, []);
 
   return { trackView, trackClick, trackTimeSpent };
 };
 
-// Hook to automatically track time spent in a section
 export const useTimeTracking = (sectionName: string, itemId?: string) => {
   const startTimeRef = useRef<number>(Date.now());
   const { trackTimeSpent } = useAnalytics();

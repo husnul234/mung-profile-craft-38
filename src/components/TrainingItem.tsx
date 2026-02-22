@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, Check } from 'lucide-react';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 interface TrainingItemProps {
   title: string;
@@ -19,8 +20,10 @@ export const TrainingItem = React.memo(({
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
   const [inputPassword, setInputPassword] = useState("");
   const [error, setError] = useState(false);
+  const { trackClick } = useAnalytics();
 
   const handleClick = () => {
+    trackClick('workshop_section', 'training_click', undefined, title);
     if (title === "Workshop offline Optimalisasi AI untuk Pembelajaran" || !isLocked) {
       if (url && url !== "#") {
         window.open(url, "_blank");

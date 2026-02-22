@@ -2,9 +2,11 @@ import React from 'react';
 import { Users } from 'lucide-react';
 import { useServiceItems } from '@/hooks/useServices';
 import { Skeleton } from './ui/skeleton';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 export const GuruMahirCard = React.memo(() => {
   const { data: serviceItems, isLoading } = useServiceItems();
+  const { trackClick } = useAnalytics();
   const serviceItem = serviceItems[1];
 
   if (isLoading) {
@@ -20,6 +22,7 @@ export const GuruMahirCard = React.memo(() => {
       href={link}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={() => trackClick('community_section', 'join_click', undefined, title)}
       className="flex items-center justify-between p-4 rounded-2xl bg-card/80 md:backdrop-blur-md border border-border/60 hover:bg-card hover:border-border hover:shadow-lg hover:shadow-emerald-500/5 transition-[background-color,border-color,box-shadow] duration-200 group"
     >
       <div className="flex items-center gap-3 min-w-0">

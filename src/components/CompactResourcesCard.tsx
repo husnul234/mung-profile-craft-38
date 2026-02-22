@@ -4,9 +4,11 @@ import { Gift, ChevronRight } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { Skeleton } from './ui/skeleton';
 import { useFreeResources } from '@/hooks/useFreeResources';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 export const CompactResourcesCard = React.memo(() => {
   const { data: resources, isLoading } = useFreeResources();
+  const { trackClick } = useAnalytics();
 
   if (isLoading) {
     return (
@@ -38,13 +40,14 @@ export const CompactResourcesCard = React.memo(() => {
           );
 
           const className = "flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/50 transition-all duration-200 group";
+          const handleResourceClick = () => trackClick('resources_section', 'resource_click', item.id, item.title);
 
           return isInternal(item.link) ? (
-            <Link key={item.id} to={item.link} className={className}>
+            <Link key={item.id} to={item.link} onClick={handleResourceClick} className={className}>
               {inner}
             </Link>
           ) : (
-            <a key={item.id} href={item.link} target="_blank" rel="noopener noreferrer" className={className}>
+            <a key={item.id} href={item.link} target="_blank" rel="noopener noreferrer" onClick={handleResourceClick} className={className}>
               {inner}
             </a>
           );
