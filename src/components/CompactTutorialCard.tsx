@@ -1,5 +1,6 @@
 import React from 'react';
-import { Play, PlayCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Play, PlayCircle, ChevronRight } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { useTutorials } from '@/hooks/useTutorials';
 import { Skeleton } from './ui/skeleton';
@@ -28,7 +29,9 @@ export const CompactTutorialCard = React.memo(() => {
           <PlayCircle className="w-4 h-4 text-red-400" />
           <h3 className="text-sm font-bold text-foreground">Latest Tutorials</h3>
         </div>
-        <span className="px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 text-[10px] text-red-400 font-medium">{tutorials.length} Videos</span>
+        <Link to="/tutorials" className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors font-medium">
+          Lihat Semua <ChevronRight className="w-3 h-3" />
+        </Link>
       </div>
       
       <div className="space-y-1">
