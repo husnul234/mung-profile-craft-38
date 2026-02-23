@@ -2,46 +2,77 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
-const adminNavItems = [
-  { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-  { label: 'Profile Settings', path: '/admin/profile', icon: User2 },
-  { label: 'Pengumuman', path: '/admin/announcements', icon: Bell },
-  { label: 'Services & CTA', path: '/admin/services', icon: Zap },
-  { label: 'Free Resources', path: '/admin/resources', icon: Gift },
-  { label: 'Products', path: '/admin/products', icon: ShoppingBag },
-  { label: 'Workshop & Training', path: '/admin/workshops', icon: Presentation },
-  { label: 'Tutorials', path: '/admin/tutorials', icon: Youtube },
-  { label: 'Tools', path: '/admin/tools', icon: Wrench },
-  { label: 'Analytics Details', path: '/admin/analytics', icon: BarChart3 },
-  { label: 'Members', path: '/admin/members', icon: Users },
-  { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
-  { label: 'Bank Prompt', path: '/admin/prompts', icon: BookOpen },
+const sidebarGroups = [
+  {
+    label: 'UMUM',
+    items: [
+      { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
+      { label: 'Profile Settings', path: '/admin/profile', icon: User2 },
+      { label: 'Pengumuman', path: '/admin/announcements', icon: Bell },
+    ],
+  },
+  {
+    label: 'KONTEN',
+    items: [
+      { label: 'Services & CTA', path: '/admin/services', icon: Zap },
+      { label: 'Free Resources', path: '/admin/resources', icon: Gift },
+      { label: 'Products', path: '/admin/products', icon: ShoppingBag },
+      { label: 'Workshop & Training', path: '/admin/workshops', icon: Presentation },
+      { label: 'Tutorials', path: '/admin/tutorials', icon: Youtube },
+      { label: 'Bank Prompt', path: '/admin/prompts', icon: BookOpen },
+    ],
+  },
+  {
+    label: 'TOOLS & MEDIA',
+    items: [
+      { label: 'Tools', path: '/admin/tools', icon: Wrench },
+    ],
+  },
+  {
+    label: 'MEMBER & PROMOSI',
+    items: [
+      { label: 'Members', path: '/admin/members', icon: Users },
+      { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
+    ],
+  },
+  {
+    label: 'ANALYTICS',
+    items: [
+      { label: 'Analytics Details', path: '/admin/analytics', icon: BarChart3 },
+    ],
+  },
 ];
 
 const NavItems = () => {
   const location = useLocation();
-  
+
   return (
     <>
-      {adminNavItems.map((item) => {
-        const Icon = item.icon;
-        const isActive = location.pathname === item.path;
-
-        return (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
-              isActive
-                ? 'bg-accent text-accent-foreground font-medium'
-                : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
-            }`}
-          >
-            <Icon className="w-4 h-4" />
-            <span>{item.label}</span>
-          </NavLink>
-        );
-      })}
+      {sidebarGroups.map((group, groupIndex) => (
+        <div key={group.label} className={groupIndex > 0 ? 'mt-4' : ''}>
+          <p className="px-3 py-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground/60 uppercase">
+            {group.label}
+          </p>
+          {group.items.map((item) => {
+            const Icon = item.icon;
+            const isActive = location.pathname === item.path;
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
+                  isActive
+                    ? 'bg-accent text-accent-foreground font-medium'
+                    : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+        </div>
+      ))}
     </>
   );
 };
@@ -49,7 +80,6 @@ const NavItems = () => {
 export const AdminSidebar = ({ mobileOpen, setMobileOpen }: { mobileOpen?: boolean; setMobileOpen?: (open: boolean) => void }) => {
   return (
     <>
-      {/* Desktop Sidebar */}
       <aside className="w-64 border-r bg-background sticky top-0 h-screen hidden md:flex flex-col">
         <div className="px-4 py-4 border-b">
           <h2 className="text-lg font-semibold">Admin Menu</h2>
@@ -59,7 +89,6 @@ export const AdminSidebar = ({ mobileOpen, setMobileOpen }: { mobileOpen?: boole
         </nav>
       </aside>
 
-      {/* Mobile Sidebar */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-64 p-0">
           <SheetHeader className="px-4 py-4 border-b">
