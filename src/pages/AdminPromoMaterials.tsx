@@ -384,11 +384,13 @@ const AdminPromoMaterials = () => {
                           {productMaterials.map(m => (
                             <AccordionItem key={m.id} value={m.id} className="border rounded px-3">
                               <AccordionTrigger className="hover:no-underline py-2">
-                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2 flex-1 min-w-0">
                                   <span className="font-medium text-sm truncate">{m.title}</span>
-                                  <Badge variant="outline" className="text-xs shrink-0">{m.type}</Badge>
-                                  <TierBadge tier={m.min_tier} />
-                                  <div className="ml-auto flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    <Badge variant="outline" className="text-xs shrink-0">{m.type}</Badge>
+                                    <TierBadge tier={m.min_tier} />
+                                  </div>
+                                  <div className="md:ml-auto flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
                                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(m)}>
                                       <Pencil className="w-3 h-3" />
                                     </Button>
