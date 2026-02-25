@@ -161,27 +161,27 @@ export default function AdminTutorials() {
           </Button>
         </div>
 
-        <ul className="space-y-3">
+        <ul className="space-y-3 overflow-hidden">
           {tutorials?.map((item, index) => (
-            <li key={item.id} className="border rounded-lg p-3 md:p-4 flex flex-col md:flex-row md:justify-between md:items-start gap-3">
-              <div className="w-full md:flex-1">
-                <p className="font-semibold text-sm md:text-base break-words">{item.title}</p>
-                <p className="text-xs text-muted-foreground mt-1 break-words">{item.url}</p>
+            <li key={item.id} className="border rounded-lg p-3 flex flex-col gap-2 overflow-hidden">
+              <div className="min-w-0">
+                <p className="font-semibold text-sm break-words">{item.title}</p>
+                <p className="text-xs text-muted-foreground mt-1 break-all">{item.url}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {item.duration || '—'} • {item.platform || 'YouTube'} • Order: {item.order_index}
                 </p>
               </div>
-              <div className="w-full md:w-auto flex justify-end gap-2 flex-wrap">
-                <Button variant="outline" size="sm" onClick={() => handleMoveUp(item, index)} disabled={index === 0} className="h-8 px-2 md:px-3">
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveUp(item, index)} disabled={index === 0}>
                   <ArrowUp className="w-4 h-4" />
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => handleMoveDown(item, index)} disabled={!tutorials || index === tutorials.length - 1} className="h-8 px-2 md:px-3">
+                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveDown(item, index)} disabled={!tutorials || index === tutorials.length - 1}>
                   <ArrowDown className="w-4 h-4" />
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => handleEdit(item)} className="h-8 px-2 md:px-3">
+                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleEdit(item)}>
                   <Pencil className="w-4 h-4" />
                 </Button>
-                <Button variant="destructive" size="sm" onClick={() => setDeleteItem(item)} className="h-8 px-2 md:px-3">
+                <Button variant="destructive" size="icon" className="h-8 w-8 shrink-0" onClick={() => setDeleteItem(item)}>
                   <Trash2 className="w-4 h-4" />
                 </Button>
               </div>
