@@ -1,46 +1,66 @@
 
 
-# Perbaikan Responsif Mobile untuk 4 Halaman Admin
+# Tambah Menu "Free Apps" di Admin Panel
 
-## Masalah
-Keempat halaman admin menggunakan komponen `<Table>` HTML yang menyebabkan horizontal scroll dan konten terpotong di layar mobile. Sesuai standar proyek, semua list admin harus menggunakan pola card vertikal di mobile.
+## Ringkasan
+Menambahkan fitur CRUD "Free Apps" di sidebar admin kategori KONTEN. Setiap app memiliki **link URL** yang bisa diklik pengunjung untuk langsung menggunakan aplikasi tersebut.
 
-## Perubahan per Halaman
+## 1. Tabel Database: `free_apps`
 
-### 1. AdminPrompts (`src/pages/AdminPrompts.tsx`)
-- **PromptsTab**: Ganti `<Table>` dengan card list. Di mobile: judul, kategori badge, tags stack vertikal, tombol aksi di bawah. Di desktop (`md:`): layout horizontal row.
-- **CategoriesTab**: Ganti `<Table>` dengan card list serupa.
+| Kolom | Tipe | Keterangan |
+|-------|------|------------|
+| id | uuid (PK) | Auto-generated |
+| title | text (wajib) | Nama aplikasi |
+| description | text | Deskripsi singkat |
+| **url** | **text (wajib)** | **Link ke aplikasi -- pengunjung klik untuk pakai** |
+| image_url | text | Screenshot/icon aplikasi |
+| order_index | integer (default 0) | Urutan tampil |
+| is_active | boolean (default true) | Aktif/nonaktif |
+| created_at | timestamptz | Otomatis |
+| updated_at | timestamptz | Otomatis |
 
-### 2. AdminMembers (`src/pages/AdminMembers.tsx`)
-- Ganti `<Table>` dengan card list. Setiap member card menampilkan: nama (bold), nomor WhatsApp, tier selector, status button, dan tanggal. Stack vertikal di mobile, row di desktop.
+RLS: Admin full CRUD, public read active only.
 
-### 3. AdminTutorials (`src/pages/AdminTutorials.tsx`)
-- Sudah menggunakan card layout, tapi tombol-tombol di screenshot terpotong. Perbaiki agar tombol action wrap dengan baik dan tidak overflow.
+## 2. File Baru
 
-### 4. AdminPromoMaterials (`src/pages/AdminPromoMaterials.tsx`)
-- Material item di dalam accordion: badge dan tombol aksi terpotong di mobile. Perbaiki flex layout agar wrap di mobile -- judul dan badges di atas, tombol aksi di bawah.
+1. **`src/hooks/useFreeApps.ts`** -- React Query hook fetch data dari tabel `free_apps`
+2. **`src/pages/AdminFreeApps.tsx`** -- Halaman CRUD admin (pola sama seperti AdminTutorials): daftar card, tombol tambah/edit/hapus/reorder, dialog form dengan field Title, Description, URL, Image URL, Order Index
+
+## 3. File yang Diubah
+
+1. **`src/components/admin/AdminSidebar.tsx`** -- Tambah item "Free Apps" (icon `AppWindow`) di grup KONTEN setelah "Bank Prompt"
+2. **`src/App.tsx`** -- Tambah route `/admin/free-apps` dan import `AdminFreeApps`
 
 ## Detail Teknis
 
-Pola yang digunakan konsisten untuk semua halaman:
+### Migration SQL
+```sql
+CREATE TABLE public.free_apps (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  description text,
+  url text NOT NULL,
+  image_url text,
+  order_index integer NOT NULL DEFAULT 0,
+  is_active boolean DEFAULT true,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
 
-```text
-Mobile:
-+---------------------------+
-| Judul / Nama              |
-| Info sekunder (badge, dll) |
-| [Aksi 1] [Aksi 2]        |
-+---------------------------+
+ALTER TABLE public.free_apps ENABLE ROW LEVEL SECURITY;
 
-Desktop (md:):
-+-----------------------------------------------+
-| Judul / Nama | Info | Badge | [Aksi]          |
-+-----------------------------------------------+
+CREATE POLICY "Admins can do everything on free_apps"
+  ON public.free_apps FOR ALL
+  USING (is_admin(auth.uid()));
+
+CREATE POLICY "Public can view active free_apps"
+  ON public.free_apps FOR SELECT
+  USING (is_active = true);
+
+CREATE TRIGGER update_free_apps_updated_at
+  BEFORE UPDATE ON public.free_apps
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 ```
 
-### File yang diubah:
-1. **`src/pages/AdminPrompts.tsx`** -- Ganti 2 Table (Prompts + Kategori) dengan responsive card list
-2. **`src/pages/AdminMembers.tsx`** -- Ganti Table dengan responsive card list
-3. **`src/pages/AdminTutorials.tsx`** -- Minor fix pada button overflow
-4. **`src/pages/AdminPromoMaterials.tsx`** -- Fix flex wrap pada material items di accordion
-
+### Pola UI AdminFreeApps
+Mengikuti pola AdminTutorials -- card list responsif mobile, dialog form untuk add/edit, alert dialog untuk delete, tombol reorder naik/turun.
