@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 import { Plus, Pencil, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -63,22 +63,21 @@ const CategoriesTab = () => {
         <h2 className="text-lg font-semibold">Kategori Prompt</h2>
         <Button size="sm" onClick={openNew} className="gap-1"><Plus className="w-4 h-4" /> Tambah</Button>
       </div>
-      <Table>
-        <TableHeader><TableRow><TableHead>Nama</TableHead><TableHead>Deskripsi</TableHead><TableHead>Urutan</TableHead><TableHead className="w-24">Aksi</TableHead></TableRow></TableHeader>
-        <TableBody>
-          {(categories ?? []).map(c => (
-            <TableRow key={c.id}>
-              <TableCell className="font-medium">{c.name}</TableCell>
-              <TableCell className="text-muted-foreground text-sm">{c.description ?? '-'}</TableCell>
-              <TableCell>{c.order_index}</TableCell>
-              <TableCell className="flex gap-1">
-                <Button size="icon" variant="ghost" onClick={() => openEdit(c)}><Pencil className="w-4 h-4" /></Button>
-                <Button size="icon" variant="ghost" onClick={() => handleDelete(c.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <div className="space-y-2">
+        {(categories ?? []).map(c => (
+          <div key={c.id} className="border rounded-lg p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-medium">{c.name}</p>
+              <p className="text-muted-foreground text-sm">{c.description ?? '-'}</p>
+              <p className="text-xs text-muted-foreground">Urutan: {c.order_index}</p>
+            </div>
+            <div className="flex gap-1 shrink-0">
+              <Button size="icon" variant="ghost" onClick={() => openEdit(c)}><Pencil className="w-4 h-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => handleDelete(c.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+      </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
@@ -193,33 +192,28 @@ const PromptsTab = () => {
         <h2 className="text-lg font-semibold">Daftar Prompt</h2>
         <Button size="sm" onClick={openNew} className="gap-1"><Plus className="w-4 h-4" /> Tambah</Button>
       </div>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Judul</TableHead>
-            <TableHead>Kategori</TableHead>
-            <TableHead>Tags</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="w-24">Aksi</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {(prompts ?? []).map(p => (
-            <TableRow key={p.id}>
-              <TableCell className="font-medium max-w-[200px] truncate">{p.title}</TableCell>
-              <TableCell><Badge variant="secondary">{p.prompt_categories?.name ?? '-'}</Badge></TableCell>
-              <TableCell>
-                <div className="flex flex-wrap gap-1">{(p.tags ?? []).map(t => <Badge key={t} variant="outline" className="text-xs">{t}</Badge>)}</div>
-              </TableCell>
-              <TableCell><Badge variant={p.status === 'published' ? 'default' : 'secondary'}>{p.status}</Badge></TableCell>
-              <TableCell className="flex gap-1">
-                <Button size="icon" variant="ghost" onClick={() => openEdit(p)}><Pencil className="w-4 h-4" /></Button>
-                <Button size="icon" variant="ghost" onClick={() => handleDelete(p.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <div className="space-y-2">
+        {(prompts ?? []).map(p => (
+          <div key={p.id} className="border rounded-lg p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+            <div className="min-w-0 space-y-1">
+              <p className="font-medium truncate">{p.title}</p>
+              <div className="flex flex-wrap gap-1 items-center">
+                <Badge variant="secondary">{p.prompt_categories?.name ?? '-'}</Badge>
+                <Badge variant={p.status === 'published' ? 'default' : 'secondary'}>{p.status}</Badge>
+              </div>
+              {(p.tags ?? []).length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {(p.tags ?? []).map(t => <Badge key={t} variant="outline" className="text-xs">{t}</Badge>)}
+                </div>
+              )}
+            </div>
+            <div className="flex gap-1 shrink-0">
+              <Button size="icon" variant="ghost" onClick={() => openEdit(p)}><Pencil className="w-4 h-4" /></Button>
+              <Button size="icon" variant="ghost" onClick={() => handleDelete(p.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+            </div>
+          </div>
+        ))}
+      </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

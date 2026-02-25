@@ -3,7 +3,7 @@ import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -72,61 +72,54 @@ const AdminMembers = () => {
             {[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}
           </div>
         ) : members && members.length > 0 ? (
-          <div className="border rounded-lg overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nama</TableHead>
-                  <TableHead>WhatsApp</TableHead>
-                  <TableHead>Tier</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Terdaftar</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {members.map(member => (
-                  <TableRow key={member.id}>
-                    <TableCell className="font-medium">{member.full_name}</TableCell>
-                    <TableCell>{member.whatsapp || '-'}</TableCell>
-                    <TableCell>
-                      <Select
-                        value={member.tier}
-                        onValueChange={(value) =>
-                          updateMember.mutate({ id: member.id, updates: { tier: value } })
-                        }
-                      >
-                        <SelectTrigger className="w-32">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="free">Free</SelectItem>
-                          <SelectItem value="premium">Premium</SelectItem>
-                          <SelectItem value="vip">VIP</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          updateMember.mutate({ id: member.id, updates: { is_approved: !member.is_approved } })
-                        }
-                      >
-                        {member.is_approved ? (
-                          <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</>
-                        ) : (
-                          <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>
-                        )}
-                      </Button>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+          <div className="space-y-3">
+            {members.map(member => (
+              <div key={member.id} className="border rounded-lg p-3 space-y-3">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold truncate">{member.full_name}</p>
+                    <p className="text-sm text-muted-foreground">{member.whatsapp || '-'}</p>
+                    <p className="text-xs text-muted-foreground md:hidden">
                       {new Date(member.created_at).toLocaleDateString('id-ID')}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select
+                      value={member.tier}
+                      onValueChange={(value) =>
+                        updateMember.mutate({ id: member.id, updates: { tier: value } })
+                      }
+                    >
+                      <SelectTrigger className="w-28 h-8">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="free">Free</SelectItem>
+                        <SelectItem value="premium">Premium</SelectItem>
+                        <SelectItem value="vip">VIP</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8"
+                      onClick={() =>
+                        updateMember.mutate({ id: member.id, updates: { is_approved: !member.is_approved } })
+                      }
+                    >
+                      {member.is_approved ? (
+                        <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</>
+                      ) : (
+                        <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>
+                      )}
+                    </Button>
+                    <span className="hidden md:inline text-xs text-muted-foreground">
+                      {new Date(member.created_at).toLocaleDateString('id-ID')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           <p className="text-center py-12 text-muted-foreground">Belum ada member terdaftar</p>
