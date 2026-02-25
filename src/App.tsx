@@ -20,6 +20,7 @@ import AdminTutorials from "./pages/AdminTutorials";
 import AdminMembers from "./pages/AdminMembers";
 import AdminPromoMaterials from "./pages/AdminPromoMaterials";
 import AdminPrompts from "./pages/AdminPrompts";
+import AdminFreeApps from "./pages/AdminFreeApps";
 import BankPrompt from "./pages/BankPrompt";
 import BankPromptDetail from "./pages/BankPromptDetail";
 import Tutorials from "./pages/Tutorials";
@@ -52,6 +53,7 @@ const App = () => (
           <Route path="/admin/members" element={<AdminMembers />} />
           <Route path="/admin/promo-materials" element={<AdminPromoMaterials />} />
           <Route path="/admin/prompts" element={<AdminPrompts />} />
+          <Route path="/admin/free-apps" element={<AdminFreeApps />} />
           <Route path="/bank-prompt" element={<BankPrompt />} />
           <Route path="/bank-prompt/:id" element={<BankPromptDetail />} />
           <Route path="/tutorials" element={<Tutorials />} />

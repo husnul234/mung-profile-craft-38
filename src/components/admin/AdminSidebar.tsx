@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const sidebarGroups = [
@@ -20,6 +20,7 @@ const sidebarGroups = [
       { label: 'Workshop & Training', path: '/admin/workshops', icon: Presentation },
       { label: 'Tutorials', path: '/admin/tutorials', icon: Youtube },
       { label: 'Bank Prompt', path: '/admin/prompts', icon: BookOpen },
+      { label: 'Free Apps', path: '/admin/free-apps', icon: AppWindow },
     ],
   },
   {
