@@ -1,139 +1,136 @@
 
 
-# Tambah CRUD CustomGPT/Gems dan Others
+# Tambah Fitur Portfolio di Biopage
 
 ## Ringkasan
-Menambahkan dua modul CRUD baru di admin panel, masing-masing dengan tabel database, halaman admin, halaman publik, dan integrasi di Curated Resources -- mengikuti pola yang sama seperti Free Apps.
+Menambahkan halaman Portfolio untuk menampilkan semua karya kamu -- baik web, web app, CustomGPT, maupun Custom Gems -- dengan kategori yang jelas (Client Work, Paid Product, Free, Personal). Portfolio ini bisa dikelola dari admin dan ditampilkan di halaman publik.
 
-## 1. CustomGPT/Gems
+## Kenapa Portfolio Penting?
+Portfolio berbeda dari Free Apps atau CustomGPT/Gems karena Portfolio adalah **showcase semua karya** dalam satu tempat, termasuk yang berbayar dan untuk client. Ini menjadi bukti kredibilitas dan profesionalisme.
 
-Koleksi link custom GPT yang sudah kamu buat. Pengunjung bisa klik untuk langsung menggunakan GPT tersebut.
+---
 
-### Database: Tabel `custom_gpts`
+## 1. Database: Tabel `portfolios`
+
 | Kolom | Tipe | Keterangan |
 |-------|------|------------|
 | id | uuid (PK) | Auto-generated |
-| title | text (wajib) | Nama GPT |
+| title | text (wajib) | Nama karya |
 | description | text | Deskripsi singkat |
-| url | text (wajib) | Link ke ChatGPT/Gemini |
-| image_url | text | Icon/screenshot GPT |
+| url | text | Link ke karya (opsional, karena personal project mungkin tidak punya link publik) |
+| image_url | text | Screenshot/preview |
+| category | text (wajib) | Kategori: `client`, `paid`, `free`, `personal` |
+| type | text (wajib) | Jenis karya: `website`, `web_app`, `custom_gpt`, `custom_gem`, `other` |
+| tags | text[] | Tag tambahan untuk filtering (misal: "education", "AI", "productivity") |
+| is_featured | boolean | Tampil di bagian atas / highlight |
 | order_index | integer | Urutan tampil |
 | is_active | boolean | Aktif/nonaktif |
 | created_at, updated_at | timestamptz | Otomatis |
 
-RLS: Admin full CRUD, public read active only.
-
-### File Baru
-- `src/hooks/useCustomGpts.ts` -- React Query hook
-- `src/pages/AdminCustomGpts.tsx` -- Halaman CRUD admin
-- `src/pages/CustomGpts.tsx` -- Halaman publik galeri GPT (route `/custom-gpts`)
-
-### Halaman Publik
-Grid card mirip Free Apps: gambar preview, judul, deskripsi, dan link langsung ke GPT di tab baru.
+### RLS
+- Admin: full CRUD
+- Public: read active only
 
 ---
 
-## 2. Others
+## 2. File Baru
 
-Resources lain-lain yang tidak masuk kategori Tutorial, Bank Prompt, Free Apps, atau CustomGPT/Gems.
+### `src/hooks/usePortfolios.ts`
+React Query hook untuk fetch data portfolio, dengan opsi filter by category/type.
 
-### Database: Tabel `other_resources`
-| Kolom | Tipe | Keterangan |
-|-------|------|------------|
-| id | uuid (PK) | Auto-generated |
-| title | text (wajib) | Nama resource |
-| description | text | Deskripsi singkat |
-| url | text (wajib) | Link ke resource |
-| image_url | text | Screenshot/icon |
-| order_index | integer | Urutan tampil |
-| is_active | boolean | Aktif/nonaktif |
-| created_at, updated_at | timestamptz | Otomatis |
+### `src/pages/AdminPortfolios.tsx`
+Halaman admin CRUD mengikuti pola AdminFreeApps:
+- Form: Title, Description, URL, Image URL, Category (dropdown), Type (dropdown), Tags (comma-separated input), Is Featured (checkbox), Order Index
+- Card list dengan badge kategori dan tipe
+- Reorder naik/turun
 
-RLS: Admin full CRUD, public read active only.
-
-### File Baru
-- `src/hooks/useOtherResources.ts` -- React Query hook
-- `src/pages/AdminOtherResources.tsx` -- Halaman CRUD admin
-- `src/pages/OtherResources.tsx` -- Halaman publik (route `/other-resources`)
+### `src/pages/Portfolio.tsx`
+Halaman publik `/portfolio` dengan:
+- Header dengan judul dan deskripsi singkat
+- Filter tabs berdasarkan kategori (All / Client Work / Paid Product / Free / Personal)
+- Grid card responsif dengan:
+  - Preview image
+  - Badge kategori (warna berbeda per kategori) dan badge tipe
+  - Judul dan deskripsi
+  - Link "Lihat Karya" jika ada URL
+- Item yang `is_featured` tampil lebih besar atau punya badge khusus
 
 ---
 
-## 3. Perubahan pada File yang Ada
+## 3. File yang Diubah
 
 ### `src/components/admin/AdminSidebar.tsx`
-Tambah dua menu baru di grup KONTEN:
-- "CustomGPT/Gems" (icon: `Sparkles`)
-- "Others" (icon: `FolderOpen`)
+Tambah "Portfolio" (icon: `Briefcase`) di grup KONTEN.
 
 ### `src/App.tsx`
-Tambah 4 route baru:
-- `/admin/custom-gpts` -- AdminCustomGpts
-- `/admin/other-resources` -- AdminOtherResources
-- `/custom-gpts` -- halaman publik CustomGpts
-- `/other-resources` -- halaman publik OtherResources
+Tambah 2 route:
+- `/admin/portfolios` -- AdminPortfolios
+- `/portfolio` -- halaman publik
 
-### Database: Update `free_resources`
-Update link pada record "CustomGPT Gems" menjadi `/custom-gpts` (internal route) dan "Others" menjadi `/other-resources` (internal route), agar navigasi dari Curated Resources mengarah ke halaman internal baru.
+### `src/pages/Index.tsx`
+Tambah tombol/link ke Portfolio di biopage (mirip tombol Member Area yang sudah ada), ditempatkan setelah Curated Resources.
 
 ---
 
 ## Detail Teknis
 
-### Migration SQL (1 migration, 2 tabel)
+### Migration SQL
 ```sql
--- Tabel custom_gpts
-CREATE TABLE public.custom_gpts (
+CREATE TABLE public.portfolios (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title text NOT NULL,
   description text,
-  url text NOT NULL,
+  url text,
   image_url text,
+  category text NOT NULL DEFAULT 'personal',
+  type text NOT NULL DEFAULT 'other',
+  tags text[] DEFAULT '{}',
+  is_featured boolean DEFAULT false,
   order_index integer NOT NULL DEFAULT 0,
   is_active boolean DEFAULT true,
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now()
 );
-ALTER TABLE public.custom_gpts ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Admins can do everything on custom_gpts"
-  ON public.custom_gpts FOR ALL USING (is_admin(auth.uid()));
-CREATE POLICY "Public can view active custom_gpts"
-  ON public.custom_gpts FOR SELECT USING (is_active = true);
-CREATE TRIGGER update_custom_gpts_updated_at
-  BEFORE UPDATE ON public.custom_gpts
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
--- Tabel other_resources
-CREATE TABLE public.other_resources (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title text NOT NULL,
-  description text,
-  url text NOT NULL,
-  image_url text,
-  order_index integer NOT NULL DEFAULT 0,
-  is_active boolean DEFAULT true,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now()
-);
-ALTER TABLE public.other_resources ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Admins can do everything on other_resources"
-  ON public.other_resources FOR ALL USING (is_admin(auth.uid()));
-CREATE POLICY "Public can view active other_resources"
-  ON public.other_resources FOR SELECT USING (is_active = true);
-CREATE TRIGGER update_other_resources_updated_at
-  BEFORE UPDATE ON public.other_resources
+ALTER TABLE public.portfolios ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Admins can do everything on portfolios"
+  ON public.portfolios FOR ALL
+  USING (is_admin(auth.uid()));
+
+CREATE POLICY "Public can view active portfolios"
+  ON public.portfolios FOR SELECT
+  USING (is_active = true);
+
+CREATE TRIGGER update_portfolios_updated_at
+  BEFORE UPDATE ON public.portfolios
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 ```
+
+### Kategori dan Warna Badge
+| Kategori | Label | Warna |
+|----------|-------|-------|
+| client | Client Work | blue |
+| paid | Paid Product | emerald/green |
+| free | Free | amber/yellow |
+| personal | Personal | purple |
+
+### Tipe Karya
+| Value | Label |
+|-------|-------|
+| website | Website |
+| web_app | Web App |
+| custom_gpt | Custom GPT |
+| custom_gem | Custom Gem |
+| other | Lainnya |
 
 ### Ringkasan File
 | Aksi | File |
 |------|------|
-| Baru | `src/hooks/useCustomGpts.ts` |
-| Baru | `src/hooks/useOtherResources.ts` |
-| Baru | `src/pages/AdminCustomGpts.tsx` |
-| Baru | `src/pages/AdminOtherResources.tsx` |
-| Baru | `src/pages/CustomGpts.tsx` |
-| Baru | `src/pages/OtherResources.tsx` |
+| Baru | `src/hooks/usePortfolios.ts` |
+| Baru | `src/pages/AdminPortfolios.tsx` |
+| Baru | `src/pages/Portfolio.tsx` |
 | Ubah | `src/components/admin/AdminSidebar.tsx` |
 | Ubah | `src/App.tsx` |
-| Data | Update 2 record di `free_resources` (link internal) |
+| Ubah | `src/pages/Index.tsx` |
 
