@@ -1,64 +1,45 @@
 
 
-# Tampilkan Email Member & Reset Password via Admin
+# Reset Password: Admin Langsung Set Password Baru
 
-## Masalah
-1. Email member tidak tampil di halaman Admin Members karena email tersimpan di sistem autentikasi (bukan di tabel `member_profiles`)
-2. Belum ada fitur reset password member dari dashboard admin
+## Perubahan
 
-## Solusi
+Mengubah alur reset password dari "generate link" menjadi admin langsung mengetik password baru dan menyimpannya. Seperti di contoh screenshot.
 
-### 1. Edge Function: `admin-manage-members`
-Buat satu edge function yang menangani dua operasi:
-- **GET**: Mengambil daftar user dari sistem auth (termasuk email) dan menggabungkannya dengan data `member_profiles`
-- **POST** (action: `reset-password`): Generate link reset password untuk member tertentu, lalu admin bisa salin dan kirim via WhatsApp
+---
 
-Edge function ini menggunakan service role key untuk mengakses data auth dan hanya bisa diakses oleh admin (validasi `is_admin` di server).
+## 1. Edge Function (`admin-manage-members/index.ts`)
 
-### 2. Update Halaman Admin Members
-Perubahan di `AdminMembers.tsx`:
-- Tampilkan **email** member di bawah nama (menggunakan data dari edge function)
-- Tambah tombol **"Reset Password"** di setiap baris member
-- Saat diklik, muncul dialog konfirmasi lalu memanggil edge function
-- Hasilnya: link reset password yang bisa disalin admin dan dikirim ke member via WA
+Ubah handler POST `reset-password`:
+- Terima field `new_password` dari body request (bukan hanya `user_id`)
+- Validasi password minimal 6 karakter
+- Gunakan `adminClient.auth.admin.updateUserById(targetUserId, { password: new_password })` untuk langsung set password baru
+- Return success/error response
 
-### Alur Reset Password
-```text
-Admin klik "Reset Password"
-  -> Konfirmasi dialog
-  -> Edge function generate reset link via auth.admin API
-  -> Link ditampilkan di dialog dengan tombol "Salin Link"
-  -> Admin kirim link ke member via WhatsApp
-```
+## 2. Admin UI (`AdminMembers.tsx`)
+
+Ubah dialog reset password:
+- Hapus logika generate link dan copy link
+- Ganti state dialog: tambah field `newPassword` dan `showPassword`
+- Saat admin klik "Reset Password" di list, tampilkan dialog dengan:
+  - Teks: "Reset password untuk: **email@member.com**"
+  - Input "Password Baru" dengan toggle show/hide password (icon Eye/EyeOff)
+  - Helper text: "Password baru harus minimal 6 karakter. Jangan lupa untuk memberitahukan password ini ke pengguna."
+  - Tombol "Batal" dan "Reset Password" (merah/destructive)
+- Validasi: tombol disabled jika password kurang dari 6 karakter
+- Saat submit, kirim `{ action: 'reset-password', user_id, new_password }` ke edge function
+- Tampilkan toast sukses/gagal
 
 ---
 
 ## Detail Teknis
 
-### Edge Function `supabase/functions/admin-manage-members/index.ts`
+### File yang diubah
 
-**GET** - Ambil semua user + email:
-- Gunakan `supabase.auth.admin.listUsers()` dengan service role
-- Join dengan `member_profiles` berdasarkan `user_id`
-- Validasi pemanggil adalah admin via `is_admin()`
-
-**POST** - Reset password:
-- Body: `{ action: "reset-password", user_id: "..." }`
-- Gunakan `supabase.auth.admin.generateLink({ type: 'recovery', email })` untuk generate link
-- Return link ke admin
-- Validasi pemanggil adalah admin
-
-### Perubahan `src/pages/AdminMembers.tsx`
-- Fetch data member dari edge function (bukan langsung dari tabel)
-- Tambah kolom email di setiap card member
-- Tambah tombol "Reset Password" dengan icon `KeyRound`
-- Dialog konfirmasi + tampilan link hasil reset dengan tombol copy
-
-### File yang Diubah/Baru
-| Aksi | File |
-|------|------|
-| Baru | `supabase/functions/admin-manage-members/index.ts` |
-| Ubah | `src/pages/AdminMembers.tsx` |
+| File | Perubahan |
+|------|-----------|
+| `supabase/functions/admin-manage-members/index.ts` | Ganti `generateLink` dengan `updateUserById({ password })` |
+| `src/pages/AdminMembers.tsx` | Ubah dialog dari "copy link" menjadi form input password baru |
 
 ### Tidak ada perubahan database.
 
