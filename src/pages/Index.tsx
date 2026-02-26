@@ -49,6 +49,19 @@ const Index = () => {
           <div className="space-y-4">
             {/* CTA Buttons */}
             <div className="space-y-3">
+              <button
+                onClick={() => navigate('/portfolio')}
+                className="w-full flex items-center gap-3 p-4 rounded-xl bg-gradient-to-br from-amber-500/90 to-orange-500/80 text-white shadow-lg hover:shadow-xl transition-shadow text-left"
+              >
+                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                  <Briefcase className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-bold">My Portfolio</p>
+                  <p className="text-[11px] text-white/90">50+ karya digital — web, app, AI tools untuk klien & publik</p>
+                </div>
+                <ExternalLink className="w-4 h-4 text-white/70 shrink-0" />
+              </button>
               <CtaCard />
               <GuruMahirCard />
             </div>
@@ -68,19 +81,6 @@ const Index = () => {
             <CompactResourcesCard />
             <CompactTutorialCard />
 
-            {/* Portfolio CTA */}
-            <button
-              onClick={() => navigate('/portfolio')}
-              className="w-full flex items-center gap-3 p-3 rounded-xl bg-accent/50 border border-border/50 hover:bg-accent transition-colors text-left"
-            >
-              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
-                <Briefcase className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground">Portfolio</p>
-                <p className="text-xs text-muted-foreground">Lihat semua karya web, app, GPT & Gems</p>
-              </div>
-            </button>
 
             {/* Member Area CTA */}
             <button
