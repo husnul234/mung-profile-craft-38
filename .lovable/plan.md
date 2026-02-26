@@ -1,61 +1,64 @@
 
 
-# Upgrade Portfolio: Posisi & Copywriting
+# Tampilkan Email Member & Reset Password via Admin
 
-## 1. Pindahkan Kartu Portfolio ke Atas CTA (Index.tsx)
+## Masalah
+1. Email member tidak tampil di halaman Admin Members karena email tersimpan di sistem autentikasi (bukan di tabel `member_profiles`)
+2. Belum ada fitur reset password member dari dashboard admin
 
-Kartu Portfolio akan dipindahkan dari posisi saat ini (setelah Tutorial) ke **paling atas**, tepat sebelum CtaCard "Vibe Coding for Teacher". Desainnya akan diubah menjadi lebih eye-catching dengan gradient warna yang kontras:
+## Solusi
 
-- Gradient: `from-amber-500/90 to-orange-500/80` (warm orange-amber, kontras kuat terhadap tema gelap maupun terang)
-- Teks putih untuk judul dan deskripsi
-- Icon Briefcase dalam lingkaran putih transparan
-- Chevron/arrow di sisi kanan untuk mengundang klik
-- Copywriting baru yang lebih "menjual":
-  - **Judul**: "My Portfolio"
-  - **Deskripsi**: "50+ karya digital — web, app, AI tools untuk klien & publik"
+### 1. Edge Function: `admin-manage-members`
+Buat satu edge function yang menangani dua operasi:
+- **GET**: Mengambil daftar user dari sistem auth (termasuk email) dan menggabungkannya dengan data `member_profiles`
+- **POST** (action: `reset-password`): Generate link reset password untuk member tertentu, lalu admin bisa salin dan kirim via WhatsApp
 
-### Perubahan di `src/pages/Index.tsx`:
-- Hapus blok Portfolio CTA dari posisi lama (baris 71-83)
-- Tambahkan komponen Portfolio CTA baru di dalam `<div className="space-y-3">` sebelum CtaCard, dengan styling gradient amber-orange
+Edge function ini menggunakan service role key untuk mengakses data auth dan hanya bisa diakses oleh admin (validasi `is_admin` di server).
 
-Urutan baru:
+### 2. Update Halaman Admin Members
+Perubahan di `AdminMembers.tsx`:
+- Tampilkan **email** member di bawah nama (menggunakan data dari edge function)
+- Tambah tombol **"Reset Password"** di setiap baris member
+- Saat diklik, muncul dialog konfirmasi lalu memanggil edge function
+- Hasilnya: link reset password yang bisa disalin admin dan dikirim ke member via WA
+
+### Alur Reset Password
+```text
+Admin klik "Reset Password"
+  -> Konfirmasi dialog
+  -> Edge function generate reset link via auth.admin API
+  -> Link ditampilkan di dialog dengan tombol "Salin Link"
+  -> Admin kirim link ke member via WhatsApp
 ```
-Portfolio CTA (gradient amber-orange, eye-catching)
-CtaCard (Vibe Coding)
-GuruMahirCard (Join Community)
-```
-
----
-
-## 2. Upgrade Copywriting Halaman Portfolio (Portfolio.tsx)
-
-Ganti teks header dan deskripsi di halaman `/portfolio` menjadi lebih profesional:
-
-**Sebelum:**
-- Judul: "Portfolio"
-- Deskripsi: "Showcase karya -- web, web app, Custom GPT, Custom Gem, dan lainnya."
-
-**Sesudah:**
-- Judul: "Portfolio"
-- Deskripsi: "Hasil nyata dari kolaborasi dengan klien, produk digital yang sudah digunakan ratusan pengguna, dan tools AI yang mempercepat produktivitas."
-
-Juga update teks kosong:
-- Sebelum: "Belum ada karya di kategori ini."
-- Sesudah: "Karya untuk kategori ini segera hadir."
-
-Dan teks link di card:
-- Sebelum: "Lihat Karya"
-- Sesudah: "Lihat Project"
 
 ---
 
 ## Detail Teknis
 
-### File yang diubah:
+### Edge Function `supabase/functions/admin-manage-members/index.ts`
 
-| File | Perubahan |
-|------|-----------|
-| `src/pages/Index.tsx` | Pindahkan Portfolio CTA ke atas CtaCard, ubah styling menjadi gradient amber-orange dengan teks putih, update copywriting |
-| `src/pages/Portfolio.tsx` | Update deskripsi header, empty state text, dan label link |
+**GET** - Ambil semua user + email:
+- Gunakan `supabase.auth.admin.listUsers()` dengan service role
+- Join dengan `member_profiles` berdasarkan `user_id`
+- Validasi pemanggil adalah admin via `is_admin()`
+
+**POST** - Reset password:
+- Body: `{ action: "reset-password", user_id: "..." }`
+- Gunakan `supabase.auth.admin.generateLink({ type: 'recovery', email })` untuk generate link
+- Return link ke admin
+- Validasi pemanggil adalah admin
+
+### Perubahan `src/pages/AdminMembers.tsx`
+- Fetch data member dari edge function (bukan langsung dari tabel)
+- Tambah kolom email di setiap card member
+- Tambah tombol "Reset Password" dengan icon `KeyRound`
+- Dialog konfirmasi + tampilan link hasil reset dengan tombol copy
+
+### File yang Diubah/Baru
+| Aksi | File |
+|------|------|
+| Baru | `supabase/functions/admin-manage-members/index.ts` |
+| Ubah | `src/pages/AdminMembers.tsx` |
 
 ### Tidak ada perubahan database.
+
