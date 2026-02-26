@@ -9,7 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TierBadge } from '@/components/member/TierBadge';
-import { Users, Shield, ShieldOff } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Users, Shield, ShieldOff, KeyRound, Copy, Check } from 'lucide-react';
 
 type MemberTier = 'free' | 'premium' | 'vip';
 
@@ -21,21 +22,32 @@ interface MemberProfile {
   tier: MemberTier;
   is_approved: boolean;
   created_at: string;
+  email: string;
 }
 
 const AdminMembers = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [resetDialog, setResetDialog] = useState<{ open: boolean; member: MemberProfile | null; link: string; loading: boolean }>({
+    open: false, member: null, link: '', loading: false,
+  });
+  const [copied, setCopied] = useState(false);
 
   const { data: members, isLoading } = useQuery({
     queryKey: ['admin-members'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('member_profiles')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data as unknown as MemberProfile[];
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+        {
+          headers: {
+            Authorization: `Bearer ${session?.access_token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      if (!res.ok) throw new Error('Failed to fetch members');
+      return (await res.json()) as MemberProfile[];
     },
   });
 
@@ -55,6 +67,38 @@ const AdminMembers = () => {
       toast({ title: 'Gagal update member', description: e.message, variant: 'destructive' });
     },
   });
+
+  const handleResetPassword = async (member: MemberProfile) => {
+    setResetDialog({ open: true, member, link: '', loading: true });
+    setCopied(false);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${session?.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ action: 'reset-password', user_id: member.user_id }),
+        }
+      );
+      if (!res.ok) throw new Error('Failed to generate reset link');
+      const data = await res.json();
+      setResetDialog(prev => ({ ...prev, link: data.reset_link, loading: false }));
+    } catch (err: any) {
+      toast({ title: 'Gagal generate link reset', description: err.message, variant: 'destructive' });
+      setResetDialog(prev => ({ ...prev, open: false, loading: false }));
+    }
+  };
+
+  const copyLink = () => {
+    navigator.clipboard.writeText(resetDialog.link);
+    setCopied(true);
+    toast({ title: 'Link berhasil disalin!' });
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
     <AdminLayout title="Kelola Member">
@@ -78,6 +122,7 @@ const AdminMembers = () => {
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{member.full_name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{member.email || '-'}</p>
                     <p className="text-sm text-muted-foreground">{member.whatsapp || '-'}</p>
                     <p className="text-xs text-muted-foreground md:hidden">
                       {new Date(member.created_at).toLocaleDateString('id-ID')}
@@ -113,6 +158,14 @@ const AdminMembers = () => {
                         <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>
                       )}
                     </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8"
+                      onClick={() => handleResetPassword(member)}
+                    >
+                      <KeyRound className="w-4 h-4 mr-1" /> Reset Password
+                    </Button>
                     <span className="hidden md:inline text-xs text-muted-foreground">
                       {new Date(member.created_at).toLocaleDateString('id-ID')}
                     </span>
@@ -125,6 +178,42 @@ const AdminMembers = () => {
           <p className="text-center py-12 text-muted-foreground">Belum ada member terdaftar</p>
         )}
       </div>
+
+      {/* Reset Password Dialog */}
+      <Dialog open={resetDialog.open} onOpenChange={(open) => !open && setResetDialog(prev => ({ ...prev, open: false }))}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset Password</DialogTitle>
+            <DialogDescription>
+              {resetDialog.member
+                ? `Generate link reset password untuk ${resetDialog.member.full_name} (${resetDialog.member.email})`
+                : ''}
+            </DialogDescription>
+          </DialogHeader>
+          {resetDialog.loading ? (
+            <div className="py-6 text-center text-sm text-muted-foreground">Generating link...</div>
+          ) : resetDialog.link ? (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">Salin link di bawah ini dan kirim ke member via WhatsApp:</p>
+              <div className="flex gap-2">
+                <input
+                  readOnly
+                  value={resetDialog.link}
+                  className="flex-1 text-xs border rounded px-2 py-1.5 bg-muted truncate"
+                />
+                <Button size="sm" onClick={copyLink}>
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResetDialog(prev => ({ ...prev, open: false }))}>
+              Tutup
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 };
