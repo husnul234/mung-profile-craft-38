@@ -62,7 +62,7 @@ export default function Portfolio() {
 
         <div className="mb-6">
           <h1 className="text-2xl font-bold">Portfolio</h1>
-          <p className="text-sm text-muted-foreground mt-1">Showcase karya — web, web app, Custom GPT, Custom Gem, dan lainnya.</p>
+          <p className="text-sm text-muted-foreground mt-1">Hasil nyata dari kolaborasi dengan klien, produk digital yang sudah digunakan ratusan pengguna, dan tools AI yang mempercepat produktivitas.</p>
         </div>
 
         <Tabs value={activeCategory} onValueChange={setActiveCategory} className="mb-6">
@@ -80,7 +80,7 @@ export default function Portfolio() {
             {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-48 rounded-xl" />)}
           </div>
         ) : sorted.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-12">Belum ada karya di kategori ini.</p>
+          <p className="text-sm text-muted-foreground text-center py-12">Karya untuk kategori ini segera hadir.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {sorted.map(item => (
@@ -120,7 +120,7 @@ export default function Portfolio() {
                       onClick={() => trackClick('portfolio', 'outbound', item.id, item.title)}
                       className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1"
                     >
-                      Lihat Karya <ExternalLink className="w-3 h-3" />
+                      Lihat Project <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
                 </div>
