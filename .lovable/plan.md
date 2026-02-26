@@ -1,45 +1,18 @@
 
 
-# Reset Password: Admin Langsung Set Password Baru
+# Fix: Mobile Sidebar Menu Tidak Bisa Scroll
 
-## Perubahan
+## Masalah
+Di mobile view, sidebar menu (Sheet) tidak bisa di-scroll karena `<nav>` tidak memiliki batasan tinggi yang tepat. Properti `overflow-y-auto` hanya berfungsi jika elemen memiliki tinggi maksimum yang terdefinisi.
 
-Mengubah alur reset password dari "generate link" menjadi admin langsung mengetik password baru dan menyimpannya. Seperti di contoh screenshot.
+## Solusi
 
----
+### File: `src/components/admin/AdminSidebar.tsx`
 
-## 1. Edge Function (`admin-manage-members/index.ts`)
+Ubah struktur `SheetContent` agar menggunakan layout flex column dengan tinggi penuh, sehingga `<nav>` mendapat sisa ruang dan bisa scroll:
 
-Ubah handler POST `reset-password`:
-- Terima field `new_password` dari body request (bukan hanya `user_id`)
-- Validasi password minimal 6 karakter
-- Gunakan `adminClient.auth.admin.updateUserById(targetUserId, { password: new_password })` untuk langsung set password baru
-- Return success/error response
+- Tambahkan `flex flex-col h-full` pada `SheetContent`
+- Ubah `<nav>` dari `flex-1 overflow-y-auto` menjadi `flex-1 overflow-y-auto min-h-0` (min-h-0 penting agar flex child bisa shrink dan scroll)
 
-## 2. Admin UI (`AdminMembers.tsx`)
-
-Ubah dialog reset password:
-- Hapus logika generate link dan copy link
-- Ganti state dialog: tambah field `newPassword` dan `showPassword`
-- Saat admin klik "Reset Password" di list, tampilkan dialog dengan:
-  - Teks: "Reset password untuk: **email@member.com**"
-  - Input "Password Baru" dengan toggle show/hide password (icon Eye/EyeOff)
-  - Helper text: "Password baru harus minimal 6 karakter. Jangan lupa untuk memberitahukan password ini ke pengguna."
-  - Tombol "Batal" dan "Reset Password" (merah/destructive)
-- Validasi: tombol disabled jika password kurang dari 6 karakter
-- Saat submit, kirim `{ action: 'reset-password', user_id, new_password }` ke edge function
-- Tampilkan toast sukses/gagal
-
----
-
-## Detail Teknis
-
-### File yang diubah
-
-| File | Perubahan |
-|------|-----------|
-| `supabase/functions/admin-manage-members/index.ts` | Ganti `generateLink` dengan `updateUserById({ password })` |
-| `src/pages/AdminMembers.tsx` | Ubah dialog dari "copy link" menjadi form input password baru |
-
-### Tidak ada perubahan database.
+Perubahan kecil, hanya di bagian Sheet mobile (baris ~95-103).
 
