@@ -1,1 +1,4 @@
 project_id = "tllqjlxuzdrmgxrjaxnq"
+
+[functions.admin-manage-members]
+verify_jwt = false
