@@ -1,136 +1,61 @@
 
 
-# Tambah Fitur Portfolio di Biopage
+# Upgrade Portfolio: Posisi & Copywriting
 
-## Ringkasan
-Menambahkan halaman Portfolio untuk menampilkan semua karya kamu -- baik web, web app, CustomGPT, maupun Custom Gems -- dengan kategori yang jelas (Client Work, Paid Product, Free, Personal). Portfolio ini bisa dikelola dari admin dan ditampilkan di halaman publik.
+## 1. Pindahkan Kartu Portfolio ke Atas CTA (Index.tsx)
 
-## Kenapa Portfolio Penting?
-Portfolio berbeda dari Free Apps atau CustomGPT/Gems karena Portfolio adalah **showcase semua karya** dalam satu tempat, termasuk yang berbayar dan untuk client. Ini menjadi bukti kredibilitas dan profesionalisme.
+Kartu Portfolio akan dipindahkan dari posisi saat ini (setelah Tutorial) ke **paling atas**, tepat sebelum CtaCard "Vibe Coding for Teacher". Desainnya akan diubah menjadi lebih eye-catching dengan gradient warna yang kontras:
 
----
+- Gradient: `from-amber-500/90 to-orange-500/80` (warm orange-amber, kontras kuat terhadap tema gelap maupun terang)
+- Teks putih untuk judul dan deskripsi
+- Icon Briefcase dalam lingkaran putih transparan
+- Chevron/arrow di sisi kanan untuk mengundang klik
+- Copywriting baru yang lebih "menjual":
+  - **Judul**: "My Portfolio"
+  - **Deskripsi**: "50+ karya digital — web, app, AI tools untuk klien & publik"
 
-## 1. Database: Tabel `portfolios`
+### Perubahan di `src/pages/Index.tsx`:
+- Hapus blok Portfolio CTA dari posisi lama (baris 71-83)
+- Tambahkan komponen Portfolio CTA baru di dalam `<div className="space-y-3">` sebelum CtaCard, dengan styling gradient amber-orange
 
-| Kolom | Tipe | Keterangan |
-|-------|------|------------|
-| id | uuid (PK) | Auto-generated |
-| title | text (wajib) | Nama karya |
-| description | text | Deskripsi singkat |
-| url | text | Link ke karya (opsional, karena personal project mungkin tidak punya link publik) |
-| image_url | text | Screenshot/preview |
-| category | text (wajib) | Kategori: `client`, `paid`, `free`, `personal` |
-| type | text (wajib) | Jenis karya: `website`, `web_app`, `custom_gpt`, `custom_gem`, `other` |
-| tags | text[] | Tag tambahan untuk filtering (misal: "education", "AI", "productivity") |
-| is_featured | boolean | Tampil di bagian atas / highlight |
-| order_index | integer | Urutan tampil |
-| is_active | boolean | Aktif/nonaktif |
-| created_at, updated_at | timestamptz | Otomatis |
-
-### RLS
-- Admin: full CRUD
-- Public: read active only
+Urutan baru:
+```
+Portfolio CTA (gradient amber-orange, eye-catching)
+CtaCard (Vibe Coding)
+GuruMahirCard (Join Community)
+```
 
 ---
 
-## 2. File Baru
+## 2. Upgrade Copywriting Halaman Portfolio (Portfolio.tsx)
 
-### `src/hooks/usePortfolios.ts`
-React Query hook untuk fetch data portfolio, dengan opsi filter by category/type.
+Ganti teks header dan deskripsi di halaman `/portfolio` menjadi lebih profesional:
 
-### `src/pages/AdminPortfolios.tsx`
-Halaman admin CRUD mengikuti pola AdminFreeApps:
-- Form: Title, Description, URL, Image URL, Category (dropdown), Type (dropdown), Tags (comma-separated input), Is Featured (checkbox), Order Index
-- Card list dengan badge kategori dan tipe
-- Reorder naik/turun
+**Sebelum:**
+- Judul: "Portfolio"
+- Deskripsi: "Showcase karya -- web, web app, Custom GPT, Custom Gem, dan lainnya."
 
-### `src/pages/Portfolio.tsx`
-Halaman publik `/portfolio` dengan:
-- Header dengan judul dan deskripsi singkat
-- Filter tabs berdasarkan kategori (All / Client Work / Paid Product / Free / Personal)
-- Grid card responsif dengan:
-  - Preview image
-  - Badge kategori (warna berbeda per kategori) dan badge tipe
-  - Judul dan deskripsi
-  - Link "Lihat Karya" jika ada URL
-- Item yang `is_featured` tampil lebih besar atau punya badge khusus
+**Sesudah:**
+- Judul: "Portfolio"
+- Deskripsi: "Hasil nyata dari kolaborasi dengan klien, produk digital yang sudah digunakan ratusan pengguna, dan tools AI yang mempercepat produktivitas."
 
----
+Juga update teks kosong:
+- Sebelum: "Belum ada karya di kategori ini."
+- Sesudah: "Karya untuk kategori ini segera hadir."
 
-## 3. File yang Diubah
-
-### `src/components/admin/AdminSidebar.tsx`
-Tambah "Portfolio" (icon: `Briefcase`) di grup KONTEN.
-
-### `src/App.tsx`
-Tambah 2 route:
-- `/admin/portfolios` -- AdminPortfolios
-- `/portfolio` -- halaman publik
-
-### `src/pages/Index.tsx`
-Tambah tombol/link ke Portfolio di biopage (mirip tombol Member Area yang sudah ada), ditempatkan setelah Curated Resources.
+Dan teks link di card:
+- Sebelum: "Lihat Karya"
+- Sesudah: "Lihat Project"
 
 ---
 
 ## Detail Teknis
 
-### Migration SQL
-```sql
-CREATE TABLE public.portfolios (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title text NOT NULL,
-  description text,
-  url text,
-  image_url text,
-  category text NOT NULL DEFAULT 'personal',
-  type text NOT NULL DEFAULT 'other',
-  tags text[] DEFAULT '{}',
-  is_featured boolean DEFAULT false,
-  order_index integer NOT NULL DEFAULT 0,
-  is_active boolean DEFAULT true,
-  created_at timestamptz DEFAULT now(),
-  updated_at timestamptz DEFAULT now()
-);
+### File yang diubah:
 
-ALTER TABLE public.portfolios ENABLE ROW LEVEL SECURITY;
+| File | Perubahan |
+|------|-----------|
+| `src/pages/Index.tsx` | Pindahkan Portfolio CTA ke atas CtaCard, ubah styling menjadi gradient amber-orange dengan teks putih, update copywriting |
+| `src/pages/Portfolio.tsx` | Update deskripsi header, empty state text, dan label link |
 
-CREATE POLICY "Admins can do everything on portfolios"
-  ON public.portfolios FOR ALL
-  USING (is_admin(auth.uid()));
-
-CREATE POLICY "Public can view active portfolios"
-  ON public.portfolios FOR SELECT
-  USING (is_active = true);
-
-CREATE TRIGGER update_portfolios_updated_at
-  BEFORE UPDATE ON public.portfolios
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-```
-
-### Kategori dan Warna Badge
-| Kategori | Label | Warna |
-|----------|-------|-------|
-| client | Client Work | blue |
-| paid | Paid Product | emerald/green |
-| free | Free | amber/yellow |
-| personal | Personal | purple |
-
-### Tipe Karya
-| Value | Label |
-|-------|-------|
-| website | Website |
-| web_app | Web App |
-| custom_gpt | Custom GPT |
-| custom_gem | Custom Gem |
-| other | Lainnya |
-
-### Ringkasan File
-| Aksi | File |
-|------|------|
-| Baru | `src/hooks/usePortfolios.ts` |
-| Baru | `src/pages/AdminPortfolios.tsx` |
-| Baru | `src/pages/Portfolio.tsx` |
-| Ubah | `src/components/admin/AdminSidebar.tsx` |
-| Ubah | `src/App.tsx` |
-| Ubah | `src/pages/Index.tsx` |
-
+### Tidak ada perubahan database.
