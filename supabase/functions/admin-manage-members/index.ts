@@ -82,33 +82,30 @@ Deno.serve(async (req) => {
       const body = await req.json();
       const { action, user_id: targetUserId } = body;
 
-      if (action !== "reset-password" || !targetUserId) {
+      const { new_password } = body;
+
+      if (action !== "reset-password" || !targetUserId || !new_password) {
         return new Response(JSON.stringify({ error: "Invalid request" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      // Get the user's email
-      const { data: targetUser, error: userError } = await adminClient.auth.admin.getUserById(targetUserId);
-      if (userError || !targetUser?.user?.email) {
-        return new Response(JSON.stringify({ error: "User not found" }), {
-          status: 404,
+      if (typeof new_password !== "string" || new_password.length < 6) {
+        return new Response(JSON.stringify({ error: "Password minimal 6 karakter" }), {
+          status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      const { data: linkData, error: linkError } = await adminClient.auth.admin.generateLink({
-        type: "recovery",
-        email: targetUser.user.email,
+      const { error: updateError } = await adminClient.auth.admin.updateUserById(targetUserId, {
+        password: new_password,
       });
 
-      if (linkError) throw linkError;
+      if (updateError) throw updateError;
 
       return new Response(
-        JSON.stringify({
-          reset_link: linkData.properties?.action_link || "",
-        }),
+        JSON.stringify({ success: true }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
