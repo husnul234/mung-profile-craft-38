@@ -23,6 +23,8 @@ import AdminPrompts from "./pages/AdminPrompts";
 import AdminFreeApps from "./pages/AdminFreeApps";
 import AdminCustomGpts from "./pages/AdminCustomGpts";
 import AdminOtherResources from "./pages/AdminOtherResources";
+import AdminPortfolios from "./pages/AdminPortfolios";
+import Portfolio from "./pages/Portfolio";
 import BankPrompt from "./pages/BankPrompt";
 import BankPromptDetail from "./pages/BankPromptDetail";
 import Tutorials from "./pages/Tutorials";
@@ -67,6 +69,8 @@ const App = () => (
           <Route path="/free-apps" element={<FreeApps />} />
           <Route path="/custom-gpts" element={<CustomGpts />} />
           <Route path="/other-resources" element={<OtherResources />} />
+          <Route path="/admin/portfolios" element={<AdminPortfolios />} />
+          <Route path="/portfolio" element={<Portfolio />} />
           <Route path="/member/register" element={<MemberRegister />} />
           <Route path="/member/login" element={<MemberLogin />} />
           <Route path="/member/dashboard" element={<MemberDashboard />} />
