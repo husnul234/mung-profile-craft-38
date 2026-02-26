@@ -1,0 +1,352 @@
+import { useState } from 'react';
+import { AdminLayout } from '@/components/admin/AdminLayout';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, Star } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { usePortfolios, Portfolio } from '@/hooks/usePortfolios';
+
+const CATEGORIES = [
+  { value: 'client', label: 'Client Work' },
+  { value: 'paid', label: 'Paid Product' },
+  { value: 'free', label: 'Free' },
+  { value: 'personal', label: 'Personal' },
+];
+
+const TYPES = [
+  { value: 'website', label: 'Website' },
+  { value: 'web_app', label: 'Web App' },
+  { value: 'custom_gpt', label: 'Custom GPT' },
+  { value: 'custom_gem', label: 'Custom Gem' },
+  { value: 'other', label: 'Lainnya' },
+];
+
+const categoryColors: Record<string, string> = {
+  client: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+  paid: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200',
+  free: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200',
+  personal: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+};
+
+const schema = z.object({
+  title: z.string().trim().min(1, 'Title wajib diisi').max(200),
+  description: z.string().trim().optional().or(z.literal('')),
+  url: z.string().trim().optional().or(z.literal('')),
+  image_url: z.string().trim().optional().or(z.literal('')),
+  category: z.string().min(1),
+  type: z.string().min(1),
+  tags: z.string().trim().optional().or(z.literal('')),
+  is_featured: z.boolean().default(false),
+  order_index: z.coerce.number().int().min(0).default(0),
+});
+
+type FormData = z.infer<typeof schema>;
+
+export default function AdminPortfolios() {
+  const { data: items, isLoading, error } = usePortfolios();
+  const queryClient = useQueryClient();
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Portfolio | null>(null);
+  const [deleteItem, setDeleteItem] = useState<Portfolio | null>(null);
+
+  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: { title: '', description: '', url: '', image_url: '', category: 'personal', type: 'other', tags: '', is_featured: false, order_index: 0 },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const tags = formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
+      const { error } = await supabase.from('portfolios' as any).insert([{
+        title: formData.title,
+        description: formData.description || null,
+        url: formData.url || null,
+        image_url: formData.image_url || null,
+        category: formData.category,
+        type: formData.type,
+        tags,
+        is_featured: formData.is_featured,
+        order_index: formData.order_index,
+        is_active: true,
+      }]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['portfolios'] });
+      toast.success('Portfolio berhasil ditambahkan!');
+      setIsDialogOpen(false);
+      reset();
+    },
+    onError: (error: any) => toast.error(`Gagal: ${error.message}`),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, formData }: { id: string; formData: FormData }) => {
+      const tags = formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
+      const { error } = await supabase.from('portfolios' as any).update({
+        title: formData.title,
+        description: formData.description || null,
+        url: formData.url || null,
+        image_url: formData.image_url || null,
+        category: formData.category,
+        type: formData.type,
+        tags,
+        is_featured: formData.is_featured,
+        order_index: formData.order_index,
+      }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['portfolios'] });
+      toast.success('Portfolio berhasil diupdate!');
+      setIsDialogOpen(false);
+      setEditingItem(null);
+      reset();
+    },
+    onError: (error: any) => toast.error(`Gagal: ${error.message}`),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('portfolios' as any).delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['portfolios'] });
+      toast.success('Portfolio berhasil dihapus!');
+      setDeleteItem(null);
+    },
+    onError: (error: any) => toast.error(`Gagal: ${error.message}`),
+  });
+
+  const toggleActiveMutation = useMutation({
+    mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+      const { error } = await supabase.from('portfolios' as any).update({ is_active }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['portfolios'] });
+      toast.success('Status berhasil diubah!');
+    },
+    onError: (error: any) => toast.error(`Gagal: ${error.message}`),
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: async ({ id, newOrder }: { id: string; newOrder: number }) => {
+      const { error } = await supabase.from('portfolios' as any).update({ order_index: newOrder }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['portfolios'] }),
+    onError: (error: any) => toast.error(`Gagal: ${error.message}`),
+  });
+
+  const handleAdd = () => {
+    setEditingItem(null);
+    reset({ title: '', description: '', url: '', image_url: '', category: 'personal', type: 'other', tags: '', is_featured: false, order_index: 0 });
+    setIsDialogOpen(true);
+  };
+
+  const handleEdit = (item: Portfolio) => {
+    setEditingItem(item);
+    reset({
+      title: item.title,
+      description: item.description || '',
+      url: item.url || '',
+      image_url: item.image_url || '',
+      category: item.category,
+      type: item.type,
+      tags: item.tags?.join(', ') || '',
+      is_featured: item.is_featured,
+      order_index: item.order_index,
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleMoveUp = (item: Portfolio, index: number) => {
+    if (index === 0 || !items) return;
+    const prev = items[index - 1];
+    reorderMutation.mutate({ id: item.id, newOrder: prev.order_index });
+    reorderMutation.mutate({ id: prev.id, newOrder: item.order_index });
+  };
+
+  const handleMoveDown = (item: Portfolio, index: number) => {
+    if (!items || index === items.length - 1) return;
+    const next = items[index + 1];
+    reorderMutation.mutate({ id: item.id, newOrder: next.order_index });
+    reorderMutation.mutate({ id: next.id, newOrder: item.order_index });
+  };
+
+  const onSubmit = (data: FormData) => {
+    if (editingItem) {
+      updateMutation.mutate({ id: editingItem.id, formData: data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const getCategoryLabel = (val: string) => CATEGORIES.find(c => c.value === val)?.label || val;
+  const getTypeLabel = (val: string) => TYPES.find(t => t.value === val)?.label || val;
+
+  return (
+    <AdminLayout title="Portfolio">
+      {isLoading && <p>Loading...</p>}
+      {error && <p className="text-destructive">Gagal memuat portfolio.</p>}
+
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <h2 className="text-lg font-semibold">Daftar Portfolio</h2>
+          <Button onClick={handleAdd}>
+            <Plus className="w-4 h-4 mr-2" />
+            Tambah Karya
+          </Button>
+        </div>
+
+        <ul className="space-y-3 overflow-hidden">
+          {items?.map((item, index) => (
+            <li key={item.id} className={`border rounded-lg p-3 flex flex-col gap-2 overflow-hidden ${!item.is_active ? 'opacity-50' : ''}`}>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  {item.is_featured && <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />}
+                  <p className="font-semibold text-sm break-words">{item.title}</p>
+                </div>
+                {item.description && <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>}
+                <div className="flex items-center gap-2 mt-2 flex-wrap">
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${categoryColors[item.category] || ''}`}>
+                    {getCategoryLabel(item.category)}
+                  </span>
+                  <Badge variant="outline" className="text-[10px]">{getTypeLabel(item.type)}</Badge>
+                  {item.tags?.map(tag => (
+                    <Badge key={tag} variant="secondary" className="text-[10px]">{tag}</Badge>
+                  ))}
+                </div>
+                {item.url && (
+                  <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 break-all inline-flex items-center gap-1 hover:underline">
+                    {item.url} <ExternalLink className="w-3 h-3 shrink-0" />
+                  </a>
+                )}
+                <p className="text-xs text-muted-foreground mt-1">
+                  Order: {item.order_index} • {item.is_active ? 'Aktif' : 'Nonaktif'}
+                </p>
+              </div>
+              <div className="flex justify-end gap-2 flex-wrap">
+                <Button variant="outline" size="sm" className="text-xs" onClick={() => toggleActiveMutation.mutate({ id: item.id, is_active: !item.is_active })}>
+                  {item.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                </Button>
+                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveUp(item, index)} disabled={index === 0}>
+                  <ArrowUp className="w-4 h-4" />
+                </Button>
+                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveDown(item, index)} disabled={!items || index === items.length - 1}>
+                  <ArrowDown className="w-4 h-4" />
+                </Button>
+                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleEdit(item)}>
+                  <Pencil className="w-4 h-4" />
+                </Button>
+                <Button variant="destructive" size="icon" className="h-8 w-8 shrink-0" onClick={() => setDeleteItem(item)}>
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? 'Edit Portfolio' : 'Tambah Portfolio'}</DialogTitle>
+            <DialogDescription>{editingItem ? 'Update informasi karya.' : 'Tambahkan karya baru ke portfolio.'}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <Label htmlFor="title">Title *</Label>
+              <Input id="title" {...register('title')} />
+              {errors.title && <p className="text-sm text-destructive mt-1">{errors.title.message}</p>}
+            </div>
+            <div>
+              <Label htmlFor="description">Deskripsi</Label>
+              <Textarea id="description" {...register('description')} placeholder="Deskripsi singkat karya..." />
+            </div>
+            <div>
+              <Label htmlFor="url">URL Karya</Label>
+              <Input id="url" {...register('url')} placeholder="https://..." />
+            </div>
+            <div>
+              <Label htmlFor="image_url">Image URL</Label>
+              <Input id="image_url" {...register('image_url')} placeholder="https://..." />
+            </div>
+            <div>
+              <Label>Kategori *</Label>
+              <Controller name="category" control={control} render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )} />
+            </div>
+            <div>
+              <Label>Tipe Karya *</Label>
+              <Controller name="type" control={control} render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )} />
+            </div>
+            <div>
+              <Label htmlFor="tags">Tags (pisahkan dengan koma)</Label>
+              <Input id="tags" {...register('tags')} placeholder="education, AI, productivity" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Controller name="is_featured" control={control} render={({ field }) => (
+                <Checkbox id="is_featured" checked={field.value} onCheckedChange={field.onChange} />
+              )} />
+              <Label htmlFor="is_featured" className="cursor-pointer">Featured (tampil di highlight)</Label>
+            </div>
+            <div>
+              <Label htmlFor="order_index">Order Index</Label>
+              <Input id="order_index" type="number" {...register('order_index')} />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+                {(createMutation.isPending || updateMutation.isPending) ? 'Menyimpan...' : 'Simpan'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Portfolio?</AlertDialogTitle>
+            <AlertDialogDescription>Apakah Anda yakin ingin menghapus "{deleteItem?.title}"?</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)} disabled={deleteMutation.isPending}>
+              {deleteMutation.isPending ? 'Menghapus...' : 'Hapus'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </AdminLayout>
+  );
+}

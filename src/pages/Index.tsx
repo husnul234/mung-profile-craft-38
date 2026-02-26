@@ -3,7 +3,7 @@ import { ProfileHeader } from '@/components/ProfileHeader';
 import { Footer } from '@/components/Footer';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
-import { ExternalLink, Users } from 'lucide-react';
+import { ExternalLink, Users, Briefcase } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { CompactWorkshopCard } from '@/components/CompactWorkshopCard';
@@ -67,6 +67,20 @@ const Index = () => {
             
             <CompactResourcesCard />
             <CompactTutorialCard />
+
+            {/* Portfolio CTA */}
+            <button
+              onClick={() => navigate('/portfolio')}
+              className="w-full flex items-center gap-3 p-3 rounded-xl bg-accent/50 border border-border/50 hover:bg-accent transition-colors text-left"
+            >
+              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+                <Briefcase className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Portfolio</p>
+                <p className="text-xs text-muted-foreground">Lihat semua karya web, app, GPT & Gems</p>
+              </div>
+            </button>
 
             {/* Member Area CTA */}
             <button
