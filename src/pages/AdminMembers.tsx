@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TierBadge } from '@/components/member/TierBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Users, Shield, ShieldOff, KeyRound, Copy, Check } from 'lucide-react';
+import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 type MemberTier = 'free' | 'premium' | 'vip';
 
@@ -28,10 +30,11 @@ interface MemberProfile {
 const AdminMembers = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [resetDialog, setResetDialog] = useState<{ open: boolean; member: MemberProfile | null; link: string; loading: boolean }>({
-    open: false, member: null, link: '', loading: false,
+  const [resetDialog, setResetDialog] = useState<{ open: boolean; member: MemberProfile | null; loading: boolean }>({
+    open: false, member: null, loading: false,
   });
-  const [copied, setCopied] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const { data: members, isLoading } = useQuery({
     queryKey: ['admin-members'],
@@ -68,9 +71,15 @@ const AdminMembers = () => {
     },
   });
 
-  const handleResetPassword = async (member: MemberProfile) => {
-    setResetDialog({ open: true, member, link: '', loading: true });
-    setCopied(false);
+  const handleResetPassword = (member: MemberProfile) => {
+    setResetDialog({ open: true, member, loading: false });
+    setNewPassword('');
+    setShowPassword(false);
+  };
+
+  const submitResetPassword = async () => {
+    if (!resetDialog.member || newPassword.length < 6) return;
+    setResetDialog(prev => ({ ...prev, loading: true }));
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(
@@ -81,23 +90,20 @@ const AdminMembers = () => {
             Authorization: `Bearer ${session?.access_token}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ action: 'reset-password', user_id: member.user_id }),
+          body: JSON.stringify({ action: 'reset-password', user_id: resetDialog.member.user_id, new_password: newPassword }),
         }
       );
-      if (!res.ok) throw new Error('Failed to generate reset link');
-      const data = await res.json();
-      setResetDialog(prev => ({ ...prev, link: data.reset_link, loading: false }));
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Gagal reset password');
+      }
+      toast({ title: 'Password berhasil direset!' });
+      setResetDialog({ open: false, member: null, loading: false });
+      setNewPassword('');
     } catch (err: any) {
-      toast({ title: 'Gagal generate link reset', description: err.message, variant: 'destructive' });
-      setResetDialog(prev => ({ ...prev, open: false, loading: false }));
+      toast({ title: 'Gagal reset password', description: err.message, variant: 'destructive' });
+      setResetDialog(prev => ({ ...prev, loading: false }));
     }
-  };
-
-  const copyLink = () => {
-    navigator.clipboard.writeText(resetDialog.link);
-    setCopied(true);
-    toast({ title: 'Link berhasil disalin!' });
-    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -180,36 +186,51 @@ const AdminMembers = () => {
       </div>
 
       {/* Reset Password Dialog */}
-      <Dialog open={resetDialog.open} onOpenChange={(open) => !open && setResetDialog(prev => ({ ...prev, open: false }))}>
+      <Dialog open={resetDialog.open} onOpenChange={(open) => { if (!open) { setResetDialog(prev => ({ ...prev, open: false })); setNewPassword(''); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Reset Password</DialogTitle>
             <DialogDescription>
               {resetDialog.member
-                ? `Generate link reset password untuk ${resetDialog.member.full_name} (${resetDialog.member.email})`
+                ? `Reset password untuk: ${resetDialog.member.full_name} (${resetDialog.member.email})`
                 : ''}
             </DialogDescription>
           </DialogHeader>
-          {resetDialog.loading ? (
-            <div className="py-6 text-center text-sm text-muted-foreground">Generating link...</div>
-          ) : resetDialog.link ? (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">Salin link di bawah ini dan kirim ke member via WhatsApp:</p>
-              <div className="flex gap-2">
-                <input
-                  readOnly
-                  value={resetDialog.link}
-                  className="flex-1 text-xs border rounded px-2 py-1.5 bg-muted truncate"
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="new-password">Password Baru</Label>
+              <div className="relative">
+                <Input
+                  id="new-password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Masukkan password baru"
+                  className="pr-10"
                 />
-                <Button size="sm" onClick={copyLink}>
-                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                </Button>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Password baru harus minimal 6 karakter. Jangan lupa untuk memberitahukan password ini ke pengguna.
+              </p>
             </div>
-          ) : null}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setResetDialog(prev => ({ ...prev, open: false }))}>
-              Tutup
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => { setResetDialog(prev => ({ ...prev, open: false })); setNewPassword(''); }}>
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={newPassword.length < 6 || resetDialog.loading}
+              onClick={submitResetPassword}
+            >
+              {resetDialog.loading ? 'Menyimpan...' : 'Reset Password'}
             </Button>
           </DialogFooter>
         </DialogContent>
