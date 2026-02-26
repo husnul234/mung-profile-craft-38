@@ -21,10 +21,14 @@ import AdminMembers from "./pages/AdminMembers";
 import AdminPromoMaterials from "./pages/AdminPromoMaterials";
 import AdminPrompts from "./pages/AdminPrompts";
 import AdminFreeApps from "./pages/AdminFreeApps";
+import AdminCustomGpts from "./pages/AdminCustomGpts";
+import AdminOtherResources from "./pages/AdminOtherResources";
 import BankPrompt from "./pages/BankPrompt";
 import BankPromptDetail from "./pages/BankPromptDetail";
 import Tutorials from "./pages/Tutorials";
 import FreeApps from "./pages/FreeApps";
+import CustomGpts from "./pages/CustomGpts";
+import OtherResources from "./pages/OtherResources";
 import MemberRegister from "./pages/MemberRegister";
 import MemberLogin from "./pages/MemberLogin";
 import MemberDashboard from "./pages/MemberDashboard";
@@ -55,10 +59,14 @@ const App = () => (
           <Route path="/admin/promo-materials" element={<AdminPromoMaterials />} />
           <Route path="/admin/prompts" element={<AdminPrompts />} />
           <Route path="/admin/free-apps" element={<AdminFreeApps />} />
+          <Route path="/admin/custom-gpts" element={<AdminCustomGpts />} />
+          <Route path="/admin/other-resources" element={<AdminOtherResources />} />
           <Route path="/bank-prompt" element={<BankPrompt />} />
           <Route path="/bank-prompt/:id" element={<BankPromptDetail />} />
           <Route path="/tutorials" element={<Tutorials />} />
           <Route path="/free-apps" element={<FreeApps />} />
+          <Route path="/custom-gpts" element={<CustomGpts />} />
+          <Route path="/other-resources" element={<OtherResources />} />
           <Route path="/member/register" element={<MemberRegister />} />
           <Route path="/member/login" element={<MemberLogin />} />
           <Route path="/member/dashboard" element={<MemberDashboard />} />
