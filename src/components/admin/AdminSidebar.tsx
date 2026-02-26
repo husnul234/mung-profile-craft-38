@@ -94,11 +94,11 @@ export const AdminSidebar = ({ mobileOpen, setMobileOpen }: { mobileOpen?: boole
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-64 p-0">
-          <SheetHeader className="px-4 py-4 border-b">
+        <SheetContent side="left" className="w-64 p-0 flex flex-col h-full">
+          <SheetHeader className="px-4 py-4 border-b shrink-0">
             <SheetTitle>Admin Menu</SheetTitle>
           </SheetHeader>
-          <nav className="flex-1 overflow-y-auto px-2 py-4 space-y-1">
+          <nav className="flex-1 overflow-y-auto min-h-0 px-2 py-4 space-y-1">
             <NavItems />
           </nav>
         </SheetContent>
