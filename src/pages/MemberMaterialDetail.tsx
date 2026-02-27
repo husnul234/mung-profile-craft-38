@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import { usePromoMaterials } from '@/hooks/usePromoMaterials';
@@ -8,8 +8,43 @@ import { TierBadge } from '@/components/member/TierBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Download, Copy, Play, Image, FileText, Lock, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Download, Copy, Check, Play, Image, FileText, Lock, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+
+// Text content card with copy button (similar to Bank Prompt)
+function TextContentCard({ label, content }: { label: string; content: string }) {
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopied(true);
+      toast({ title: 'Teks berhasil disalin!', duration: 2000 });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ title: 'Gagal menyalin teks', variant: 'destructive' });
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <FileText className="w-4 h-4 text-muted-foreground" />
+          <span className="text-sm font-medium">{label}</span>
+        </div>
+        <Button size="sm" variant="outline" onClick={handleCopy}>
+          {copied ? <Check className="w-3 h-3 mr-1" /> : <Copy className="w-3 h-3 mr-1" />}
+          {copied ? 'Tersalin' : 'Salin'}
+        </Button>
+      </div>
+      <div className="bg-muted rounded-lg p-4 max-h-96 overflow-y-auto">
+        <pre className="whitespace-pre-wrap text-sm font-mono leading-relaxed">{content}</pre>
+      </div>
+    </div>
+  );
+}
 
 const MemberMaterialDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -153,19 +188,11 @@ const MemberMaterialDetail = () => {
                       </div>
                     </div>
                   )}
-                  {file.file_type === 'text' && file.caption && (
-                    <div className="space-y-3">
-                      <div className="bg-muted p-4 rounded-lg">
-                        <pre className="whitespace-pre-wrap text-sm font-sans">{file.caption}</pre>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm flex-1">{file.file_name}</span>
-                        <Button size="sm" variant="outline" onClick={() => handleCopyCaption(file.caption!)}>
-                          <Copy className="w-3 h-3 mr-1" /> Copy
-                        </Button>
-                      </div>
-                    </div>
+                  {file.file_type === 'text' && (file.content || file.caption) && (
+                    <TextContentCard
+                      label={file.file_name}
+                      content={(file as any).content || file.caption || ''}
+                    />
                   )}
                   {file.file_type === 'link' && (
                     <div className="flex items-center gap-2">

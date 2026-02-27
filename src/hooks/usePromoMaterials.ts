@@ -24,6 +24,7 @@ export interface PromoMaterialFile {
   file_type: string;
   file_name: string;
   caption: string | null;
+  content: string | null;
   order_index: number;
   created_at: string;
 }
