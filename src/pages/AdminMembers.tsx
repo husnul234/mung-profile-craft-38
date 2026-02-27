@@ -3,14 +3,13 @@ import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TierBadge } from '@/components/member/TierBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -27,100 +26,126 @@ interface MemberProfile {
   email: string;
 }
 
+const callEdgeFunction = async (method: string, body?: any) => {
+  const { data: { session } } = await supabase.auth.getSession();
+  const res = await fetch(
+    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+    {
+      method,
+      headers: {
+        Authorization: `Bearer ${session?.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    }
+  );
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Request failed');
+  }
+  return res.json();
+};
+
 const AdminMembers = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [resetDialog, setResetDialog] = useState<{ open: boolean; member: MemberProfile | null; loading: boolean }>({
-    open: false, member: null, loading: false,
-  });
+
+  // Dialogs state
+  const [resetDialog, setResetDialog] = useState<{ open: boolean; member: MemberProfile | null; loading: boolean }>({ open: false, member: null, loading: false });
   const [newPassword, setNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
+  const [createDialog, setCreateDialog] = useState(false);
+  const [createForm, setCreateForm] = useState({ email: '', password: '', full_name: '', whatsapp: '' });
+  const [createLoading, setCreateLoading] = useState(false);
+
+  const [editDialog, setEditDialog] = useState<{ open: boolean; member: MemberProfile | null }>({ open: false, member: null });
+  const [editForm, setEditForm] = useState({ full_name: '', whatsapp: '' });
+
   const { data: members, isLoading } = useQuery({
     queryKey: ['admin-members'],
-    queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
-        {
-          headers: {
-            Authorization: `Bearer ${session?.access_token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-      if (!res.ok) throw new Error('Failed to fetch members');
-      return (await res.json()) as MemberProfile[];
-    },
+    queryFn: () => callEdgeFunction('GET') as Promise<MemberProfile[]>,
   });
 
   const updateMember = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Record<string, any> }) => {
-      const { error } = await supabase
-        .from('member_profiles')
-        .update(updates as any)
-        .eq('id', id);
+      const { error } = await supabase.from('member_profiles').update(updates as any).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-members'] });
-      toast({ title: 'Member berhasil diupdate' });
-    },
-    onError: (e: Error) => {
-      toast({ title: 'Gagal update member', description: e.message, variant: 'destructive' });
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-members'] }); toast({ title: 'Member berhasil diupdate' }); },
+    onError: (e: Error) => { toast({ title: 'Gagal update', description: e.message, variant: 'destructive' }); },
   });
 
-  const handleResetPassword = (member: MemberProfile) => {
-    setResetDialog({ open: true, member, loading: false });
-    setNewPassword('');
-    setShowPassword(false);
-  };
-
+  // Reset password
+  const handleResetPassword = (member: MemberProfile) => { setResetDialog({ open: true, member, loading: false }); setNewPassword(''); setShowPassword(false); };
   const submitResetPassword = async () => {
     if (!resetDialog.member || newPassword.length < 6) return;
-    setResetDialog(prev => ({ ...prev, loading: true }));
+    setResetDialog(p => ({ ...p, loading: true }));
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${session?.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ action: 'reset-password', user_id: resetDialog.member.user_id, new_password: newPassword }),
-        }
-      );
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Gagal reset password');
-      }
+      await callEdgeFunction('POST', { action: 'reset-password', user_id: resetDialog.member.user_id, new_password: newPassword });
       toast({ title: 'Password berhasil direset!' });
       setResetDialog({ open: false, member: null, loading: false });
       setNewPassword('');
     } catch (err: any) {
-      toast({ title: 'Gagal reset password', description: err.message, variant: 'destructive' });
-      setResetDialog(prev => ({ ...prev, loading: false }));
+      toast({ title: 'Gagal', description: err.message, variant: 'destructive' });
+      setResetDialog(p => ({ ...p, loading: false }));
+    }
+  };
+
+  // Create member
+  const submitCreateMember = async () => {
+    if (!createForm.email || !createForm.password || !createForm.full_name) return;
+    setCreateLoading(true);
+    try {
+      await callEdgeFunction('POST', { action: 'create-member', ...createForm });
+      toast({ title: 'Member berhasil ditambahkan!' });
+      queryClient.invalidateQueries({ queryKey: ['admin-members'] });
+      setCreateDialog(false);
+      setCreateForm({ email: '', password: '', full_name: '', whatsapp: '' });
+    } catch (err: any) {
+      toast({ title: 'Gagal', description: err.message, variant: 'destructive' });
+    } finally {
+      setCreateLoading(false);
+    }
+  };
+
+  // Edit member
+  const openEditDialog = (m: MemberProfile) => { setEditDialog({ open: true, member: m }); setEditForm({ full_name: m.full_name, whatsapp: m.whatsapp || '' }); };
+  const submitEditMember = () => {
+    if (!editDialog.member) return;
+    updateMember.mutate({ id: editDialog.member.id, updates: { full_name: editForm.full_name, whatsapp: editForm.whatsapp || null } });
+    setEditDialog({ open: false, member: null });
+  };
+
+  // Delete member
+  const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
+  const handleDeleteMember = async (member: MemberProfile) => {
+    setDeleteLoading(member.user_id);
+    try {
+      await callEdgeFunction('POST', { action: 'delete-member', user_id: member.user_id });
+      toast({ title: 'Member berhasil dihapus' });
+      queryClient.invalidateQueries({ queryKey: ['admin-members'] });
+    } catch (err: any) {
+      toast({ title: 'Gagal', description: err.message, variant: 'destructive' });
+    } finally {
+      setDeleteLoading(null);
     }
   };
 
   return (
     <AdminLayout title="Kelola Member">
       <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Users className="w-6 h-6" />
-          <h1 className="text-2xl font-bold">Kelola Member</h1>
-          {members && (
-            <Badge variant="secondary">{members.length} member</Badge>
-          )}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Users className="w-6 h-6" />
+            <h1 className="text-2xl font-bold">Kelola Member</h1>
+            {members && <Badge variant="secondary">{members.length} member</Badge>}
+          </div>
+          <Button onClick={() => setCreateDialog(true)}><Plus className="w-4 h-4 mr-1" /> Tambah Member</Button>
         </div>
 
         {isLoading ? (
-          <div className="space-y-2">
-            {[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}
-          </div>
+          <div className="space-y-2">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
         ) : members && members.length > 0 ? (
           <div className="space-y-3">
             {members.map(member => (
@@ -130,51 +155,30 @@ const AdminMembers = () => {
                     <p className="font-semibold truncate">{member.full_name}</p>
                     <p className="text-xs text-muted-foreground truncate">{member.email || '-'}</p>
                     <p className="text-sm text-muted-foreground">{member.whatsapp || '-'}</p>
-                    <p className="text-xs text-muted-foreground md:hidden">
-                      {new Date(member.created_at).toLocaleDateString('id-ID')}
-                    </p>
+                    <p className="text-xs text-muted-foreground md:hidden">{new Date(member.created_at).toLocaleDateString('id-ID')}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Select
-                      value={member.tier}
-                      onValueChange={(value) =>
-                        updateMember.mutate({ id: member.id, updates: { tier: value } })
-                      }
-                    >
-                      <SelectTrigger className="w-28 h-8">
-                        <SelectValue />
-                      </SelectTrigger>
+                    <Select value={member.tier} onValueChange={(value) => updateMember.mutate({ id: member.id, updates: { tier: value } })}>
+                      <SelectTrigger className="w-28 h-8"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="free">Free</SelectItem>
                         <SelectItem value="premium">Premium</SelectItem>
                         <SelectItem value="vip">VIP</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-8"
-                      onClick={() =>
-                        updateMember.mutate({ id: member.id, updates: { is_approved: !member.is_approved } })
-                      }
-                    >
-                      {member.is_approved ? (
-                        <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</>
-                      ) : (
-                        <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>
-                      )}
+                    <Button variant="ghost" size="sm" className="h-8" onClick={() => updateMember.mutate({ id: member.id, updates: { is_approved: !member.is_approved } })}>
+                      {member.is_approved ? <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</> : <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>}
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8"
-                      onClick={() => handleResetPassword(member)}
-                    >
-                      <KeyRound className="w-4 h-4 mr-1" /> Reset Password
-                    </Button>
-                    <span className="hidden md:inline text-xs text-muted-foreground">
-                      {new Date(member.created_at).toLocaleDateString('id-ID')}
-                    </span>
+                    <Button variant="ghost" size="sm" className="h-8" onClick={() => openEditDialog(member)}><Pencil className="w-4 h-4 mr-1" /> Edit</Button>
+                    <Button variant="outline" size="sm" className="h-8" onClick={() => handleResetPassword(member)}><KeyRound className="w-4 h-4 mr-1" /> Reset Password</Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-8 text-destructive"><Trash2 className="w-4 h-4 mr-1" /> Hapus</Button></AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader><AlertDialogTitle>Hapus member?</AlertDialogTitle><AlertDialogDescription>Member "{member.full_name}" ({member.email}) akan dihapus permanen termasuk akun loginnya.</AlertDialogDescription></AlertDialogHeader>
+                        <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteMember(member)}>Hapus</AlertDialogAction></AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                    <span className="hidden md:inline text-xs text-muted-foreground">{new Date(member.created_at).toLocaleDateString('id-ID')}</span>
                   </div>
                 </div>
               </div>
@@ -186,52 +190,56 @@ const AdminMembers = () => {
       </div>
 
       {/* Reset Password Dialog */}
-      <Dialog open={resetDialog.open} onOpenChange={(open) => { if (!open) { setResetDialog(prev => ({ ...prev, open: false })); setNewPassword(''); } }}>
+      <Dialog open={resetDialog.open} onOpenChange={(open) => { if (!open) { setResetDialog(p => ({ ...p, open: false })); setNewPassword(''); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Reset Password</DialogTitle>
-            <DialogDescription>
-              {resetDialog.member
-                ? `Reset password untuk: ${resetDialog.member.full_name} (${resetDialog.member.email})`
-                : ''}
-            </DialogDescription>
+            <DialogDescription>{resetDialog.member ? `Reset password untuk: ${resetDialog.member.full_name} (${resetDialog.member.email})` : ''}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="new-password">Password Baru</Label>
-              <div className="relative">
-                <Input
-                  id="new-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Masukkan password baru"
-                  className="pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Password baru harus minimal 6 karakter. Jangan lupa untuk memberitahukan password ini ke pengguna.
-              </p>
+          <div className="space-y-2">
+            <Label>Password Baru</Label>
+            <div className="relative">
+              <Input type={showPassword ? 'text' : 'password'} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min. 6 karakter" className="pr-10" />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => { setResetDialog(prev => ({ ...prev, open: false })); setNewPassword(''); }}>
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={newPassword.length < 6 || resetDialog.loading}
-              onClick={submitResetPassword}
-            >
-              {resetDialog.loading ? 'Menyimpan...' : 'Reset Password'}
-            </Button>
+            <Button variant="outline" onClick={() => { setResetDialog(p => ({ ...p, open: false })); setNewPassword(''); }}>Batal</Button>
+            <Button variant="destructive" disabled={newPassword.length < 6 || resetDialog.loading} onClick={submitResetPassword}>{resetDialog.loading ? 'Menyimpan...' : 'Reset Password'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Member Dialog */}
+      <Dialog open={createDialog} onOpenChange={setCreateDialog}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Tambah Member Baru</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div><Label>Email *</Label><Input type="email" value={createForm.email} onChange={e => setCreateForm(p => ({ ...p, email: e.target.value }))} /></div>
+            <div><Label>Password *</Label><Input type="password" value={createForm.password} onChange={e => setCreateForm(p => ({ ...p, password: e.target.value }))} placeholder="Min. 6 karakter" /></div>
+            <div><Label>Nama Lengkap *</Label><Input value={createForm.full_name} onChange={e => setCreateForm(p => ({ ...p, full_name: e.target.value }))} /></div>
+            <div><Label>WhatsApp</Label><Input value={createForm.whatsapp} onChange={e => setCreateForm(p => ({ ...p, whatsapp: e.target.value }))} placeholder="08xxxxxxxxxx" /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreateDialog(false)}>Batal</Button>
+            <Button disabled={!createForm.email || !createForm.full_name || createForm.password.length < 6 || createLoading} onClick={submitCreateMember}>{createLoading ? 'Menyimpan...' : 'Tambah Member'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Member Dialog */}
+      <Dialog open={editDialog.open} onOpenChange={o => { if (!o) setEditDialog({ open: false, member: null }); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit Profil Member</DialogTitle><DialogDescription>{editDialog.member?.email}</DialogDescription></DialogHeader>
+          <div className="space-y-3">
+            <div><Label>Nama Lengkap</Label><Input value={editForm.full_name} onChange={e => setEditForm(p => ({ ...p, full_name: e.target.value }))} /></div>
+            <div><Label>WhatsApp</Label><Input value={editForm.whatsapp} onChange={e => setEditForm(p => ({ ...p, whatsapp: e.target.value }))} /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialog({ open: false, member: null })}>Batal</Button>
+            <Button onClick={submitEditMember} disabled={!editForm.full_name}>Simpan</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

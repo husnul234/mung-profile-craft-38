@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const sidebarGroups = [
@@ -36,6 +36,7 @@ const sidebarGroups = [
     label: 'MEMBER & PROMOSI',
     items: [
       { label: 'Members', path: '/admin/members', icon: Users },
+      { label: 'LMS / Kursus', path: '/admin/lms', icon: GraduationCap },
       { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
     ],
   },

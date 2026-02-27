@@ -35,6 +35,9 @@ import MemberRegister from "./pages/MemberRegister";
 import MemberLogin from "./pages/MemberLogin";
 import MemberDashboard from "./pages/MemberDashboard";
 import MemberMaterialDetail from "./pages/MemberMaterialDetail";
+import AdminLmsCourses from "./pages/AdminLmsCourses";
+import MemberLms from "./pages/MemberLms";
+import MemberLmsLesson from "./pages/MemberLmsLesson";
 
 const queryClient = new QueryClient();
 
@@ -75,6 +78,10 @@ const App = () => (
           <Route path="/member/login" element={<MemberLogin />} />
           <Route path="/member/dashboard" element={<MemberDashboard />} />
           <Route path="/member/material/:id" element={<MemberMaterialDetail />} />
+          <Route path="/admin/lms" element={<AdminLmsCourses />} />
+          <Route path="/member/lms" element={<MemberLms />} />
+          <Route path="/member/lms/:courseId" element={<MemberLmsLesson />} />
+          <Route path="/member/lms/:courseId/:lessonId" element={<MemberLmsLesson />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
