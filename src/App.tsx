@@ -41,6 +41,11 @@ import MemberLms from "./pages/MemberLms";
 import MemberLmsLesson from "./pages/MemberLmsLesson";
 import LmsLogin from "./pages/LmsLogin";
 import LmsRegister from "./pages/LmsRegister";
+import MemberAffiliate from "./pages/MemberAffiliate";
+import AdminAffiliateSettings from "./pages/AdminAffiliateSettings";
+import AdminAffiliateMembers from "./pages/AdminAffiliateMembers";
+import AdminAffiliateConversions from "./pages/AdminAffiliateConversions";
+import AdminAffiliatePayouts from "./pages/AdminAffiliatePayouts";
 
 const queryClient = new QueryClient();
 
@@ -81,6 +86,11 @@ const App = () => (
           <Route path="/member/login" element={<MemberLogin />} />
           <Route path="/member/dashboard" element={<MemberDashboard />} />
           <Route path="/member/material/:id" element={<MemberMaterialDetail />} />
+          <Route path="/admin/affiliate-settings" element={<AdminAffiliateSettings />} />
+          <Route path="/admin/affiliates" element={<AdminAffiliateMembers />} />
+          <Route path="/admin/affiliate-conversions" element={<AdminAffiliateConversions />} />
+          <Route path="/admin/affiliate-payouts" element={<AdminAffiliatePayouts />} />
+          <Route path="/member/affiliate" element={<MemberAffiliate />} />
           <Route path="/admin/lms" element={<AdminLmsCourses />} />
           <Route path="/admin/lms-students" element={<AdminLmsStudents />} />
           <Route path="/lms/login" element={<LmsLogin />} />

@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const sidebarGroups = [
@@ -39,6 +39,15 @@ const sidebarGroups = [
       { label: 'LMS / Kursus', path: '/admin/lms', icon: GraduationCap },
       { label: 'Siswa LMS', path: '/admin/lms-students', icon: Users },
       { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
+    ],
+  },
+  {
+    label: 'AFFILIATE',
+    items: [
+      { label: 'Pengaturan', path: '/admin/affiliate-settings', icon: Settings },
+      { label: 'Daftar Affiliate', path: '/admin/affiliates', icon: Link },
+      { label: 'Konversi', path: '/admin/affiliate-conversions', icon: ArrowRightLeft },
+      { label: 'Pembayaran', path: '/admin/affiliate-payouts', icon: Banknote },
     ],
   },
   {

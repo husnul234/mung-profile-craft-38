@@ -5,6 +5,7 @@ import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
 import { ExternalLink, Users, Briefcase } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAffiliateTracking } from '@/hooks/useAffiliateTracking';
 
 import { CompactWorkshopCard } from '@/components/CompactWorkshopCard';
 import { CompactTutorialCard } from '@/components/CompactTutorialCard';
@@ -22,6 +23,7 @@ const Index = () => {
   const { trackView } = useAnalytics();
   useTimeTracking('main_page');
   useTheme();
+  useAffiliateTracking();
 
   React.useEffect(() => {
     trackView('main_page');
