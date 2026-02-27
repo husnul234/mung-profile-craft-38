@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MemberLayout } from '@/components/member/MemberLayout';
-import { useAffiliateProfile, useAffiliateConversions, useAffiliatePayouts, useAffiliateSettings } from '@/hooks/useAffiliate';
+import { useAffiliateProfile, useAffiliateConversions, useAffiliatePayouts, useAffiliateSettings, useCreateAffiliateProfile } from '@/hooks/useAffiliate';
 import { useProducts } from '@/hooks/useProducts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,14 @@ export default function MemberAffiliate() {
   const { data: products } = useProducts();
   const { toast } = useToast();
   const [selectedProduct, setSelectedProduct] = useState<string>('');
+  const createProfile = useCreateAffiliateProfile();
+
+  // Auto-create affiliate profile if not exists
+  useEffect(() => {
+    if (!isLoading && !profile && !createProfile.isPending && !createProfile.isSuccess) {
+      createProfile.mutate();
+    }
+  }, [isLoading, profile, createProfile.isPending, createProfile.isSuccess]);
 
   const baseUrl = window.location.origin;
   const refCode = profile?.custom_alias || profile?.referral_code || '';
@@ -69,11 +77,14 @@ export default function MemberAffiliate() {
     );
   }
 
-  if (!profile) {
+  if (!profile || createProfile.isPending) {
     return (
       <MemberLayout>
-        <div className="text-center py-12 text-muted-foreground">
-          Profil affiliate tidak ditemukan. Silakan hubungi admin.
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-48" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[1,2,3,4].map(i => <Skeleton key={i} className="h-24" />)}
+          </div>
         </div>
       </MemberLayout>
     );

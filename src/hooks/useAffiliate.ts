@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 export function useAffiliateProfile() {
@@ -16,6 +16,31 @@ export function useAffiliateProfile() {
       
       if (error) throw error;
       return data;
+    },
+  });
+}
+
+export function useCreateAffiliateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { data: code } = await supabase.rpc('generate_referral_code');
+      if (!code) throw new Error('Failed to generate referral code');
+
+      const { data, error } = await supabase
+        .from('affiliate_profiles')
+        .insert({ user_id: user.id, referral_code: code })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['affiliate-profile'] });
     },
   });
 }
