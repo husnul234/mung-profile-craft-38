@@ -24,7 +24,6 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
-    // Verify caller is admin
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -39,8 +38,6 @@ Deno.serve(async (req) => {
     }
 
     const userId = claimsData.claims.sub;
-
-    // Check admin role
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
     const { data: isAdmin } = await adminClient.rpc("is_admin", { user_id: userId });
 
@@ -77,37 +74,97 @@ Deno.serve(async (req) => {
       });
     }
 
-    // POST: Reset password
+    // POST: Multiple actions
     if (req.method === "POST") {
       const body = await req.json();
-      const { action, user_id: targetUserId } = body;
+      const { action } = body;
 
-      const { new_password } = body;
-
-      if (action !== "reset-password" || !targetUserId || !new_password) {
-        return new Response(JSON.stringify({ error: "Invalid request" }), {
-          status: 400,
+      // --- RESET PASSWORD ---
+      if (action === "reset-password") {
+        const { user_id: targetUserId, new_password } = body;
+        if (!targetUserId || !new_password) {
+          return new Response(JSON.stringify({ error: "Invalid request" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        if (typeof new_password !== "string" || new_password.length < 6) {
+          return new Response(JSON.stringify({ error: "Password minimal 6 karakter" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const { error: updateError } = await adminClient.auth.admin.updateUserById(targetUserId, {
+          password: new_password,
+        });
+        if (updateError) throw updateError;
+        return new Response(JSON.stringify({ success: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      if (typeof new_password !== "string" || new_password.length < 6) {
-        return new Response(JSON.stringify({ error: "Password minimal 6 karakter" }), {
-          status: 400,
+      // --- CREATE MEMBER ---
+      if (action === "create-member") {
+        const { email, password, full_name, whatsapp } = body;
+        if (!email || !password || !full_name) {
+          return new Response(JSON.stringify({ error: "Email, password, dan nama wajib diisi" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        if (password.length < 6) {
+          return new Response(JSON.stringify({ error: "Password minimal 6 karakter" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        const { data: newUser, error: createError } = await adminClient.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { full_name, whatsapp: whatsapp || null },
+        });
+        if (createError) throw createError;
+
+        // Update the auto-created profile with whatsapp
+        if (newUser.user && whatsapp) {
+          await adminClient
+            .from("member_profiles")
+            .update({ whatsapp, full_name })
+            .eq("user_id", newUser.user.id);
+        }
+
+        return new Response(JSON.stringify({ success: true, user_id: newUser.user.id }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      const { error: updateError } = await adminClient.auth.admin.updateUserById(targetUserId, {
-        password: new_password,
+      // --- DELETE MEMBER ---
+      if (action === "delete-member") {
+        const { user_id: targetUserId } = body;
+        if (!targetUserId) {
+          return new Response(JSON.stringify({ error: "user_id wajib diisi" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        // Delete profile first
+        await adminClient.from("member_profiles").delete().eq("user_id", targetUserId);
+        // Delete auth user
+        const { error: deleteError } = await adminClient.auth.admin.deleteUser(targetUserId);
+        if (deleteError) throw deleteError;
+
+        return new Response(JSON.stringify({ success: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(JSON.stringify({ error: "Unknown action" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-
-      if (updateError) throw updateError;
-
-      return new Response(
-        JSON.stringify({ success: true }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
     }
 
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
