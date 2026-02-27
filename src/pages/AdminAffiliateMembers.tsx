@@ -1,0 +1,68 @@
+import React from 'react';
+import { AdminLayout } from '@/components/admin/AdminLayout';
+import { useAllAffiliates } from '@/hooks/useAffiliateAdmin';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
+import { useState } from 'react';
+
+export default function AdminAffiliateMembers() {
+  const { data: affiliates, isLoading } = useAllAffiliates();
+  const [search, setSearch] = useState('');
+
+  const filtered = affiliates?.filter(a =>
+    a.referral_code.toLowerCase().includes(search.toLowerCase()) ||
+    (a.custom_alias || '').toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <AdminLayout title="Daftar Affiliate">
+      <h1 className="text-xl font-bold mb-4">Daftar Affiliate</h1>
+
+      <div className="flex gap-2 mb-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Cari kode referral..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+      </div>
+
+      <Card>
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="p-4 space-y-2">{[1,2,3].map(i => <Skeleton key={i} className="h-10 w-full" />)}</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Kode Referral</TableHead>
+                  <TableHead>Alias</TableHead>
+                  <TableHead className="text-right">Klik</TableHead>
+                  <TableHead className="text-right">Konversi</TableHead>
+                  <TableHead className="text-right">Earned</TableHead>
+                  <TableHead className="text-right">Paid</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered?.map(a => (
+                  <TableRow key={a.id}>
+                    <TableCell className="font-mono text-sm">{a.referral_code}</TableCell>
+                    <TableCell className="text-sm">{a.custom_alias || '-'}</TableCell>
+                    <TableCell className="text-right">{a.total_clicks}</TableCell>
+                    <TableCell className="text-right">{a.total_conversions}</TableCell>
+                    <TableCell className="text-right">Rp {Number(a.total_earned).toLocaleString('id-ID')}</TableCell>
+                    <TableCell className="text-right">Rp {Number(a.total_paid).toLocaleString('id-ID')}</TableCell>
+                  </TableRow>
+                ))}
+                {(!filtered || filtered.length === 0) && (
+                  <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Belum ada affiliate.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </AdminLayout>
+  );
+}

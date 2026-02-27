@@ -1,0 +1,68 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+
+export function useAffiliateProfile() {
+  return useQuery({
+    queryKey: ['affiliate-profile'],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return null;
+      
+      const { data, error } = await supabase
+        .from('affiliate_profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useAffiliateConversions(affiliateId?: string) {
+  return useQuery({
+    queryKey: ['affiliate-conversions', affiliateId],
+    enabled: !!affiliateId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('affiliate_conversions')
+        .select('*, products(title)')
+        .eq('affiliate_id', affiliateId!)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useAffiliatePayouts(affiliateId?: string) {
+  return useQuery({
+    queryKey: ['affiliate-payouts', affiliateId],
+    enabled: !!affiliateId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('affiliate_payouts')
+        .select('*')
+        .eq('affiliate_id', affiliateId!)
+        .order('paid_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useAffiliateSettings() {
+  return useQuery({
+    queryKey: ['affiliate-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('affiliate_settings')
+        .select('*')
+        .limit(1)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+}

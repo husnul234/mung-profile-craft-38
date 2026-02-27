@@ -1,0 +1,206 @@
+import React, { useState } from 'react';
+import { MemberLayout } from '@/components/member/MemberLayout';
+import { useAffiliateProfile, useAffiliateConversions, useAffiliatePayouts, useAffiliateSettings } from '@/hooks/useAffiliate';
+import { useProducts } from '@/hooks/useProducts';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Copy, MousePointerClick, ShoppingCart, Clock, Banknote } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const statusColors: Record<string, string> = {
+  pending: 'bg-yellow-500/20 text-yellow-700',
+  approved: 'bg-green-500/20 text-green-700',
+  rejected: 'bg-red-500/20 text-red-700',
+  paid: 'bg-blue-500/20 text-blue-700',
+};
+
+export default function MemberAffiliate() {
+  const { data: profile, isLoading } = useAffiliateProfile();
+  const { data: settings } = useAffiliateSettings();
+  const { data: conversions } = useAffiliateConversions(profile?.id);
+  const { data: payouts } = useAffiliatePayouts(profile?.id);
+  const { data: products } = useProducts();
+  const { toast } = useToast();
+  const [selectedProduct, setSelectedProduct] = useState<string>('');
+
+  const baseUrl = window.location.origin;
+  const refCode = profile?.custom_alias || profile?.referral_code || '';
+
+  const generateLink = () => {
+    if (selectedProduct && selectedProduct !== 'general') {
+      return `${baseUrl}/?ref=${refCode}&product=${selectedProduct}`;
+    }
+    return `${baseUrl}/?ref=${refCode}`;
+  };
+
+  const copyLink = () => {
+    navigator.clipboard.writeText(generateLink());
+    toast({ title: 'Link disalin!' });
+  };
+
+  const pendingCommission = conversions
+    ?.filter(c => c.status === 'pending' || c.status === 'approved')
+    .reduce((sum, c) => sum + Number(c.commission_amount), 0) || 0;
+
+  if (isLoading) {
+    return (
+      <MemberLayout>
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-48" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[1,2,3,4].map(i => <Skeleton key={i} className="h-24" />)}
+          </div>
+        </div>
+      </MemberLayout>
+    );
+  }
+
+  if (!settings?.is_active) {
+    return (
+      <MemberLayout>
+        <div className="text-center py-12 text-muted-foreground">
+          Fitur affiliate sedang tidak aktif.
+        </div>
+      </MemberLayout>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <MemberLayout>
+        <div className="text-center py-12 text-muted-foreground">
+          Profil affiliate tidak ditemukan. Silakan hubungi admin.
+        </div>
+      </MemberLayout>
+    );
+  }
+
+  return (
+    <MemberLayout>
+      <h1 className="text-xl font-bold mb-4">Affiliate Dashboard</h1>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <Card>
+          <CardContent className="p-4 text-center">
+            <MousePointerClick className="w-5 h-5 mx-auto mb-1 text-muted-foreground" />
+            <p className="text-2xl font-bold">{profile.total_clicks}</p>
+            <p className="text-xs text-muted-foreground">Total Klik</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 text-center">
+            <ShoppingCart className="w-5 h-5 mx-auto mb-1 text-muted-foreground" />
+            <p className="text-2xl font-bold">{profile.total_conversions}</p>
+            <p className="text-xs text-muted-foreground">Konversi</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 text-center">
+            <Clock className="w-5 h-5 mx-auto mb-1 text-muted-foreground" />
+            <p className="text-2xl font-bold">Rp {pendingCommission.toLocaleString('id-ID')}</p>
+            <p className="text-xs text-muted-foreground">Komisi Pending</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 text-center">
+            <Banknote className="w-5 h-5 mx-auto mb-1 text-muted-foreground" />
+            <p className="text-2xl font-bold">Rp {Number(profile.total_paid).toLocaleString('id-ID')}</p>
+            <p className="text-xs text-muted-foreground">Total Dibayar</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Link Generator */}
+      <Card className="mb-6">
+        <CardHeader><CardTitle className="text-base">Link Referral</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">Kode referral kamu: <span className="font-mono font-bold text-foreground">{refCode}</span></p>
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+                <SelectTrigger><SelectValue placeholder="Pilih produk (opsional)" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="general">Link Umum</SelectItem>
+                  {products?.map(p => (
+                    <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button onClick={copyLink} size="sm"><Copy className="w-4 h-4 mr-1" /> Salin Link</Button>
+          </div>
+          <p className="text-xs text-muted-foreground font-mono break-all">{generateLink()}</p>
+        </CardContent>
+      </Card>
+
+      {/* Conversions */}
+      <Card className="mb-6">
+        <CardHeader><CardTitle className="text-base">Riwayat Konversi</CardTitle></CardHeader>
+        <CardContent>
+          {conversions && conversions.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Produk</TableHead>
+                  <TableHead>Jumlah</TableHead>
+                  <TableHead>Komisi</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Tanggal</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {conversions.map(c => (
+                  <TableRow key={c.id}>
+                    <TableCell className="text-sm">{(c as any).products?.title || '-'}</TableCell>
+                    <TableCell className="text-sm">Rp {Number(c.sale_amount).toLocaleString('id-ID')}</TableCell>
+                    <TableCell className="text-sm">Rp {Number(c.commission_amount).toLocaleString('id-ID')}</TableCell>
+                    <TableCell><Badge className={statusColors[c.status] || ''}>{c.status}</Badge></TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{new Date(c.created_at).toLocaleDateString('id-ID')}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center py-4">Belum ada konversi.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Payouts */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">Riwayat Pembayaran</CardTitle></CardHeader>
+        <CardContent>
+          {payouts && payouts.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Jumlah</TableHead>
+                  <TableHead>Metode</TableHead>
+                  <TableHead>Referensi</TableHead>
+                  <TableHead>Tanggal</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {payouts.map(p => (
+                  <TableRow key={p.id}>
+                    <TableCell className="text-sm">Rp {Number(p.amount).toLocaleString('id-ID')}</TableCell>
+                    <TableCell className="text-sm">{p.method || '-'}</TableCell>
+                    <TableCell className="text-sm">{p.reference || '-'}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{new Date(p.paid_at).toLocaleDateString('id-ID')}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center py-4">Belum ada pembayaran.</p>
+          )}
+        </CardContent>
+      </Card>
+    </MemberLayout>
+  );
+}
