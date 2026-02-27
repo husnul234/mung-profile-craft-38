@@ -521,6 +521,7 @@ export type Database = {
       promo_material_files: {
         Row: {
           caption: string | null
+          content: string | null
           created_at: string
           file_name: string
           file_type: string
@@ -531,6 +532,7 @@ export type Database = {
         }
         Insert: {
           caption?: string | null
+          content?: string | null
           created_at?: string
           file_name: string
           file_type?: string
@@ -541,6 +543,7 @@ export type Database = {
         }
         Update: {
           caption?: string | null
+          content?: string | null
           created_at?: string
           file_name?: string
           file_type?: string

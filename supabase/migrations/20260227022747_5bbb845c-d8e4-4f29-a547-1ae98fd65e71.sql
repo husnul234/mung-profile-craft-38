@@ -1,0 +1,1 @@
+ALTER TABLE promo_material_files ADD COLUMN content text;

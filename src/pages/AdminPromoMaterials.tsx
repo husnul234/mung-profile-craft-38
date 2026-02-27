@@ -24,6 +24,7 @@ interface StagedFile {
   url?: string;
   name: string;
   caption: string;
+  content?: string;
   fileType: string;
 }
 
@@ -32,10 +33,12 @@ function MaterialFiles({ materialId }: { materialId: string }) {
   const { addFile, deleteFile, uploadFile } = useAdminPromoMaterials();
   const { toast } = useToast();
   const [adding, setAdding] = useState(false);
-  const [fileMode, setFileMode] = useState<'upload' | 'link'>('upload');
+  const [fileMode, setFileMode] = useState<'upload' | 'link' | 'text'>('upload');
   const [linkUrl, setLinkUrl] = useState('');
   const [linkName, setLinkName] = useState('');
   const [caption, setCaption] = useState('');
+  const [textContent, setTextContent] = useState('');
+  const [textLabel, setTextLabel] = useState('');
   const [uploading, setUploading] = useState(false);
 
   const filesQuery = useQuery({
@@ -94,6 +97,23 @@ function MaterialFiles({ materialId }: { materialId: string }) {
     } catch {}
   };
 
+  const handleAddText = async () => {
+    if (!textLabel.trim() || !textContent.trim()) return;
+    try {
+      await addFile.mutateAsync({
+        material_id: materialId,
+        file_url: '#',
+        file_type: 'text',
+        file_name: textLabel,
+        content: textContent,
+        order_index: filesQuery.data?.length || 0,
+      } as any);
+      setTextLabel('');
+      setTextContent('');
+      setAdding(false);
+    } catch {}
+  };
+
   const handleDelete = async (id: string) => {
     if (confirm('Hapus file ini?')) {
       await deleteFile.mutateAsync(id);
@@ -108,8 +128,9 @@ function MaterialFiles({ materialId }: { materialId: string }) {
         filesQuery.data.map(f => (
           <div key={f.id} className="flex items-center gap-2 text-sm bg-muted/50 rounded p-2">
             <span className="flex-1 truncate">
-              {f.file_type === 'link' ? <LinkIcon className="w-3 h-3 inline mr-1" /> : <FileText className="w-3 h-3 inline mr-1" />}
+              {f.file_type === 'text' ? <FileText className="w-3 h-3 inline mr-1" /> : f.file_type === 'link' ? <LinkIcon className="w-3 h-3 inline mr-1" /> : <FileText className="w-3 h-3 inline mr-1" />}
               {f.file_name}
+              {f.file_type === 'text' && <Badge variant="secondary" className="ml-1 text-[10px]">Teks</Badge>}
             </span>
             {f.caption && <span className="text-xs text-muted-foreground truncate max-w-32">{f.caption}</span>}
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDelete(f.id)}>
@@ -130,21 +151,38 @@ function MaterialFiles({ materialId }: { materialId: string }) {
             <Button size="sm" variant={fileMode === 'link' ? 'default' : 'outline'} onClick={() => setFileMode('link')}>
               <LinkIcon className="w-3 h-3 mr-1" /> Link
             </Button>
+            <Button size="sm" variant={fileMode === 'text' ? 'default' : 'outline'} onClick={() => setFileMode('text')}>
+              <FileText className="w-3 h-3 mr-1" /> Teks
+            </Button>
             <Button size="sm" variant="ghost" onClick={() => setAdding(false)} className="ml-auto">
               <X className="w-3 h-3" />
             </Button>
           </div>
-          <Input placeholder="Caption/deskripsi (opsional)" value={caption} onChange={e => setCaption(e.target.value)} />
           {fileMode === 'upload' ? (
-            <div>
-              <Input type="file" onChange={handleUpload} disabled={uploading} />
-              {uploading && <p className="text-xs text-muted-foreground mt-1">Uploading...</p>}
-            </div>
-          ) : (
+            <>
+              <Input placeholder="Caption/deskripsi (opsional)" value={caption} onChange={e => setCaption(e.target.value)} />
+              <div>
+                <Input type="file" onChange={handleUpload} disabled={uploading} />
+                {uploading && <p className="text-xs text-muted-foreground mt-1">Uploading...</p>}
+              </div>
+            </>
+          ) : fileMode === 'link' ? (
             <div className="space-y-2">
+              <Input placeholder="Caption/deskripsi (opsional)" value={caption} onChange={e => setCaption(e.target.value)} />
               <Input placeholder="Nama file" value={linkName} onChange={e => setLinkName(e.target.value)} />
               <Input placeholder="URL link" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} />
               <Button size="sm" onClick={handleAddLink} disabled={!linkUrl.trim()}>Simpan Link</Button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Input placeholder="Judul/Label (misal: Copy Promo WA)" value={textLabel} onChange={e => setTextLabel(e.target.value)} />
+              <Textarea
+                placeholder="Tulis konten teks/copy promosi di sini..."
+                value={textContent}
+                onChange={e => setTextContent(e.target.value)}
+                className="min-h-[150px] font-mono text-sm"
+              />
+              <Button size="sm" onClick={handleAddText} disabled={!textLabel.trim() || !textContent.trim()}>Simpan Teks</Button>
             </div>
           )}
         </div>
@@ -162,10 +200,12 @@ function StagedFilesSection({ stagedFiles, setStagedFiles }: {
   stagedFiles: StagedFile[];
   setStagedFiles: React.Dispatch<React.SetStateAction<StagedFile[]>>;
 }) {
-  const [mode, setMode] = useState<'upload' | 'link'>('upload');
+  const [mode, setMode] = useState<'upload' | 'link' | 'text'>('upload');
   const [linkUrl, setLinkUrl] = useState('');
   const [linkName, setLinkName] = useState('');
   const [caption, setCaption] = useState('');
+  const [textLabel, setTextLabel] = useState('');
+  const [textContent, setTextContent] = useState('');
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -194,6 +234,19 @@ function StagedFilesSection({ stagedFiles, setStagedFiles }: {
     setCaption('');
   };
 
+  const handleAddText = () => {
+    if (!textLabel.trim() || !textContent.trim()) return;
+    setStagedFiles(prev => [...prev, {
+      name: textLabel,
+      caption: '',
+      content: textContent,
+      fileType: 'text',
+      url: '#',
+    }]);
+    setTextLabel('');
+    setTextContent('');
+  };
+
   const removeStaged = (index: number) => {
     setStagedFiles(prev => prev.filter((_, i) => i !== index));
   };
@@ -207,8 +260,9 @@ function StagedFilesSection({ stagedFiles, setStagedFiles }: {
           {stagedFiles.map((sf, i) => (
             <div key={i} className="flex items-center gap-2 text-sm bg-muted/50 rounded p-2">
               <span className="flex-1 truncate">
-                {sf.fileType === 'link' ? <LinkIcon className="w-3 h-3 inline mr-1" /> : <FileText className="w-3 h-3 inline mr-1" />}
+                {sf.fileType === 'text' ? <FileText className="w-3 h-3 inline mr-1" /> : sf.fileType === 'link' ? <LinkIcon className="w-3 h-3 inline mr-1" /> : <FileText className="w-3 h-3 inline mr-1" />}
                 {sf.name}
+                {sf.fileType === 'text' && <Badge variant="secondary" className="ml-1 text-[10px]">Teks</Badge>}
               </span>
               {sf.caption && <span className="text-xs text-muted-foreground truncate max-w-24">{sf.caption}</span>}
               <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => removeStaged(i)}>
@@ -226,18 +280,36 @@ function StagedFilesSection({ stagedFiles, setStagedFiles }: {
         <Button type="button" size="sm" variant={mode === 'link' ? 'default' : 'outline'} onClick={() => setMode('link')}>
           <LinkIcon className="w-3 h-3 mr-1" /> Link
         </Button>
+        <Button type="button" size="sm" variant={mode === 'text' ? 'default' : 'outline'} onClick={() => setMode('text')}>
+          <FileText className="w-3 h-3 mr-1" /> Teks
+        </Button>
       </div>
 
-      <Input placeholder="Caption/deskripsi (opsional)" value={caption} onChange={e => setCaption(e.target.value)} />
-
       {mode === 'upload' ? (
-        <Input type="file" multiple onChange={handleFileSelect} />
-      ) : (
+        <>
+          <Input placeholder="Caption/deskripsi (opsional)" value={caption} onChange={e => setCaption(e.target.value)} />
+          <Input type="file" multiple onChange={handleFileSelect} />
+        </>
+      ) : mode === 'link' ? (
         <div className="space-y-2">
+          <Input placeholder="Caption/deskripsi (opsional)" value={caption} onChange={e => setCaption(e.target.value)} />
           <Input placeholder="Nama file" value={linkName} onChange={e => setLinkName(e.target.value)} />
           <Input placeholder="URL link" value={linkUrl} onChange={e => setLinkUrl(e.target.value)} />
           <Button type="button" size="sm" onClick={handleAddLink} disabled={!linkUrl.trim()}>
             <Plus className="w-3 h-3 mr-1" /> Tambah Link
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <Input placeholder="Judul/Label (misal: Copy Promo WA)" value={textLabel} onChange={e => setTextLabel(e.target.value)} />
+          <Textarea
+            placeholder="Tulis konten teks/copy promosi di sini..."
+            value={textContent}
+            onChange={e => setTextContent(e.target.value)}
+            className="min-h-[150px] font-mono text-sm"
+          />
+          <Button type="button" size="sm" onClick={handleAddText} disabled={!textLabel.trim() || !textContent.trim()}>
+            <Plus className="w-3 h-3 mr-1" /> Tambah Teks
           </Button>
         </div>
       )}
@@ -318,14 +390,19 @@ const AdminPromoMaterials = () => {
           fileUrl = await uploadFile(sf.file, path);
         }
 
-        await addFile.mutateAsync({
+        const filePayload: any = {
           material_id: materialId,
-          file_url: fileUrl,
+          file_url: fileUrl || '#',
           file_type: sf.fileType,
           file_name: sf.name,
           caption: sf.caption || null,
           order_index: i,
-        });
+        };
+        if (sf.content) {
+          filePayload.content = sf.content;
+        }
+
+        await addFile.mutateAsync(filePayload);
       }
 
       setDialogOpen(false);
