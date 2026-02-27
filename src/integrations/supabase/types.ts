@@ -388,6 +388,36 @@ export type Database = {
           },
         ]
       }
+      lms_students: {
+        Row: {
+          created_at: string
+          full_name: string
+          id: string
+          is_approved: boolean
+          updated_at: string
+          user_id: string
+          whatsapp: string | null
+        }
+        Insert: {
+          created_at?: string
+          full_name: string
+          id?: string
+          is_approved?: boolean
+          updated_at?: string
+          user_id: string
+          whatsapp?: string | null
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          id?: string
+          is_approved?: boolean
+          updated_at?: string
+          user_id?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
       member_profiles: {
         Row: {
           created_at: string

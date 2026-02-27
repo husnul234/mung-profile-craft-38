@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { MemberLayout } from '@/components/member/MemberLayout';
+import { LmsLayout } from '@/components/lms/LmsLayout';
 import { useLmsCourses, useLmsLessons } from '@/hooks/useLms';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -33,12 +33,11 @@ const MemberLmsLesson = () => {
   const course = courses?.find(c => c.id === courseId);
   const activeLessons = useMemo(() => lessons?.filter(l => l.is_active) || [], [lessons]);
 
-  // If no lessonId, show lesson list
   if (!lessonId) {
     return (
-      <MemberLayout>
+      <LmsLayout>
         <div className="space-y-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/member/lms')}>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/lms')}>
             <ArrowLeft className="w-4 h-4 mr-1" /> Kembali
           </Button>
           <h1 className="text-2xl font-bold">{course?.title || 'Kursus'}</h1>
@@ -52,7 +51,7 @@ const MemberLmsLesson = () => {
                 <div
                   key={l.id}
                   className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-accent/40 transition-colors"
-                  onClick={() => navigate(`/member/lms/${courseId}/${l.id}`)}
+                  onClick={() => navigate(`/lms/${courseId}/${l.id}`)}
                 >
                   <span className="text-sm font-medium text-muted-foreground w-6 text-center">{i + 1}</span>
                   {l.content_type === 'video' ? <Video className="w-4 h-4 text-primary" /> : <FileText className="w-4 h-4 text-primary" />}
@@ -64,7 +63,7 @@ const MemberLmsLesson = () => {
             <p className="text-center py-8 text-muted-foreground">Belum ada pelajaran di kursus ini.</p>
           )}
         </div>
-      </MemberLayout>
+      </LmsLayout>
     );
   }
 
@@ -82,24 +81,24 @@ const MemberLmsLesson = () => {
   };
 
   if (isLoading) {
-    return <MemberLayout><Skeleton className="h-64 w-full" /></MemberLayout>;
+    return <LmsLayout><Skeleton className="h-64 w-full" /></LmsLayout>;
   }
 
   if (!lesson) {
     return (
-      <MemberLayout>
+      <LmsLayout>
         <div className="text-center py-12">
           <p className="text-muted-foreground">Pelajaran tidak ditemukan.</p>
-          <Button variant="link" onClick={() => navigate(`/member/lms/${courseId}`)}>Kembali ke daftar pelajaran</Button>
+          <Button variant="link" onClick={() => navigate(`/lms/${courseId}`)}>Kembali ke daftar pelajaran</Button>
         </div>
-      </MemberLayout>
+      </LmsLayout>
     );
   }
 
   return (
-    <MemberLayout>
+    <LmsLayout>
       <div className="space-y-4 max-w-3xl mx-auto">
-        <Button variant="ghost" size="sm" onClick={() => navigate(`/member/lms/${courseId}`)}>
+        <Button variant="ghost" size="sm" onClick={() => navigate(`/lms/${courseId}`)}>
           <ArrowLeft className="w-4 h-4 mr-1" /> {course?.title || 'Daftar Pelajaran'}
         </Button>
 
@@ -116,12 +115,7 @@ const MemberLmsLesson = () => {
           </div>
         ) : lesson.content ? (
           <div className="relative">
-            <Button
-              variant="outline"
-              size="sm"
-              className="absolute top-2 right-2 z-10"
-              onClick={handleCopy}
-            >
+            <Button variant="outline" size="sm" className="absolute top-2 right-2 z-10" onClick={handleCopy}>
               {copied ? <><Check className="w-3 h-3 mr-1" /> Tersalin</> : <><Copy className="w-3 h-3 mr-1" /> Salin</>}
             </Button>
             <div className="bg-muted/50 border rounded-lg p-4 pt-10">
@@ -132,21 +126,20 @@ const MemberLmsLesson = () => {
           <p className="text-muted-foreground">Konten belum tersedia.</p>
         )}
 
-        {/* Nav prev/next */}
         <div className="flex justify-between pt-4 border-t">
           {prevLesson ? (
-            <Button variant="outline" size="sm" onClick={() => navigate(`/member/lms/${courseId}/${prevLesson.id}`)}>
+            <Button variant="outline" size="sm" onClick={() => navigate(`/lms/${courseId}/${prevLesson.id}`)}>
               <ArrowLeft className="w-4 h-4 mr-1" /> {prevLesson.title}
             </Button>
           ) : <div />}
           {nextLesson ? (
-            <Button variant="outline" size="sm" onClick={() => navigate(`/member/lms/${courseId}/${nextLesson.id}`)}>
+            <Button variant="outline" size="sm" onClick={() => navigate(`/lms/${courseId}/${nextLesson.id}`)}>
               {nextLesson.title} <ArrowRight className="w-4 h-4 ml-1" />
             </Button>
           ) : <div />}
         </div>
       </div>
-    </MemberLayout>
+    </LmsLayout>
   );
 };
 

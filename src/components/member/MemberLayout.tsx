@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, GraduationCap } from 'lucide-react';
+import { LogOut, User, LayoutDashboard } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export function MemberLayout({ children }: { children: React.ReactNode }) {
@@ -38,10 +38,6 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
             <Button variant="ghost" size="sm" onClick={() => navigate('/member/dashboard')}>
               <LayoutDashboard className="w-4 h-4 mr-1" />
               Member Area
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => navigate('/member/lms')}>
-              <GraduationCap className="w-4 h-4 mr-1" />
-              Kursus
             </Button>
             {profile && <TierBadge tier={profile.tier as 'free' | 'premium' | 'vip'} />}
           </div>

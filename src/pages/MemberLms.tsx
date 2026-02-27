@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MemberLayout } from '@/components/member/MemberLayout';
+import { LmsLayout } from '@/components/lms/LmsLayout';
 import { useLmsCourses } from '@/hooks/useLms';
 import { Skeleton } from '@/components/ui/skeleton';
 import { GraduationCap, BookOpen } from 'lucide-react';
@@ -12,7 +12,7 @@ const MemberLms = () => {
   const activeCourses = courses?.filter(c => c.is_active) || [];
 
   return (
-    <MemberLayout>
+    <LmsLayout>
       <div className="space-y-6">
         <div className="flex items-center gap-3">
           <GraduationCap className="w-6 h-6" />
@@ -29,7 +29,7 @@ const MemberLms = () => {
               <div
                 key={course.id}
                 className="border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition-shadow bg-card"
-                onClick={() => navigate(`/member/lms/${course.id}`)}
+                onClick={() => navigate(`/lms/${course.id}`)}
               >
                 {course.image_url ? (
                   <img src={course.image_url} alt={course.title} className="w-full h-36 object-cover" />
@@ -49,7 +49,7 @@ const MemberLms = () => {
           <p className="text-center py-12 text-muted-foreground">Belum ada kursus tersedia.</p>
         )}
       </div>
-    </MemberLayout>
+    </LmsLayout>
   );
 };
 
