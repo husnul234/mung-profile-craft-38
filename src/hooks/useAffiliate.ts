@@ -77,6 +77,26 @@ export function useAffiliatePayouts(affiliateId?: string) {
   });
 }
 
+export function useUpdateBankInfo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (values: { bank_name: string; bank_account_number: string; bank_account_name: string }) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { error } = await supabase
+        .from('affiliate_profiles')
+        .update(values)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['affiliate-profile'] });
+    },
+  });
+}
+
 export function useAffiliateSettings() {
   return useQuery({
     queryKey: ['affiliate-settings'],
