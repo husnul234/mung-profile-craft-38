@@ -59,13 +59,21 @@ export default function AdminAffiliatePayouts() {
                     {eligibleAffiliates?.map(a => (
                       <SelectItem key={a.id} value={a.id}>
                         {a.referral_code} — Saldo: Rp {(Number(a.total_earned) - Number(a.total_paid)).toLocaleString('id-ID')}
+                        {a.bank_name ? ` | ${a.bank_name} ${a.bank_account_number}` : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               {form.affiliate_id && (
-                <p className="text-sm text-muted-foreground">Saldo tersedia: Rp {selectedBalance.toLocaleString('id-ID')}</p>
+                <div className="text-sm text-muted-foreground space-y-1">
+                  <p>Saldo tersedia: Rp {selectedBalance.toLocaleString('id-ID')}</p>
+                  {selectedAffiliate?.bank_name ? (
+                    <p>Rekening: <span className="font-medium text-foreground">{selectedAffiliate.bank_name} - {selectedAffiliate.bank_account_number} a/n {selectedAffiliate.bank_account_name}</span></p>
+                  ) : (
+                    <p className="text-yellow-600">⚠ Affiliate belum mengisi info rekening</p>
+                  )}
+                </div>
               )}
               <div>
                 <Label>Jumlah Bayar (Rp)</Label>

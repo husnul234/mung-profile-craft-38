@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { MemberLayout } from '@/components/member/MemberLayout';
-import { useAffiliateProfile, useAffiliateConversions, useAffiliatePayouts, useAffiliateSettings, useCreateAffiliateProfile } from '@/hooks/useAffiliate';
+import { useAffiliateProfile, useAffiliateConversions, useAffiliatePayouts, useAffiliateSettings, useCreateAffiliateProfile, useUpdateBankInfo } from '@/hooks/useAffiliate';
 import { useProducts } from '@/hooks/useProducts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Copy, MousePointerClick, ShoppingCart, Clock, Banknote } from 'lucide-react';
+import { Copy, MousePointerClick, ShoppingCart, Clock, Banknote, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-500/20 text-yellow-700',
@@ -27,6 +29,21 @@ export default function MemberAffiliate() {
   const { toast } = useToast();
   const [selectedProduct, setSelectedProduct] = useState<string>('');
   const createProfile = useCreateAffiliateProfile();
+  const updateBank = useUpdateBankInfo();
+  const [bankForm, setBankForm] = useState({ bank_name: '', bank_account_number: '', bank_account_name: '' });
+  const [bankFormInit, setBankFormInit] = useState(false);
+
+  // Init bank form from profile
+  useEffect(() => {
+    if (profile && !bankFormInit) {
+      setBankForm({
+        bank_name: profile.bank_name || '',
+        bank_account_number: profile.bank_account_number || '',
+        bank_account_name: profile.bank_account_name || '',
+      });
+      setBankFormInit(true);
+    }
+  }, [profile, bankFormInit]);
 
   // Auto-create affiliate profile if not exists
   useEffect(() => {
@@ -149,7 +166,39 @@ export default function MemberAffiliate() {
         </CardContent>
       </Card>
 
-      {/* Conversions */}
+      {/* Bank Info */}
+      <Card className="mb-6">
+        <CardHeader><CardTitle className="text-base">Informasi Rekening</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">Isi data rekening agar admin bisa transfer komisi ke kamu.</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <Label>Nama Bank</Label>
+              <Input placeholder="BCA, BRI, Mandiri, dll" value={bankForm.bank_name} onChange={e => setBankForm(f => ({ ...f, bank_name: e.target.value }))} />
+            </div>
+            <div>
+              <Label>No. Rekening</Label>
+              <Input placeholder="1234567890" value={bankForm.bank_account_number} onChange={e => setBankForm(f => ({ ...f, bank_account_number: e.target.value }))} />
+            </div>
+            <div>
+              <Label>Nama Pemilik Rekening</Label>
+              <Input placeholder="Nama sesuai buku tabungan" value={bankForm.bank_account_name} onChange={e => setBankForm(f => ({ ...f, bank_account_name: e.target.value }))} />
+            </div>
+          </div>
+          <Button
+            size="sm"
+            onClick={() => {
+              updateBank.mutate(bankForm, {
+                onSuccess: () => toast({ title: 'Info rekening disimpan!' }),
+              });
+            }}
+            disabled={updateBank.isPending}
+          >
+            <Save className="w-4 h-4 mr-1" /> Simpan Rekening
+          </Button>
+        </CardContent>
+      </Card>
+
       <Card className="mb-6">
         <CardHeader><CardTitle className="text-base">Riwayat Konversi</CardTitle></CardHeader>
         <CardContent>

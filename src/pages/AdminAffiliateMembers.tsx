@@ -38,6 +38,7 @@ export default function AdminAffiliateMembers() {
                 <TableRow>
                   <TableHead>Kode Referral</TableHead>
                   <TableHead>Alias</TableHead>
+                  <TableHead>Rekening</TableHead>
                   <TableHead className="text-right">Klik</TableHead>
                   <TableHead className="text-right">Konversi</TableHead>
                   <TableHead className="text-right">Earned</TableHead>
@@ -49,6 +50,9 @@ export default function AdminAffiliateMembers() {
                   <TableRow key={a.id}>
                     <TableCell className="font-mono text-sm">{a.referral_code}</TableCell>
                     <TableCell className="text-sm">{a.custom_alias || '-'}</TableCell>
+                    <TableCell className="text-sm">
+                      {a.bank_name ? `${a.bank_name} - ${a.bank_account_number} (${a.bank_account_name})` : <span className="text-muted-foreground">Belum diisi</span>}
+                    </TableCell>
                     <TableCell className="text-right">{a.total_clicks}</TableCell>
                     <TableCell className="text-right">{a.total_conversions}</TableCell>
                     <TableCell className="text-right">Rp {Number(a.total_earned).toLocaleString('id-ID')}</TableCell>
@@ -56,7 +60,7 @@ export default function AdminAffiliateMembers() {
                   </TableRow>
                 ))}
                 {(!filtered || filtered.length === 0) && (
-                  <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Belum ada affiliate.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Belum ada affiliate.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
