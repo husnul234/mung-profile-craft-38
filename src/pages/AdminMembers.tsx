@@ -9,9 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, PaginationEllipsis } from '@/components/ui/pagination';
+
+const ITEMS_PER_PAGE = 10;
 
 type MemberTier = 'free' | 'premium' | 'vip';
 
@@ -50,6 +53,10 @@ const AdminMembers = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Search & pagination state
+  const [search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+
   // Dialogs state
   const [resetDialog, setResetDialog] = useState<{ open: boolean; member: MemberProfile | null; loading: boolean }>({ open: false, member: null, loading: false });
   const [newPassword, setNewPassword] = useState('');
@@ -66,6 +73,16 @@ const AdminMembers = () => {
     queryKey: ['admin-members'],
     queryFn: () => callEdgeFunction('GET') as Promise<MemberProfile[]>,
   });
+
+  // Filter & pagination
+  const filteredMembers = (members || []).filter(m => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return m.full_name.toLowerCase().includes(q) || (m.email || '').toLowerCase().includes(q) || (m.whatsapp || '').toLowerCase().includes(q);
+  });
+  const totalPages = Math.max(1, Math.ceil(filteredMembers.length / ITEMS_PER_PAGE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedMembers = filteredMembers.slice((safeCurrentPage - 1) * ITEMS_PER_PAGE, safeCurrentPage * ITEMS_PER_PAGE);
 
   const updateMember = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Record<string, any> }) => {
@@ -139,53 +156,89 @@ const AdminMembers = () => {
           <div className="flex items-center gap-3">
             <Users className="w-6 h-6" />
             <h1 className="text-2xl font-bold">Kelola Member</h1>
-            {members && <Badge variant="secondary">{members.length} member</Badge>}
+            {members && (
+              <Badge variant="secondary">
+                {search && filteredMembers.length !== members.length
+                  ? `${filteredMembers.length} dari ${members.length} member`
+                  : `${members.length} member`}
+              </Badge>
+            )}
           </div>
           <Button onClick={() => setCreateDialog(true)}><Plus className="w-4 h-4 mr-1" /> Tambah Member</Button>
         </div>
 
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Cari nama, email, atau WhatsApp..."
+            value={search}
+            onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
+            className="pl-9"
+          />
+        </div>
         {isLoading ? (
           <div className="space-y-2">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
-        ) : members && members.length > 0 ? (
-          <div className="space-y-3">
-            {members.map(member => (
-              <div key={member.id} className="border rounded-lg p-3 space-y-3">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold truncate">{member.full_name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{member.email || '-'}</p>
-                    <p className="text-sm text-muted-foreground">{member.whatsapp || '-'}</p>
-                    <p className="text-xs text-muted-foreground md:hidden">{new Date(member.created_at).toLocaleDateString('id-ID')}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Select value={member.tier} onValueChange={(value) => updateMember.mutate({ id: member.id, updates: { tier: value } })}>
-                      <SelectTrigger className="w-28 h-8"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="free">Free</SelectItem>
-                        <SelectItem value="premium">Premium</SelectItem>
-                        <SelectItem value="vip">VIP</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Button variant="ghost" size="sm" className="h-8" onClick={() => updateMember.mutate({ id: member.id, updates: { is_approved: !member.is_approved } })}>
-                      {member.is_approved ? <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</> : <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>}
-                    </Button>
-                    <Button variant="ghost" size="sm" className="h-8" onClick={() => openEditDialog(member)}><Pencil className="w-4 h-4 mr-1" /> Edit</Button>
-                    <Button variant="outline" size="sm" className="h-8" onClick={() => handleResetPassword(member)}><KeyRound className="w-4 h-4 mr-1" /> Reset Password</Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-8 text-destructive"><Trash2 className="w-4 h-4 mr-1" /> Hapus</Button></AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader><AlertDialogTitle>Hapus member?</AlertDialogTitle><AlertDialogDescription>Member "{member.full_name}" ({member.email}) akan dihapus permanen termasuk akun loginnya.</AlertDialogDescription></AlertDialogHeader>
-                        <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteMember(member)}>Hapus</AlertDialogAction></AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                    <span className="hidden md:inline text-xs text-muted-foreground">{new Date(member.created_at).toLocaleDateString('id-ID')}</span>
+        ) : paginatedMembers.length > 0 ? (
+          <>
+            <div className="space-y-3">
+              {paginatedMembers.map(member => (
+                <div key={member.id} className="border rounded-lg p-3 space-y-3">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold truncate">{member.full_name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{member.email || '-'}</p>
+                      <p className="text-sm text-muted-foreground">{member.whatsapp || '-'}</p>
+                      <p className="text-xs text-muted-foreground md:hidden">{new Date(member.created_at).toLocaleDateString('id-ID')}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Select value={member.tier} onValueChange={(value) => updateMember.mutate({ id: member.id, updates: { tier: value } })}>
+                        <SelectTrigger className="w-28 h-8"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="free">Free</SelectItem>
+                          <SelectItem value="premium">Premium</SelectItem>
+                          <SelectItem value="vip">VIP</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button variant="ghost" size="sm" className="h-8" onClick={() => updateMember.mutate({ id: member.id, updates: { is_approved: !member.is_approved } })}>
+                        {member.is_approved ? <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</> : <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>}
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-8" onClick={() => openEditDialog(member)}><Pencil className="w-4 h-4 mr-1" /> Edit</Button>
+                      <Button variant="outline" size="sm" className="h-8" onClick={() => handleResetPassword(member)}><KeyRound className="w-4 h-4 mr-1" /> Reset Password</Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-8 text-destructive"><Trash2 className="w-4 h-4 mr-1" /> Hapus</Button></AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader><AlertDialogTitle>Hapus member?</AlertDialogTitle><AlertDialogDescription>Member "{member.full_name}" ({member.email}) akan dihapus permanen termasuk akun loginnya.</AlertDialogDescription></AlertDialogHeader>
+                          <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteMember(member)}>Hapus</AlertDialogAction></AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                      <span className="hidden md:inline text-xs text-muted-foreground">{new Date(member.created_at).toLocaleDateString('id-ID')}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+            {totalPages > 1 && (
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }} />
+                  </PaginationItem>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                    <PaginationItem key={page}>
+                      <PaginationLink href="#" isActive={page === safeCurrentPage} onClick={e => { e.preventDefault(); setCurrentPage(page); }}>
+                        {page}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ))}
+                  <PaginationItem>
+                    <PaginationNext href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.min(totalPages, p + 1)); }} />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
+          </>
         ) : (
-          <p className="text-center py-12 text-muted-foreground">Belum ada member terdaftar</p>
+          <p className="text-center py-12 text-muted-foreground">{search ? 'Tidak ada member yang cocok' : 'Belum ada member terdaftar'}</p>
         )}
       </div>
 
