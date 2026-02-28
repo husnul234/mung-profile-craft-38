@@ -1,41 +1,32 @@
 
-# Tambah Info Rekening Bank di Profil Affiliate
 
-## Ringkasan
-Menambahkan kolom informasi rekening bank pada tabel `affiliate_profiles` dan membuat form pengaturan di halaman affiliate member agar admin tahu ke mana harus transfer komisi.
+# Tambah Search & Pagination pada Halaman Members
 
 ## Perubahan
 
-### 1. Database Migration
-Tambah 3 kolom baru di tabel `affiliate_profiles`:
+### File: `src/pages/AdminMembers.tsx`
 
-| Kolom | Tipe | Keterangan |
-|-------|------|------------|
-| bank_name | text (nullable) | Nama bank (BCA, BRI, Mandiri, dll) |
-| bank_account_number | text (nullable) | Nomor rekening |
-| bank_account_name | text (nullable) | Nama pemilik rekening |
+**1. Search**
+- Tambah state `search` (string) dan input field dengan ikon Search di atas daftar member (di bawah header, sebelum list)
+- Filter member berdasarkan `full_name`, `email`, atau `whatsapp` yang mengandung teks pencarian (case-insensitive)
+- Reset halaman ke 1 saat search berubah
 
-### 2. Update Halaman `MemberAffiliate.tsx`
-Tambahkan section **"Informasi Rekening"** di bawah Link Referral Generator:
-- Form dengan 3 field: Nama Bank, No. Rekening, Nama Pemilik Rekening
-- Tombol "Simpan" untuk update data
-- Data tersimpan langsung di `affiliate_profiles` (RLS sudah mengizinkan user update own row)
+**2. Pagination**
+- Tambah state `currentPage` (number, default 1) dan konstanta `ITEMS_PER_PAGE = 10`
+- Setelah filter search, hitung total halaman dan slice array untuk halaman aktif
+- Tampilkan komponen pagination di bawah daftar member dengan tombol Previous/Next dan nomor halaman
+- Badge jumlah member menampilkan "X dari Y member" saat ada filter aktif
 
-### 3. Update Hook `useAffiliate.ts`
-Tambah mutation `useUpdateBankInfo` untuk update kolom bank di `affiliate_profiles`.
+### Detail Teknis
 
-### 4. Update Admin `AdminAffiliateMembers.tsx`
-Tampilkan info rekening di tabel daftar affiliate agar admin bisa lihat ke mana harus transfer.
+| Aspek | Detail |
+|-------|--------|
+| State baru | `search: string`, `currentPage: number` |
+| Konstanta | `ITEMS_PER_PAGE = 10` |
+| Filter logic | `members.filter(m => nama/email/wa includes search.toLowerCase())` |
+| Pagination logic | `filteredMembers.slice((page-1)*10, page*10)` |
+| Komponen | Menggunakan komponen Pagination dari `@/components/ui/pagination` yang sudah ada |
+| Import baru | `Search` dari lucide-react, komponen Pagination |
 
-### 5. Update Admin `AdminAffiliatePayouts.tsx`
-Tampilkan info rekening affiliate saat admin mau bayar komisi.
+Tidak ada perubahan database. Semua filtering dan pagination dilakukan di sisi client karena jumlah member masih kecil (32 member).
 
-## Ringkasan File
-
-| File | Aksi |
-|------|------|
-| Migration SQL | Tambah 3 kolom bank di `affiliate_profiles` |
-| `src/hooks/useAffiliate.ts` | Tambah mutation update bank info |
-| `src/pages/MemberAffiliate.tsx` | Tambah form info rekening |
-| `src/pages/AdminAffiliateMembers.tsx` | Tampilkan kolom rekening |
-| `src/pages/AdminAffiliatePayouts.tsx` | Tampilkan info rekening saat bayar |
