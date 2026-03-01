@@ -1118,6 +1118,54 @@ export type Database = {
         }
         Relationships: []
       }
+      social_proof_settings: {
+        Row: {
+          description: string
+          duration_ms: number
+          id: string
+          initial_delay_seconds: number
+          is_active: boolean
+          max_interval_seconds: number
+          message_template: string
+          min_interval_seconds: number
+          names: string[]
+          products: string[]
+          show_on_landing: boolean
+          show_on_member: boolean
+          updated_at: string
+        }
+        Insert: {
+          description?: string
+          duration_ms?: number
+          id?: string
+          initial_delay_seconds?: number
+          is_active?: boolean
+          max_interval_seconds?: number
+          message_template?: string
+          min_interval_seconds?: number
+          names?: string[]
+          products?: string[]
+          show_on_landing?: boolean
+          show_on_member?: boolean
+          updated_at?: string
+        }
+        Update: {
+          description?: string
+          duration_ms?: number
+          id?: string
+          initial_delay_seconds?: number
+          is_active?: boolean
+          max_interval_seconds?: number
+          message_template?: string
+          min_interval_seconds?: number
+          names?: string[]
+          products?: string[]
+          show_on_landing?: boolean
+          show_on_member?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tools: {
         Row: {
           category: string

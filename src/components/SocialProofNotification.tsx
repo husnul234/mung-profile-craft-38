@@ -1,68 +1,62 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { toast } from '@/hooks/use-toast';
-
-const indonesianNames = [
-  'Ahmad Rizki', 'Siti Nurhaliza', 'Budi Santoso', 'Dewi Kartika', 'Eko Prasetyo',
-  'Fitri Handayani', 'Galih Permana', 'Hana Susanti', 'Indra Wijaya', 'Jihan Amelia',
-  'Kurnia Sari', 'Lukman Hakim', 'Maya Putri', 'Nugroho Adi', 'Okta Fitriani',
-  'Putra Rahman', 'Qori Anisa', 'Rizal Fauzi', 'Shinta Devi', 'Taufik Hidayat',
-  'Usman Nasir', 'Vina Cahaya', 'Wahyu Pratama', 'Xenia Anggraini', 'Yusuf Hartono',
-  'Zahra Maharani', 'Andi Saputra', 'Bella Nuraini', 'Chandra Gunawan', 'Dina Safitri',
-  'Erlangga Putra', 'Farah Amara', 'Gilang Ramadhan', 'Hesti Rahayu', 'Irfan Maulana',
-  'Julia Permatasari', 'Kevin Ardiansyah', 'Laras Kumala', 'Mahendra Yudha', 'Nadya Sari',
-  'Oscar Febrian', 'Priska Melati', 'Qasim Abdullah', 'Rina Wulandari', 'Sandi Pratama',
-  'Tika Lestari', 'Umar Bakri', 'Vera Wijayanti', 'Winda Octavia', 'Yogi Setiawan',
-  'Zulfa Azizah', 'Ario Nugroho', 'Citra Dewi', 'Deni Kurniawan', 'Eva Marlina'
-];
+import { useSocialProofSettings } from '@/hooks/useSocialProof';
 
 interface SocialProofNotificationProps {
-  isActive?: boolean;
+  context: 'landing' | 'member';
 }
 
-export const SocialProofNotification = ({ isActive = true }: SocialProofNotificationProps) => {
+export const SocialProofNotification = ({ context }: SocialProofNotificationProps) => {
+  const { data: settings } = useSocialProofSettings();
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
-    if (!isActive) return;
+    if (!settings) return;
+    if (!settings.is_active) return;
+    if (context === 'landing' && !settings.show_on_landing) return;
+    if (context === 'member' && !settings.show_on_member) return;
+    if (!settings.names?.length || !settings.products?.length) return;
 
-    const getRandomName = () => {
-      const randomIndex = Math.floor(Math.random() * indonesianNames.length);
-      return indonesianNames[randomIndex];
-    };
+    const getRandom = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
 
-    const getRandomInterval = () => {
-      // Random interval between 15-45 seconds
-      return Math.floor(Math.random() * (45000 - 15000 + 1)) + 15000;
+    const getInterval = () => {
+      const min = (settings.min_interval_seconds || 15) * 1000;
+      const max = (settings.max_interval_seconds || 45) * 1000;
+      return Math.floor(Math.random() * (max - min + 1)) + min;
     };
 
     const showNotification = () => {
-      const randomName = getRandomName();
+      const name = getRandom(settings.names);
+      const product = getRandom(settings.products);
+      const title = (settings.message_template || '{name} baru saja membeli {product}')
+        .replace('{name}', name)
+        .replace('{product}', product);
+
       toast({
-        title: `${randomName} baru saja membeli Ecourse Vibe Coding for Teacher 🎉`,
-        description: "Bergabunglah dengan komunitas pendidik inovatif!",
-        duration: 4000,
-        className: "bg-green-600 text-white border-green-500",
+        title,
+        description: settings.description || '',
+        duration: settings.duration_ms || 4000,
+        className: 'bg-green-600 text-white border-green-500',
       });
     };
 
-    // Initial delay of 10 seconds
+    const scheduleNext = () => {
+      timeoutRef.current = setTimeout(() => {
+        showNotification();
+        scheduleNext();
+      }, getInterval());
+    };
+
     const initialTimeout = setTimeout(() => {
       showNotification();
-      
-      // Set up recurring notifications with random intervals
-      const scheduleNext = () => {
-        const interval = getRandomInterval();
-        setTimeout(() => {
-          showNotification();
-          scheduleNext(); // Schedule the next one
-        }, interval);
-      };
-      
       scheduleNext();
-    }, 10000);
+    }, (settings.initial_delay_seconds || 10) * 1000);
 
     return () => {
       clearTimeout(initialTimeout);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
-  }, [isActive]);
+  }, [settings, context]);
 
-  return null; // This component doesn't render anything visible
+  return null;
 };
