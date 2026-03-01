@@ -113,6 +113,7 @@ export function useAllConversions() {
       sale_amount: number;
       commission_percent: number;
       commission_amount: number;
+      points?: number;
       buyer_name?: string;
       buyer_contact?: string;
       notes?: string;

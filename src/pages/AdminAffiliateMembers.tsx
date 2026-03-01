@@ -1,7 +1,7 @@
 import React from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { useAllAffiliates } from '@/hooks/useAffiliateAdmin';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAllAffiliates, useAllConversions } from '@/hooks/useAffiliateAdmin';
+import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,19 @@ import { useState } from 'react';
 
 export default function AdminAffiliateMembers() {
   const { data: affiliates, isLoading } = useAllAffiliates();
+  const { data: conversions } = useAllConversions();
   const [search, setSearch] = useState('');
+
+  // Calculate total points per affiliate from approved/paid conversions
+  const pointsMap = React.useMemo(() => {
+    const map: Record<string, number> = {};
+    conversions?.forEach(c => {
+      if (c.status === 'approved' || c.status === 'paid') {
+        map[c.affiliate_id] = (map[c.affiliate_id] || 0) + ((c as any).points || 0);
+      }
+    });
+    return map;
+  }, [conversions]);
 
   const filtered = affiliates?.filter(a =>
     a.referral_code.toLowerCase().includes(search.toLowerCase()) ||
@@ -40,7 +52,8 @@ export default function AdminAffiliateMembers() {
                   <TableHead>Alias</TableHead>
                   <TableHead>Rekening</TableHead>
                   <TableHead className="text-right">Klik</TableHead>
-                  <TableHead className="text-right">Konversi</TableHead>
+                   <TableHead className="text-right">Konversi</TableHead>
+                  <TableHead className="text-right">Poin</TableHead>
                   <TableHead className="text-right">Earned</TableHead>
                   <TableHead className="text-right">Paid</TableHead>
                 </TableRow>
@@ -55,12 +68,13 @@ export default function AdminAffiliateMembers() {
                     </TableCell>
                     <TableCell className="text-right">{a.total_clicks}</TableCell>
                     <TableCell className="text-right">{a.total_conversions}</TableCell>
+                    <TableCell className="text-right font-bold">{pointsMap[a.id] || 0}</TableCell>
                     <TableCell className="text-right">Rp {Number(a.total_earned).toLocaleString('id-ID')}</TableCell>
                     <TableCell className="text-right">Rp {Number(a.total_paid).toLocaleString('id-ID')}</TableCell>
                   </TableRow>
                 ))}
                 {(!filtered || filtered.length === 0) && (
-                  <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Belum ada affiliate.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">Belum ada affiliate.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
