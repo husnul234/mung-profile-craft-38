@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Copy, MousePointerClick, ShoppingCart, Clock, Banknote, Save } from 'lucide-react';
+import { Copy, MousePointerClick, ShoppingCart, Clock, Banknote, Save, Trophy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -71,6 +71,10 @@ export default function MemberAffiliate() {
     ?.filter(c => c.status === 'pending' || c.status === 'approved')
     .reduce((sum, c) => sum + Number(c.commission_amount), 0) || 0;
 
+  const totalPoints = conversions
+    ?.filter(c => c.status === 'approved' || c.status === 'paid')
+    .reduce((sum, c) => sum + ((c as any).points || 0), 0) || 0;
+
   if (isLoading) {
     return (
       <MemberLayout>
@@ -112,7 +116,7 @@ export default function MemberAffiliate() {
       <h1 className="text-xl font-bold mb-4">Affiliate Dashboard</h1>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
         <Card>
           <CardContent className="p-4 text-center">
             <MousePointerClick className="w-5 h-5 mx-auto mb-1 text-muted-foreground" />
@@ -125,6 +129,13 @@ export default function MemberAffiliate() {
             <ShoppingCart className="w-5 h-5 mx-auto mb-1 text-muted-foreground" />
             <p className="text-2xl font-bold">{profile.total_conversions}</p>
             <p className="text-xs text-muted-foreground">Konversi</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 text-center">
+            <Trophy className="w-5 h-5 mx-auto mb-1 text-yellow-500" />
+            <p className="text-2xl font-bold">{totalPoints}</p>
+            <p className="text-xs text-muted-foreground">Total Poin</p>
           </CardContent>
         </Card>
         <Card>
@@ -206,9 +217,10 @@ export default function MemberAffiliate() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Produk</TableHead>
+                 <TableHead>Produk</TableHead>
                   <TableHead>Jumlah</TableHead>
                   <TableHead>Komisi</TableHead>
+                  <TableHead>Poin</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Tanggal</TableHead>
                 </TableRow>
@@ -219,6 +231,7 @@ export default function MemberAffiliate() {
                     <TableCell className="text-sm">{(c as any).products?.title || '-'}</TableCell>
                     <TableCell className="text-sm">Rp {Number(c.sale_amount).toLocaleString('id-ID')}</TableCell>
                     <TableCell className="text-sm">Rp {Number(c.commission_amount).toLocaleString('id-ID')}</TableCell>
+                    <TableCell className="text-sm font-bold">{(c as any).points || 0}</TableCell>
                     <TableCell><Badge className={statusColors[c.status] || ''}>{c.status}</Badge></TableCell>
                     <TableCell className="text-sm text-muted-foreground">{new Date(c.created_at).toLocaleDateString('id-ID')}</TableCell>
                   </TableRow>

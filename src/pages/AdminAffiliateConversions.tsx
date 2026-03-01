@@ -26,7 +26,7 @@ export default function AdminAffiliateConversions() {
   const { data: settings } = useAffiliateSettingsAdmin();
   const { data: overrides } = useProductCommissionsAdmin();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ affiliate_id: '', product_id: '', sale_amount: '', buyer_name: '', buyer_contact: '', notes: '' });
+  const [form, setForm] = useState({ affiliate_id: '', product_id: '', sale_amount: '', points: '', buyer_name: '', buyer_contact: '', notes: '' });
 
   const getCommissionPercent = (productId: string) => {
     const override = overrides?.find(o => o.product_id === productId);
@@ -43,13 +43,14 @@ export default function AdminAffiliateConversions() {
       sale_amount: Number(form.sale_amount),
       commission_percent: percent,
       commission_amount: amount,
+      points: form.points ? Number(form.points) : 0,
       buyer_name: form.buyer_name || undefined,
       buyer_contact: form.buyer_contact || undefined,
       notes: form.notes || undefined,
     }, {
       onSuccess: () => {
         setOpen(false);
-        setForm({ affiliate_id: '', product_id: '', sale_amount: '', buyer_name: '', buyer_contact: '', notes: '' });
+        setForm({ affiliate_id: '', product_id: '', sale_amount: '', points: '', buyer_name: '', buyer_contact: '', notes: '' });
       },
     });
   };
@@ -93,6 +94,10 @@ export default function AdminAffiliateConversions() {
                 </p>
               )}
               <div>
+                <Label>Poin</Label>
+                <Input type="number" placeholder="0" value={form.points} onChange={e => setForm(f => ({ ...f, points: e.target.value }))} />
+              </div>
+              <div>
                 <Label>Nama Pembeli</Label>
                 <Input value={form.buyer_name} onChange={e => setForm(f => ({ ...f, buyer_name: e.target.value }))} />
               </div>
@@ -119,7 +124,8 @@ export default function AdminAffiliateConversions() {
                 <TableHead>Produk</TableHead>
                 <TableHead>Pembeli</TableHead>
                 <TableHead className="text-right">Jumlah</TableHead>
-                <TableHead className="text-right">Komisi</TableHead>
+                 <TableHead className="text-right">Komisi</TableHead>
+                <TableHead className="text-right">Poin</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Aksi</TableHead>
               </TableRow>
@@ -132,6 +138,7 @@ export default function AdminAffiliateConversions() {
                   <TableCell className="text-sm">{c.buyer_name || '-'}</TableCell>
                   <TableCell className="text-right text-sm">Rp {Number(c.sale_amount).toLocaleString('id-ID')}</TableCell>
                   <TableCell className="text-right text-sm">Rp {Number(c.commission_amount).toLocaleString('id-ID')}</TableCell>
+                  <TableCell className="text-right text-sm">{(c as any).points || 0}</TableCell>
                   <TableCell><Badge className={statusColors[c.status] || ''}>{c.status}</Badge></TableCell>
                   <TableCell>
                     {c.status === 'pending' && (
@@ -144,7 +151,7 @@ export default function AdminAffiliateConversions() {
                 </TableRow>
               ))}
               {(!conversions || conversions.length === 0) && (
-                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Belum ada konversi.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">Belum ada konversi.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>

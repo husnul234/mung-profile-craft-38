@@ -1,0 +1,1 @@
+ALTER TABLE public.affiliate_conversions ADD COLUMN points integer NOT NULL DEFAULT 0;
