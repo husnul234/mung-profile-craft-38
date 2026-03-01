@@ -80,12 +80,23 @@ export function useAllAffiliates() {
   return useQuery({
     queryKey: ['all-affiliates'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: affiliates, error } = await supabase
         .from('affiliate_profiles')
         .select('*')
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return data;
+
+      // Fetch member names by user_id
+      const userIds = affiliates.map(a => a.user_id);
+      const { data: members } = await supabase
+        .from('member_profiles')
+        .select('user_id, full_name')
+        .in('user_id', userIds);
+
+      const nameMap: Record<string, string> = {};
+      members?.forEach(m => { nameMap[m.user_id] = m.full_name; });
+
+      return affiliates.map(a => ({ ...a, full_name: nameMap[a.user_id] || '-' }));
     },
   });
 }
@@ -117,8 +128,13 @@ export function useAllConversions() {
       buyer_name?: string;
       buyer_contact?: string;
       notes?: string;
+      created_at?: string;
     }) => {
-      const { error } = await supabase.from('affiliate_conversions').insert(values);
+      const insertData: any = { ...values };
+      if (values.created_at) {
+        insertData.created_at = values.created_at;
+      }
+      const { error } = await supabase.from('affiliate_conversions').insert(insertData);
       if (error) throw error;
     },
     onSuccess: () => {
