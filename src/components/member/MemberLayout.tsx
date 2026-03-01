@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
 import { LogOut, User, LayoutDashboard, Share2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SocialProofNotification } from '@/components/SocialProofNotification';
 
 export function MemberLayout({ children }: { children: React.ReactNode }) {
   const { user, profile, loading, logout } = useMemberAuth();
@@ -61,6 +62,7 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
       <main className="max-w-5xl mx-auto px-4 py-6">
         {children}
       </main>
+      <SocialProofNotification context="member" />
     </div>
   );
 }

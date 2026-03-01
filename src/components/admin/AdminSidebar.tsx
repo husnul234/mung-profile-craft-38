@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const sidebarGroups = [
@@ -24,6 +24,7 @@ const sidebarGroups = [
       { label: 'CustomGPT/Gems', path: '/admin/custom-gpts', icon: Sparkles },
       { label: 'Others', path: '/admin/other-resources', icon: FolderOpen },
       { label: 'Portfolio', path: '/admin/portfolios', icon: Briefcase },
+      { label: 'Social Proof', path: '/admin/social-proof', icon: Megaphone },
     ],
   },
   {

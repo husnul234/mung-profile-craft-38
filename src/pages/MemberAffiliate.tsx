@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Copy, MousePointerClick, ShoppingCart, Clock, Banknote, Save, Trophy } from 'lucide-react';
+import { Copy, MousePointerClick, ShoppingCart, Clock, Banknote, Save, Trophy, MessageCircle, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -154,26 +154,25 @@ export default function MemberAffiliate() {
         </Card>
       </div>
 
-      {/* Link Generator */}
-      <Card className="mb-6">
-        <CardHeader><CardTitle className="text-base">Link Referral</CardTitle></CardHeader>
+      {/* WhatsApp Group */}
+      <Card className="mb-6 border-green-500/30 bg-green-500/5">
+        <CardHeader><CardTitle className="text-base flex items-center gap-2"><MessageCircle className="w-4 h-4 text-green-600" /> Grup WhatsApp Affiliate</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">Kode referral kamu: <span className="font-mono font-bold text-foreground">{refCode}</span></p>
-          <div className="flex gap-2 items-end">
-            <div className="flex-1">
-              <Select value={selectedProduct} onValueChange={setSelectedProduct}>
-                <SelectTrigger><SelectValue placeholder="Pilih produk (opsional)" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="general">Link Umum</SelectItem>
-                  {products?.map(p => (
-                    <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button onClick={copyLink} size="sm"><Copy className="w-4 h-4 mr-1" /> Salin Link</Button>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono break-all">{generateLink()}</p>
+          <p className="text-sm text-muted-foreground">Gabung ke grup WhatsApp khusus affiliate untuk koordinasi kontes, info terbaru, dan diskusi strategi promosi.</p>
+          <Button asChild size="sm" className="bg-green-600 hover:bg-green-700">
+            <a href="https://chat.whatsapp.com/ElSLVtSnyQy9CrXc1qjA2o" target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="w-4 h-4 mr-1" /> Gabung Grup WA
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Link Referral - Disabled */}
+      <Card className="mb-6 opacity-60">
+        <CardHeader><CardTitle className="text-base flex items-center gap-2"><AlertCircle className="w-4 h-4 text-yellow-500" /> Link Referral</CardTitle></CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">Fitur link referral sedang dalam proses integrasi payment gateway. Saat ini pencatatan konversi dilakukan secara manual oleh admin.</p>
+          <p className="text-sm text-muted-foreground mt-1">Kode referral kamu: <span className="font-mono font-bold text-foreground">{refCode}</span></p>
         </CardContent>
       </Card>
 

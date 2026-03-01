@@ -17,6 +17,7 @@ import { SesiPrivateCard } from '@/components/SesiPrivateCard';
 import { GuruMahirCard } from '@/components/GuruMahirCard';
 
 import { AnnouncementPopup } from '@/components/AnnouncementPopup';
+import { SocialProofNotification } from '@/components/SocialProofNotification';
 
 const Index = () => {
   const navigate = useNavigate();
@@ -38,6 +39,7 @@ const Index = () => {
   return (
     <div className="min-h-screen text-foreground">
       <AnnouncementPopup />
+      <SocialProofNotification context="landing" />
       
       <div className="max-w-md mx-auto p-3 pt-6 pb-4">
         <div className="rounded-2xl bg-card/50 md:backdrop-blur-sm p-4 border border-border/50">
