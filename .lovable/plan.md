@@ -1,42 +1,46 @@
 
 
-# Sistem Poin Kontes Affiliate
+# Redesign: Pencatatan Konversi Berbasis Tabel Member
 
-## Ringkasan
-Menambahkan sistem poin pada pencatatan konversi affiliate agar admin bisa mencatat poin per transaksi dan member bisa melihat akumulasi poin mereka di dashboard.
+## Masalah Saat Ini
+- Dropdown affiliate hanya menampilkan kode referral, sulit mengenali member
+- Tidak ada tanggal penjualan di form
+- Sulit melihat siapa saja member yang sudah/belum dicatat konversinya
 
-## Perubahan
+## Solusi: Tabel Member dengan Tombol "Tambah Konversi" Per Baris
 
-### 1. Database Migration
-Tambah kolom `points` pada tabel `affiliate_conversions`:
+Halaman **Konversi Affiliate** akan diubah menjadi 2 bagian:
 
-| Kolom | Tipe | Default | Keterangan |
-|-------|------|---------|------------|
-| points | integer | 0 | Jumlah poin per konversi (misal: 2 untuk modulajar, 1 untuk buatsoal) |
+### Bagian 1: Tabel Daftar Member Affiliate
+Menampilkan semua member affiliate dalam tabel dengan kolom:
+| Nama | Kode Referral | Total Poin | Aksi |
+|------|---------------|------------|------|
+| Arif Setiagam | 3DD4179F | 5 | [+ Tambah Konversi] |
+| Budi Santoso | A1B2C3D4 | 0 | [+ Tambah Konversi] |
 
-### 2. Update Admin: `AdminAffiliateConversions.tsx`
-- Tambah field **Poin** di form "Tambah Konversi Manual" agar admin bisa mengisi jumlah poin per transaksi
-- Tampilkan kolom **Poin** di tabel daftar konversi
+- Admin klik tombol **"+ Tambah Konversi"** di baris member yang ingin dicatat
+- Dialog terbuka dengan nama member sudah terisi otomatis
+- Dialog berisi: **Tanggal Penjualan** (default hari ini), **Produk** (dropdown), **Harga Jual**, **Poin**, **Nama Pembeli**, **Catatan**
+- Tabel ini bisa dicari (search by nama/kode)
 
-### 3. Update Hook: `useAffiliateAdmin.ts`
-- Sertakan field `points` pada mutation `addConversion`
-
-### 4. Update Member Dashboard: `MemberAffiliate.tsx`
-- Tambah card **Total Poin** di bagian stats (sejajar dengan Total Klik, Konversi, dll)
-- Hitung total poin dari konversi yang berstatus `approved` atau `paid`
-- Tampilkan kolom **Poin** di tabel riwayat konversi
-
-### 5. Update Admin: `AdminAffiliateMembers.tsx`
-- Tampilkan kolom **Total Poin** di daftar affiliate agar admin bisa lihat ranking poin
+### Bagian 2: Riwayat Konversi (di bawah)
+Tabel riwayat konversi yang sudah ada, ditambah kolom **Tanggal** dan menampilkan **Nama Member** (bukan hanya kode referral).
 
 ## Detail Teknis
 
 | File | Aksi |
 |------|------|
-| Migration SQL | Tambah kolom `points` (integer, default 0) di `affiliate_conversions` |
-| `src/hooks/useAffiliateAdmin.ts` | Tambah `points` di parameter `addConversion` |
-| `src/hooks/useAffiliate.ts` | Tidak perlu diubah (sudah select `*`) |
-| `src/pages/AdminAffiliateConversions.tsx` | Tambah input poin di form + kolom poin di tabel |
-| `src/pages/MemberAffiliate.tsx` | Tambah card total poin + kolom poin di tabel konversi |
-| `src/pages/AdminAffiliateMembers.tsx` | Tambah kolom total poin (dihitung dari konversi approved) |
+| `src/hooks/useAffiliateAdmin.ts` | Update `useAllAffiliates` untuk join `member_profiles(full_name)` via `user_id`. Tambah `created_at` di parameter `addConversion` |
+| `src/pages/AdminAffiliateConversions.tsx` | Redesign: tambah tabel member di atas dengan tombol per baris, dialog form dengan tanggal + nama member otomatis, kolom tanggal + nama di tabel riwayat |
+| `src/pages/AdminAffiliateMembers.tsx` | Tampilkan nama member (dari join) di samping kode referral |
+
+### Alur kerja admin:
+1. Buka halaman Konversi Affiliate
+2. Lihat tabel semua member affiliate (nama, kode, total poin)
+3. Cari member yang ingin dicatat (misal: "Arif")
+4. Klik **"+ Tambah Konversi"** di baris Arif
+5. Isi tanggal (1 Maret 2026), pilih produk (Modul Ajar Online), harga, poin (misal 2)
+6. Simpan, ulangi untuk produk lain
+
+Tidak perlu perubahan database karena kolom `created_at` dan `points` sudah ada.
 
