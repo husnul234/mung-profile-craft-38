@@ -24,10 +24,12 @@ export default function AdminAffiliateMembers() {
     return map;
   }, [conversions]);
 
-  const filtered = affiliates?.filter(a =>
-    a.referral_code.toLowerCase().includes(search.toLowerCase()) ||
-    (a.custom_alias || '').toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = affiliates?.filter(a => {
+    const q = search.toLowerCase();
+    return a.referral_code.toLowerCase().includes(q) ||
+      (a.custom_alias || '').toLowerCase().includes(q) ||
+      ((a as any).full_name || '').toLowerCase().includes(q);
+  });
 
   return (
     <AdminLayout title="Daftar Affiliate">
@@ -48,11 +50,12 @@ export default function AdminAffiliateMembers() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Nama</TableHead>
                   <TableHead>Kode Referral</TableHead>
                   <TableHead>Alias</TableHead>
                   <TableHead>Rekening</TableHead>
                   <TableHead className="text-right">Klik</TableHead>
-                   <TableHead className="text-right">Konversi</TableHead>
+                  <TableHead className="text-right">Konversi</TableHead>
                   <TableHead className="text-right">Poin</TableHead>
                   <TableHead className="text-right">Earned</TableHead>
                   <TableHead className="text-right">Paid</TableHead>
@@ -61,6 +64,7 @@ export default function AdminAffiliateMembers() {
               <TableBody>
                 {filtered?.map(a => (
                   <TableRow key={a.id}>
+                    <TableCell className="font-medium">{(a as any).full_name || '-'}</TableCell>
                     <TableCell className="font-mono text-sm">{a.referral_code}</TableCell>
                     <TableCell className="text-sm">{a.custom_alias || '-'}</TableCell>
                     <TableCell className="text-sm">
@@ -74,7 +78,7 @@ export default function AdminAffiliateMembers() {
                   </TableRow>
                 ))}
                 {(!filtered || filtered.length === 0) && (
-                  <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">Belum ada affiliate.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">Belum ada affiliate.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
