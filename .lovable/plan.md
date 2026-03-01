@@ -1,32 +1,48 @@
 
 
-# Tambah Search & Pagination pada Halaman Members
+# Fix: File Materi Promosi Tidak Bisa Diakses (Bucket Not Found)
 
-## Perubahan
+## Masalah
+- Bucket storage `promo-materials` bersifat **private** (non-public)
+- Kode di `usePromoMaterials.ts` menggunakan `getPublicUrl()` yang hanya bekerja untuk bucket public
+- Akibatnya semua URL file yang tersimpan di database mengembalikan error 404 "Bucket not found"
 
-### File: `src/pages/AdminMembers.tsx`
+## Solusi
 
-**1. Search**
-- Tambah state `search` (string) dan input field dengan ikon Search di atas daftar member (di bawah header, sebelum list)
-- Filter member berdasarkan `full_name`, `email`, atau `whatsapp` yang mengandung teks pencarian (case-insensitive)
-- Reset halaman ke 1 saat search berubah
+Ada 2 opsi. Opsi yang dipilih: **Buat bucket menjadi public** karena materi promosi ini sudah dikontrol aksesnya via tier di level aplikasi, dan file-file ini (banner, modul, dokumen) memang untuk didistribusikan ke member.
 
-**2. Pagination**
-- Tambah state `currentPage` (number, default 1) dan konstanta `ITEMS_PER_PAGE = 10`
-- Setelah filter search, hitung total halaman dan slice array untuk halaman aktif
-- Tampilkan komponen pagination di bawah daftar member dengan tombol Previous/Next dan nomor halaman
-- Badge jumlah member menampilkan "X dari Y member" saat ada filter aktif
+### 1. Migration: Ubah bucket `promo-materials` menjadi public
 
-### Detail Teknis
+```sql
+UPDATE storage.buckets SET public = true WHERE id = 'promo-materials';
+```
 
-| Aspek | Detail |
-|-------|--------|
-| State baru | `search: string`, `currentPage: number` |
-| Konstanta | `ITEMS_PER_PAGE = 10` |
-| Filter logic | `members.filter(m => nama/email/wa includes search.toLowerCase())` |
-| Pagination logic | `filteredMembers.slice((page-1)*10, page*10)` |
-| Komponen | Menggunakan komponen Pagination dari `@/components/ui/pagination` yang sudah ada |
-| Import baru | `Search` dari lucide-react, komponen Pagination |
+### 2. Update URL file yang sudah tersimpan di database
 
-Tidak ada perubahan database. Semua filtering dan pagination dilakukan di sisi client karena jumlah member masih kecil (32 member).
+File-file yang sudah diupload sebelumnya mungkin sudah tersimpan dengan URL yang benar (format `/storage/v1/object/public/promo-materials/...`), tapi karena bucket private, URL tersebut tidak bisa diakses. Setelah bucket dijadikan public, URL lama akan langsung berfungsi tanpa perubahan data.
 
+### 3. Tambah RLS policy untuk storage (keamanan upload)
+
+Pastikan hanya admin yang bisa upload/delete file di bucket ini:
+
+```sql
+CREATE POLICY "Admin can upload promo materials"
+ON storage.objects FOR INSERT
+WITH CHECK (bucket_id = 'promo-materials' AND public.is_admin(auth.uid()));
+
+CREATE POLICY "Admin can delete promo materials"
+ON storage.objects FOR DELETE
+USING (bucket_id = 'promo-materials' AND public.is_admin(auth.uid()));
+
+CREATE POLICY "Anyone can read promo materials"
+ON storage.objects FOR SELECT
+USING (bucket_id = 'promo-materials');
+```
+
+## Ringkasan File
+
+| File | Aksi |
+|------|------|
+| Migration SQL | Ubah bucket jadi public + tambah RLS policies untuk storage |
+
+Tidak ada perubahan kode frontend karena `getPublicUrl()` sudah benar untuk bucket public.
