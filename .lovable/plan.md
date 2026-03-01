@@ -1,48 +1,42 @@
 
 
-# Fix: File Materi Promosi Tidak Bisa Diakses (Bucket Not Found)
+# Sistem Poin Kontes Affiliate
 
-## Masalah
-- Bucket storage `promo-materials` bersifat **private** (non-public)
-- Kode di `usePromoMaterials.ts` menggunakan `getPublicUrl()` yang hanya bekerja untuk bucket public
-- Akibatnya semua URL file yang tersimpan di database mengembalikan error 404 "Bucket not found"
+## Ringkasan
+Menambahkan sistem poin pada pencatatan konversi affiliate agar admin bisa mencatat poin per transaksi dan member bisa melihat akumulasi poin mereka di dashboard.
 
-## Solusi
+## Perubahan
 
-Ada 2 opsi. Opsi yang dipilih: **Buat bucket menjadi public** karena materi promosi ini sudah dikontrol aksesnya via tier di level aplikasi, dan file-file ini (banner, modul, dokumen) memang untuk didistribusikan ke member.
+### 1. Database Migration
+Tambah kolom `points` pada tabel `affiliate_conversions`:
 
-### 1. Migration: Ubah bucket `promo-materials` menjadi public
+| Kolom | Tipe | Default | Keterangan |
+|-------|------|---------|------------|
+| points | integer | 0 | Jumlah poin per konversi (misal: 2 untuk modulajar, 1 untuk buatsoal) |
 
-```sql
-UPDATE storage.buckets SET public = true WHERE id = 'promo-materials';
-```
+### 2. Update Admin: `AdminAffiliateConversions.tsx`
+- Tambah field **Poin** di form "Tambah Konversi Manual" agar admin bisa mengisi jumlah poin per transaksi
+- Tampilkan kolom **Poin** di tabel daftar konversi
 
-### 2. Update URL file yang sudah tersimpan di database
+### 3. Update Hook: `useAffiliateAdmin.ts`
+- Sertakan field `points` pada mutation `addConversion`
 
-File-file yang sudah diupload sebelumnya mungkin sudah tersimpan dengan URL yang benar (format `/storage/v1/object/public/promo-materials/...`), tapi karena bucket private, URL tersebut tidak bisa diakses. Setelah bucket dijadikan public, URL lama akan langsung berfungsi tanpa perubahan data.
+### 4. Update Member Dashboard: `MemberAffiliate.tsx`
+- Tambah card **Total Poin** di bagian stats (sejajar dengan Total Klik, Konversi, dll)
+- Hitung total poin dari konversi yang berstatus `approved` atau `paid`
+- Tampilkan kolom **Poin** di tabel riwayat konversi
 
-### 3. Tambah RLS policy untuk storage (keamanan upload)
+### 5. Update Admin: `AdminAffiliateMembers.tsx`
+- Tampilkan kolom **Total Poin** di daftar affiliate agar admin bisa lihat ranking poin
 
-Pastikan hanya admin yang bisa upload/delete file di bucket ini:
-
-```sql
-CREATE POLICY "Admin can upload promo materials"
-ON storage.objects FOR INSERT
-WITH CHECK (bucket_id = 'promo-materials' AND public.is_admin(auth.uid()));
-
-CREATE POLICY "Admin can delete promo materials"
-ON storage.objects FOR DELETE
-USING (bucket_id = 'promo-materials' AND public.is_admin(auth.uid()));
-
-CREATE POLICY "Anyone can read promo materials"
-ON storage.objects FOR SELECT
-USING (bucket_id = 'promo-materials');
-```
-
-## Ringkasan File
+## Detail Teknis
 
 | File | Aksi |
 |------|------|
-| Migration SQL | Ubah bucket jadi public + tambah RLS policies untuk storage |
+| Migration SQL | Tambah kolom `points` (integer, default 0) di `affiliate_conversions` |
+| `src/hooks/useAffiliateAdmin.ts` | Tambah `points` di parameter `addConversion` |
+| `src/hooks/useAffiliate.ts` | Tidak perlu diubah (sudah select `*`) |
+| `src/pages/AdminAffiliateConversions.tsx` | Tambah input poin di form + kolom poin di tabel |
+| `src/pages/MemberAffiliate.tsx` | Tambah card total poin + kolom poin di tabel konversi |
+| `src/pages/AdminAffiliateMembers.tsx` | Tambah kolom total poin (dihitung dari konversi approved) |
 
-Tidak ada perubahan kode frontend karena `getPublicUrl()` sudah benar untuk bucket public.
