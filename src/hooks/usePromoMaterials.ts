@@ -36,6 +36,7 @@ export function usePromoMaterials() {
       const { data, error } = await supabase
         .from('promo_materials')
         .select('*')
+        .eq('is_active', true)
         .order('order_index', { ascending: true });
       if (error) throw error;
       return data as unknown as PromoMaterial[];

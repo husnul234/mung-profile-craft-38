@@ -15,7 +15,7 @@ import { TierBadge } from '@/components/member/TierBadge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Plus, Pencil, Trash2, Package, Upload, Link as LinkIcon, FileText, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, Package, Upload, Link as LinkIcon, FileText, X, Eye, EyeOff } from 'lucide-react';
 
 type MemberTier = 'free' | 'premium' | 'vip';
 
@@ -459,15 +459,25 @@ const AdminPromoMaterials = () => {
                       {productMaterials.length > 0 ? (
                         <Accordion type="multiple" className="space-y-1">
                           {productMaterials.map(m => (
-                            <AccordionItem key={m.id} value={m.id} className="border rounded px-3">
+                            <AccordionItem key={m.id} value={m.id} className={`border rounded px-3 ${!m.is_active ? 'opacity-50' : ''}`}>
                               <AccordionTrigger className="hover:no-underline py-2">
                                 <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2 flex-1 min-w-0">
                                   <span className="font-medium text-sm truncate">{m.title}</span>
                                   <div className="flex flex-wrap items-center gap-1">
                                     <Badge variant="outline" className="text-xs shrink-0">{m.type}</Badge>
                                     <TierBadge tier={m.min_tier} />
+                                    {!m.is_active && <Badge variant="secondary" className="text-xs">Hidden</Badge>}
                                   </div>
                                   <div className="md:ml-auto flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7"
+                                      title={m.is_active ? 'Sembunyikan' : 'Tampilkan'}
+                                      onClick={() => updateMaterial.mutate({ id: m.id, is_active: !m.is_active } as any)}
+                                    >
+                                      {m.is_active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3 text-muted-foreground" />}
+                                    </Button>
                                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(m)}>
                                       <Pencil className="w-3 h-3" />
                                     </Button>
