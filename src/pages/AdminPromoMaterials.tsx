@@ -456,45 +456,62 @@ const AdminPromoMaterials = () => {
                   </AccordionTrigger>
                   <AccordionContent>
                     <div className="space-y-3 pb-2">
-                      {productMaterials.length > 0 ? (
-                        <Accordion type="multiple" className="space-y-1">
-                          {productMaterials.map(m => (
-                            <AccordionItem key={m.id} value={m.id} className={`border rounded px-3 ${!m.is_active ? 'opacity-50' : ''}`}>
-                              <AccordionTrigger className="hover:no-underline py-2">
-                                <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2 flex-1 min-w-0">
-                                  <span className="font-medium text-sm truncate">{m.title}</span>
-                                  <div className="flex flex-wrap items-center gap-1">
-                                    <Badge variant="outline" className="text-xs shrink-0">{m.type}</Badge>
-                                    <TierBadge tier={m.min_tier} />
-                                    {!m.is_active && <Badge variant="secondary" className="text-xs">Hidden</Badge>}
-                                  </div>
-                                  <div className="md:ml-auto flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-7 w-7"
-                                      title={m.is_active ? 'Sembunyikan' : 'Tampilkan'}
-                                      onClick={() => updateMaterial.mutate({ id: m.id, is_active: !m.is_active } as any)}
-                                    >
-                                      {m.is_active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3 text-muted-foreground" />}
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(m)}>
-                                      <Pencil className="w-3 h-3" />
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDelete(m.id)}>
-                                      <Trash2 className="w-3 h-3 text-destructive" />
-                                    </Button>
-                                  </div>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                {m.description && <p className="text-sm text-muted-foreground mb-2">{m.description}</p>}
-                                <MaterialFiles materialId={m.id} />
-                              </AccordionContent>
-                            </AccordionItem>
-                          ))}
-                        </Accordion>
-                      ) : (
+                      {productMaterials.length > 0 ? (() => {
+                        const groupedByType = productMaterials.reduce((acc, m) => {
+                          const key = m.type;
+                          if (!acc[key]) acc[key] = [];
+                          acc[key].push(m);
+                          return acc;
+                        }, {} as Record<string, typeof productMaterials>);
+                        const typeKeys = Object.keys(groupedByType).sort();
+                        return (
+                          <div className="space-y-4">
+                            {typeKeys.map(type => (
+                              <div key={type}>
+                                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                                  {type} ({groupedByType[type].length})
+                                </h4>
+                                <Accordion type="multiple" className="space-y-1">
+                                  {groupedByType[type].map(m => (
+                                    <AccordionItem key={m.id} value={m.id} className={`border rounded px-3 ${!m.is_active ? 'opacity-50' : ''}`}>
+                                      <AccordionTrigger className="hover:no-underline py-2">
+                                        <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2 flex-1 min-w-0">
+                                          <span className="font-medium text-sm truncate">{m.title}</span>
+                                          <div className="flex flex-wrap items-center gap-1">
+                                            <TierBadge tier={m.min_tier} />
+                                            {!m.is_active && <Badge variant="secondary" className="text-xs">Hidden</Badge>}
+                                          </div>
+                                          <div className="md:ml-auto flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                                            <Button
+                                              variant="ghost"
+                                              size="icon"
+                                              className="h-7 w-7"
+                                              title={m.is_active ? 'Sembunyikan' : 'Tampilkan'}
+                                              onClick={() => updateMaterial.mutate({ id: m.id, is_active: !m.is_active } as any)}
+                                            >
+                                              {m.is_active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3 text-muted-foreground" />}
+                                            </Button>
+                                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(m)}>
+                                              <Pencil className="w-3 h-3" />
+                                            </Button>
+                                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDelete(m.id)}>
+                                              <Trash2 className="w-3 h-3 text-destructive" />
+                                            </Button>
+                                          </div>
+                                        </div>
+                                      </AccordionTrigger>
+                                      <AccordionContent>
+                                        {m.description && <p className="text-sm text-muted-foreground mb-2">{m.description}</p>}
+                                        <MaterialFiles materialId={m.id} />
+                                      </AccordionContent>
+                                    </AccordionItem>
+                                  ))}
+                                </Accordion>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })() : (
                         <p className="text-sm text-muted-foreground">Belum ada materi untuk produk ini</p>
                       )}
                       <Button size="sm" variant="outline" onClick={() => openAdd(product.id)}>
