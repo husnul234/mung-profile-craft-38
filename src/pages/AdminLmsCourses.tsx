@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { GraduationCap, Plus, Pencil, Trash2, ChevronDown, ChevronRight, Video, FileText } from 'lucide-react';
+import { RichTextEditor } from '@/components/RichTextEditor';
 
 // ---- Lesson inline component ----
 function CourseLessons({ courseId }: { courseId: string }) {
@@ -68,11 +69,18 @@ function CourseLessons({ courseId }: { courseId: string }) {
                 <SelectContent><SelectItem value="text">Teks</SelectItem><SelectItem value="video">Video</SelectItem></SelectContent>
               </Select>
             </div>
-            {dialog.lesson?.content_type === 'video' ? (
+            {dialog.lesson?.content_type === 'video' && (
               <div><Label>URL Video</Label><Input value={dialog.lesson?.video_url || ''} onChange={e => setDialog(p => ({ ...p, lesson: { ...p.lesson!, video_url: e.target.value } }))} placeholder="https://youtube.com/..." /></div>
-            ) : (
-              <div><Label>Konten Teks</Label><Textarea rows={8} className="font-mono text-sm" value={dialog.lesson?.content || ''} onChange={e => setDialog(p => ({ ...p, lesson: { ...p.lesson!, content: e.target.value } }))} /></div>
             )}
+            {/* Rich text editor — shown for BOTH text and video types */}
+            <div>
+              <Label>{dialog.lesson?.content_type === 'video' ? 'Deskripsi / Materi Teks (opsional)' : 'Konten Teks'}</Label>
+              <RichTextEditor
+                key={dialog.lesson?.id || 'new'}
+                content={dialog.lesson?.content || ''}
+                onChange={(html) => setDialog(p => ({ ...p, lesson: { ...p.lesson!, content: html } }))}
+              />
+            </div>
             <div><Label>Urutan</Label><Input type="number" value={dialog.lesson?.order_index ?? 0} onChange={e => setDialog(p => ({ ...p, lesson: { ...p.lesson!, order_index: parseInt(e.target.value) || 0 } }))} /></div>
             <div className="flex items-center gap-2"><Switch checked={dialog.lesson?.is_active !== false} onCheckedChange={v => setDialog(p => ({ ...p, lesson: { ...p.lesson!, is_active: v } }))} /><Label>Aktif</Label></div>
           </div>

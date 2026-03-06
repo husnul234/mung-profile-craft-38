@@ -21,6 +21,11 @@ function getYouTubeEmbedUrl(url: string): string | null {
   return url;
 }
 
+function stripHtml(html: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return doc.body.textContent || '';
+}
+
 const MemberLmsLesson = () => {
   const { courseId, lessonId } = useParams();
   const navigate = useNavigate();
@@ -74,7 +79,8 @@ const MemberLmsLesson = () => {
 
   const handleCopy = async () => {
     if (!lesson?.content) return;
-    await navigator.clipboard.writeText(lesson.content);
+    const plainText = stripHtml(lesson.content);
+    await navigator.clipboard.writeText(plainText);
     setCopied(true);
     toast({ title: 'Konten berhasil disalin!' });
     setTimeout(() => setCopied(false), 2000);
@@ -95,6 +101,9 @@ const MemberLmsLesson = () => {
     );
   }
 
+  const hasContent = lesson.content && lesson.content.trim() !== '' && lesson.content !== '<p></p>';
+  const isHtml = lesson.content?.includes('<');
+
   return (
     <LmsLayout>
       <div className="space-y-4 max-w-3xl mx-auto">
@@ -104,7 +113,8 @@ const MemberLmsLesson = () => {
 
         <h1 className="text-xl font-bold">{lesson.title}</h1>
 
-        {lesson.content_type === 'video' && lesson.video_url ? (
+        {/* Video player */}
+        {lesson.content_type === 'video' && lesson.video_url && (
           <div className="aspect-video rounded-lg overflow-hidden bg-black">
             <iframe
               src={getYouTubeEmbedUrl(lesson.video_url) || ''}
@@ -113,16 +123,26 @@ const MemberLmsLesson = () => {
               allowFullScreen
             />
           </div>
-        ) : lesson.content ? (
+        )}
+
+        {/* Text content — shown for both text and video types */}
+        {hasContent && (
           <div className="relative">
             <Button variant="outline" size="sm" className="absolute top-2 right-2 z-10" onClick={handleCopy}>
               {copied ? <><Check className="w-3 h-3 mr-1" /> Tersalin</> : <><Copy className="w-3 h-3 mr-1" /> Salin</>}
             </Button>
             <div className="bg-muted/50 border rounded-lg p-4 pt-10">
-              <pre className="whitespace-pre-wrap text-sm font-mono leading-relaxed">{lesson.content}</pre>
+              {isHtml ? (
+                <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: lesson.content! }} />
+              ) : (
+                <pre className="whitespace-pre-wrap text-sm font-mono leading-relaxed">{lesson.content}</pre>
+              )}
             </div>
           </div>
-        ) : (
+        )}
+
+        {/* Fallback when no video and no content */}
+        {!hasContent && lesson.content_type !== 'video' && (
           <p className="text-muted-foreground">Konten belum tersedia.</p>
         )}
 
