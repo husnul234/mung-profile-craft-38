@@ -51,6 +51,45 @@ const AdminWorkshops = () => {
   const [deleteItem, setDeleteItem] = useState<WorkshopItem | null>(null);
   const [selectedType, setSelectedType] = useState<'training' | 'gallery'>('training');
 
+  // Workshop header state
+  const [headerTitle, setHeaderTitle] = useState('Workshop Offline Optimalisasi AI untuk Pembelajaran');
+  const [headerDesc, setHeaderDesc] = useState('Pelatihan hands-on bagi guru untuk mengintegrasikan AI ke dalam aktivitas belajar-mengajar sehari-hari.');
+  const [headerSaving, setHeaderSaving] = useState(false);
+
+  // Load workshop header from layout_preferences
+  useState(() => {
+    supabase
+      .from('layout_preferences')
+      .select('preference_value')
+      .eq('preference_key', 'workshop_header')
+      .single()
+      .then(({ data }) => {
+        if (data?.preference_value && typeof data.preference_value === 'object') {
+          const val = data.preference_value as Record<string, string>;
+          if (val.title) setHeaderTitle(val.title);
+          if (val.description) setHeaderDesc(val.description);
+        }
+      });
+  });
+
+  const saveWorkshopHeader = async () => {
+    setHeaderSaving(true);
+    try {
+      const { error } = await supabase
+        .from('layout_preferences')
+        .upsert({
+          preference_key: 'workshop_header',
+          preference_value: { title: headerTitle, description: headerDesc },
+        }, { onConflict: 'preference_key' });
+      if (error) throw error;
+      toast.success('Header workshop berhasil disimpan!');
+    } catch (err: any) {
+      toast.error(`Gagal menyimpan: ${err.message}`);
+    } finally {
+      setHeaderSaving(false);
+    }
+  };
+
   const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<WorkshopFormData>({
     resolver: zodResolver(workshopSchema),
     defaultValues: {
@@ -216,8 +255,26 @@ const AdminWorkshops = () => {
   };
 
   return (
-    <AdminLayout title="Workshop & Training">
+    <AdminLayout title="Workshop & Kelas">
       <div className="space-y-6">
+        {/* Workshop Header Settings */}
+        <div className="border rounded-lg p-4 bg-card">
+          <h2 className="text-lg font-semibold mb-3">Info Utama Workshop</h2>
+          <p className="text-sm text-muted-foreground mb-4">Judul dan deskripsi yang tampil di halaman utama.</p>
+          <div className="space-y-3">
+            <div>
+              <Label htmlFor="header-title">Judul Workshop</Label>
+              <Input id="header-title" value={headerTitle} onChange={(e) => setHeaderTitle(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="header-desc">Deskripsi Workshop</Label>
+              <Textarea id="header-desc" value={headerDesc} onChange={(e) => setHeaderDesc(e.target.value)} rows={3} />
+            </div>
+            <Button onClick={saveWorkshopHeader} disabled={headerSaving} size="sm">
+              {headerSaving ? 'Menyimpan...' : 'Simpan Header'}
+            </Button>
+          </div>
+        </div>
         {/* Training Items */}
         <div>
           <div className="flex justify-between items-center mb-4">

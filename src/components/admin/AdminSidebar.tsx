@@ -14,10 +14,10 @@ const sidebarGroups = [
   {
     label: 'KONTEN',
     items: [
-      { label: 'Services & CTA', path: '/admin/services', icon: Zap },
+      { label: 'Services, CTA & Jasa', path: '/admin/services', icon: Zap },
       { label: 'Free Resources', path: '/admin/resources', icon: Gift },
       { label: 'Products', path: '/admin/products', icon: ShoppingBag },
-      { label: 'Workshop & Training', path: '/admin/workshops', icon: Presentation },
+      { label: 'Workshop & Kelas', path: '/admin/workshops', icon: Presentation },
       { label: 'Tutorials', path: '/admin/tutorials', icon: Youtube },
       { label: 'Bank Prompt', path: '/admin/prompts', icon: BookOpen },
       { label: 'Free Apps', path: '/admin/free-apps', icon: AppWindow },
