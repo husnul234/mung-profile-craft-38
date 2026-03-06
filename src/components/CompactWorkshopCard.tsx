@@ -14,7 +14,7 @@ export const CompactWorkshopCard = React.memo(() => {
   const { trainingItems, galleryItems, isLoading } = useWorkshopItems();
   const featuredImage = galleryItems?.[0]?.image_url || trainingItems?.[0]?.image_url || '/workshop-images/slide-1.jpeg';
   const itemCount = trainingItems?.length || 0;
-  const [workshopHeader, setWorkshopHeader] = useState({ title: DEFAULT_TITLE, description: DEFAULT_DESC });
+  const [workshopHeader, setWorkshopHeader] = useState({ title: DEFAULT_TITLE, description: DEFAULT_DESC, link: '', buttonText: '' });
 
   useEffect(() => {
     supabase
@@ -28,6 +28,8 @@ export const CompactWorkshopCard = React.memo(() => {
           setWorkshopHeader({
             title: val.title || DEFAULT_TITLE,
             description: val.description || DEFAULT_DESC,
+            link: val.link || '',
+            buttonText: val.buttonText || '',
           });
         }
       });
@@ -70,6 +72,17 @@ export const CompactWorkshopCard = React.memo(() => {
           <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
             {workshopHeader.description}
           </p>
+          {workshopHeader.link && (
+            <a
+              href={workshopHeader.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors"
+            >
+              {workshopHeader.buttonText || 'Selengkapnya'}
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
         </div>
       </BentoCard>
 

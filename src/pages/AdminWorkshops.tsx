@@ -54,6 +54,8 @@ const AdminWorkshops = () => {
   // Workshop header state
   const [headerTitle, setHeaderTitle] = useState('Workshop Offline Optimalisasi AI untuk Pembelajaran');
   const [headerDesc, setHeaderDesc] = useState('Pelatihan hands-on bagi guru untuk mengintegrasikan AI ke dalam aktivitas belajar-mengajar sehari-hari.');
+  const [headerLink, setHeaderLink] = useState('');
+  const [headerButtonText, setHeaderButtonText] = useState('');
   const [headerSaving, setHeaderSaving] = useState(false);
 
   // Load workshop header from layout_preferences
@@ -68,6 +70,8 @@ const AdminWorkshops = () => {
           const val = data.preference_value as Record<string, string>;
           if (val.title) setHeaderTitle(val.title);
           if (val.description) setHeaderDesc(val.description);
+          if (val.link) setHeaderLink(val.link);
+          if (val.buttonText) setHeaderButtonText(val.buttonText);
         }
       });
   });
@@ -79,7 +83,7 @@ const AdminWorkshops = () => {
         .from('layout_preferences')
         .upsert({
           preference_key: 'workshop_header',
-          preference_value: { title: headerTitle, description: headerDesc },
+          preference_value: { title: headerTitle, description: headerDesc, link: headerLink, buttonText: headerButtonText },
         }, { onConflict: 'preference_key' });
       if (error) throw error;
       toast.success('Header workshop berhasil disimpan!');
@@ -269,6 +273,15 @@ const AdminWorkshops = () => {
             <div>
               <Label htmlFor="header-desc">Deskripsi Workshop</Label>
               <Textarea id="header-desc" value={headerDesc} onChange={(e) => setHeaderDesc(e.target.value)} rows={3} />
+            </div>
+            <div>
+              <Label htmlFor="header-link">Link URL (opsional)</Label>
+              <Input id="header-link" value={headerLink} onChange={(e) => setHeaderLink(e.target.value)} placeholder="https://example.com/daftar" />
+            </div>
+            <div>
+              <Label htmlFor="header-button-text">Teks Tombol (opsional)</Label>
+              <Input id="header-button-text" value={headerButtonText} onChange={(e) => setHeaderButtonText(e.target.value)} placeholder="Daftar Sekarang" />
+              <p className="text-xs text-muted-foreground mt-1">Default: "Selengkapnya" jika dikosongkan</p>
             </div>
             <Button onClick={saveWorkshopHeader} disabled={headerSaving} size="sm">
               {headerSaving ? 'Menyimpan...' : 'Simpan Header'}
