@@ -23,7 +23,7 @@ const serviceSchema = z.object({
   image_url: z.string().optional(),
   link: z.string().url('URL tidak valid').optional().or(z.literal('')),
   icon: z.string().optional(),
-  type: z.enum(['cta', 'service']),
+  type: z.enum(['cta', 'service', 'jasa']),
   order_index: z.number().default(0),
 });
 
@@ -69,6 +69,7 @@ const AdminServices = () => {
 
   const ctaItems = services?.filter(s => s.type === 'cta') || [];
   const serviceItems = services?.filter(s => s.type === 'service') || [];
+  const jasaItems = services?.filter(s => s.type === 'jasa') || [];
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -189,7 +190,7 @@ const AdminServices = () => {
     setIsDialogOpen(true);
   };
 
-  const handleAdd = (type: 'cta' | 'service') => {
+  const handleAdd = (type: 'cta' | 'service' | 'jasa') => {
     resetForm();
     setValue('type', type);
     setIsDialogOpen(true);
@@ -278,7 +279,7 @@ const AdminServices = () => {
           </div>
           <div className="space-y-3">
             {ctaItems.length === 0 ? (
-              <p className="text-muted-foreground text-sm">Belum ada CTA. Klik tombol di atas untuk menambahkan.</p>
+              <p className="text-muted-foreground text-sm">Belum ada CTA.</p>
             ) : (
               ctaItems.map((item, index) => renderItemCard(item, ctaItems, index))
             )}
@@ -295,9 +296,26 @@ const AdminServices = () => {
           </div>
           <div className="space-y-3">
             {serviceItems.length === 0 ? (
-              <p className="text-muted-foreground text-sm">Belum ada service. Klik tombol di atas untuk menambahkan.</p>
+              <p className="text-muted-foreground text-sm">Belum ada service.</p>
             ) : (
               serviceItems.map((item, index) => renderItemCard(item, serviceItems, index))
+            )}
+          </div>
+        </div>
+
+        {/* Jasa Section */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold">Jasa & Layanan (Website, Aplikasi, Asisten AI, dll)</h2>
+            <Button onClick={() => handleAdd('jasa')} size="sm">
+              <Plus className="w-4 h-4 mr-1" /> Tambah Jasa
+            </Button>
+          </div>
+          <div className="space-y-3">
+            {jasaItems.length === 0 ? (
+              <p className="text-muted-foreground text-sm">Belum ada jasa. Klik tombol di atas untuk menambahkan.</p>
+            ) : (
+              jasaItems.map((item, index) => renderItemCard(item, jasaItems, index))
             )}
           </div>
         </div>
@@ -355,13 +373,14 @@ const AdminServices = () => {
 
             <div>
               <Label>Tipe</Label>
-              <Select onValueChange={(val) => setValue('type', val as 'cta' | 'service')} value={typeValue}>
+            <Select onValueChange={(val) => setValue('type', val as 'cta' | 'service' | 'jasa')} value={typeValue}>
                 <SelectTrigger>
                   <SelectValue placeholder="Pilih tipe" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="cta">CTA (Full Width)</SelectItem>
                   <SelectItem value="service">Service (Half Width)</SelectItem>
+                  <SelectItem value="jasa">Jasa & Layanan</SelectItem>
                 </SelectContent>
               </Select>
             </div>

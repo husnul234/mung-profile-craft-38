@@ -8,7 +8,7 @@ export interface ServiceItem {
   image_url: string | null;
   link: string | null;
   icon: string | null;
-  type: 'cta' | 'service';
+  type: 'cta' | 'service' | 'jasa';
   order_index: number;
   is_active: boolean;
   created_at: string;
@@ -43,6 +43,14 @@ export const useServiceItems = () => {
   const { data, ...rest } = useServices();
   return {
     data: data?.filter(item => item.type === 'service') || [],
+    ...rest
+  };
+};
+
+export const useJasaItems = () => {
+  const { data, ...rest } = useServices();
+  return {
+    data: data?.filter(item => item.type === 'jasa') || [],
     ...rest
   };
 };

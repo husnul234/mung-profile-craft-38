@@ -1,15 +1,37 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { FileText, ExternalLink, BookOpen } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { useWorkshopItems } from '@/hooks/useWorkshopItems';
 import { Skeleton } from './ui/skeleton';
 import { TrainingItem } from './TrainingItem';
 import { WorkshopGalleryCarousel } from './WorkshopGalleryCarousel';
+import { supabase } from '@/integrations/supabase/client';
+
+const DEFAULT_TITLE = 'Workshop Offline Optimalisasi AI untuk Pembelajaran';
+const DEFAULT_DESC = 'Pelatihan hands-on bagi guru untuk mengintegrasikan AI ke dalam aktivitas belajar-mengajar sehari-hari.';
 
 export const CompactWorkshopCard = React.memo(() => {
   const { trainingItems, galleryItems, isLoading } = useWorkshopItems();
   const featuredImage = galleryItems?.[0]?.image_url || trainingItems?.[0]?.image_url || '/workshop-images/slide-1.jpeg';
   const itemCount = trainingItems?.length || 0;
+  const [workshopHeader, setWorkshopHeader] = useState({ title: DEFAULT_TITLE, description: DEFAULT_DESC });
+
+  useEffect(() => {
+    supabase
+      .from('layout_preferences')
+      .select('preference_value')
+      .eq('preference_key', 'workshop_header')
+      .single()
+      .then(({ data }) => {
+        if (data?.preference_value && typeof data.preference_value === 'object') {
+          const val = data.preference_value as Record<string, string>;
+          setWorkshopHeader({
+            title: val.title || DEFAULT_TITLE,
+            description: val.description || DEFAULT_DESC,
+          });
+        }
+      });
+  }, []);
 
   if (isLoading) {
     return (
@@ -43,10 +65,10 @@ export const CompactWorkshopCard = React.memo(() => {
             <span className="text-[10px] text-primary/80 font-semibold uppercase tracking-wider">Workshop</span>
           </div>
           <h3 className="text-base font-bold text-foreground mb-1">
-            Workshop Offline Optimalisasi AI untuk Pembelajaran
+            {workshopHeader.title}
           </h3>
           <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
-            Pelatihan hands-on bagi guru untuk mengintegrasikan AI ke dalam aktivitas belajar-mengajar sehari-hari.
+            {workshopHeader.description}
           </p>
         </div>
       </BentoCard>
