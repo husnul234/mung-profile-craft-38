@@ -5,79 +5,83 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Save, Pencil, Trash2, Check, X } from 'lucide-react';
+import { Save, Pencil, Trash2, Check, X, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 
-type InlineRow = {
-  affiliate_id: string;
-  amount: string;
-  method: string;
-  reference: string;
-  notes: string;
-};
+const PER_PAGE = 20;
 
-const emptyRow = (): InlineRow => ({
-  affiliate_id: '',
-  amount: '',
-  method: '',
-  reference: '',
-  notes: '',
-});
+type PayRow = { amount: string; method: string; reference: string; notes: string };
+const emptyPay = (): PayRow => ({ amount: '', method: '', reference: '', notes: '' });
 
 export default function AdminAffiliatePayouts() {
   const { data: payouts, addPayout, editPayout, deletePayout } = useAllPayouts();
   const { data: affiliates } = useAllAffiliates();
   const { data: settings } = useAffiliateSettingsAdmin();
 
-  const [newRow, setNewRow] = useState<InlineRow>(emptyRow());
+  // Search & pagination for affiliate table
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  // Inline pay inputs per affiliate row
+  const [payInputs, setPayInputs] = useState<Record<string, PayRow>>({});
+
+  // Edit payout history
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editRow, setEditRow] = useState<InlineRow>(emptyRow());
+  const [editRow, setEditRow] = useState<PayRow>(emptyPay());
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const eligibleAffiliates = useMemo(() =>
-    affiliates?.filter(a => {
-      const balance = Number(a.total_earned) - Number(a.total_paid);
-      return balance >= Number(settings?.min_payout || 0);
-    }) || [],
-  [affiliates, settings]);
+  const minPayout = Number(settings?.min_payout || 0);
 
-  const affiliateInfoMap = useMemo(() => {
-    const map: Record<string, { name: string; balance: number; bank?: string }> = {};
-    affiliates?.forEach(a => {
-      map[a.id] = {
-        name: (a as any).full_name || a.referral_code,
-        balance: Number(a.total_earned) - Number(a.total_paid),
-        bank: a.bank_name ? `${a.bank_name} ${a.bank_account_number}` : undefined,
-      };
-    });
-    return map;
+  const affiliateRows = useMemo(() => {
+    if (!affiliates) return [];
+    return affiliates.map(a => ({
+      id: a.id,
+      name: (a as any).full_name || a.referral_code,
+      balance: Number(a.total_earned) - Number(a.total_paid),
+      bank: a.bank_name ? `${a.bank_name} ${a.bank_account_number || ''}` : null,
+    }));
   }, [affiliates]);
 
-  const selectedInfo = affiliateInfoMap[newRow.affiliate_id];
+  const filtered = useMemo(() => {
+    if (!search.trim()) return affiliateRows;
+    const q = search.toLowerCase();
+    return affiliateRows.filter(a => a.name.toLowerCase().includes(q));
+  }, [affiliateRows, search]);
 
-  const handleAdd = () => {
-    if (!newRow.affiliate_id || !newRow.amount) return;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+
+  const getPayInput = (id: string) => payInputs[id] || emptyPay();
+  const setPayField = (id: string, field: keyof PayRow, value: string) => {
+    setPayInputs(prev => ({ ...prev, [id]: { ...getPayInput(id), [field]: value } }));
+  };
+
+  const handlePay = (affiliateId: string) => {
+    const input = getPayInput(affiliateId);
+    if (!input.amount) return;
     addPayout.mutate({
-      affiliate_id: newRow.affiliate_id,
-      amount: Number(newRow.amount),
-      method: newRow.method || undefined,
-      reference: newRow.reference || undefined,
-      notes: newRow.notes || undefined,
-    }, { onSuccess: () => setNewRow(emptyRow()) });
+      affiliate_id: affiliateId,
+      amount: Number(input.amount),
+      method: input.method || undefined,
+      reference: input.reference || undefined,
+      notes: input.notes || undefined,
+    }, {
+      onSuccess: () => {
+        setPayInputs(prev => {
+          const next = { ...prev };
+          delete next[affiliateId];
+          return next;
+        });
+      },
+    });
   };
 
   const startEdit = (p: any) => {
     setEditingId(p.id);
-    setEditRow({
-      affiliate_id: p.affiliate_id,
-      amount: String(p.amount),
-      method: p.method || '',
-      reference: p.reference || '',
-      notes: p.notes || '',
-    });
+    setEditRow({ amount: String(p.amount), method: p.method || '', reference: p.reference || '', notes: p.notes || '' });
   };
 
   const handleSaveEdit = () => {
@@ -93,69 +97,91 @@ export default function AdminAffiliatePayouts() {
 
   return (
     <AdminLayout title="Pembayaran Affiliate">
-      {/* Add New Payout - Inline */}
-      <div className="mb-6">
-        <h2 className="text-lg font-bold mb-3 flex items-center gap-2"><Plus className="w-5 h-5" /> Tambah Pembayaran Baru</h2>
+      {/* Affiliate Table with inline pay */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-bold">Daftar Affiliator</h2>
+          <div className="relative w-64">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Cari nama..."
+              className="pl-9 h-9"
+              value={search}
+              onChange={e => { setSearch(e.target.value); setPage(1); }}
+            />
+          </div>
+        </div>
         <Card>
           <CardContent className="p-0 overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-[200px]">Affiliator</TableHead>
-                  <TableHead className="min-w-[120px]">Jumlah (Rp)</TableHead>
-                  <TableHead className="min-w-[130px]">Metode</TableHead>
-                  <TableHead className="min-w-[120px]">Referensi</TableHead>
-                  <TableHead className="min-w-[120px]">Catatan</TableHead>
-                  <TableHead className="w-[60px]">Aksi</TableHead>
+                  <TableHead className="w-10 text-center">No</TableHead>
+                  <TableHead className="min-w-[150px]">Nama</TableHead>
+                  <TableHead className="min-w-[110px] text-right">Saldo</TableHead>
+                  <TableHead className="min-w-[140px]">Rekening</TableHead>
+                  <TableHead className="min-w-[110px]">Jumlah (Rp)</TableHead>
+                  <TableHead className="min-w-[110px]">Metode</TableHead>
+                  <TableHead className="min-w-[100px]">Referensi</TableHead>
+                  <TableHead className="min-w-[100px]">Catatan</TableHead>
+                  <TableHead className="w-[50px]">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                <TableRow className="bg-primary/5">
-                  <TableCell className="p-1">
-                    <Select value={newRow.affiliate_id} onValueChange={v => setNewRow(r => ({ ...r, affiliate_id: v }))}>
-                      <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Pilih affiliate..." /></SelectTrigger>
-                      <SelectContent>
-                        {eligibleAffiliates.map(a => {
-                          const info = affiliateInfoMap[a.id];
-                          return (
-                            <SelectItem key={a.id} value={a.id} className="text-xs">
-                              {info?.name} — Rp {info?.balance.toLocaleString('id-ID')}
-                            </SelectItem>
-                          );
-                        })}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="p-1">
-                    <Input type="number" className="h-8 text-xs" placeholder="Rp" value={newRow.amount} onChange={e => setNewRow(r => ({ ...r, amount: e.target.value }))} />
-                  </TableCell>
-                  <TableCell className="p-1">
-                    <Input className="h-8 text-xs" placeholder="Transfer BCA, dll" value={newRow.method} onChange={e => setNewRow(r => ({ ...r, method: e.target.value }))} />
-                  </TableCell>
-                  <TableCell className="p-1">
-                    <Input className="h-8 text-xs" placeholder="No. Ref" value={newRow.reference} onChange={e => setNewRow(r => ({ ...r, reference: e.target.value }))} />
-                  </TableCell>
-                  <TableCell className="p-1">
-                    <Input className="h-8 text-xs" placeholder="Catatan" value={newRow.notes} onChange={e => setNewRow(r => ({ ...r, notes: e.target.value }))} />
-                  </TableCell>
-                  <TableCell className="p-1">
-                    <Button size="sm" className="h-8 w-8 p-0" onClick={handleAdd} disabled={!newRow.affiliate_id || !newRow.amount || addPayout.isPending}>
-                      <Save className="w-4 h-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-                {selectedInfo && (
-                  <TableRow>
-                    <TableCell colSpan={6} className="py-1 text-xs text-muted-foreground">
-                      Saldo: Rp {selectedInfo.balance.toLocaleString('id-ID')}
-                      {selectedInfo.bank ? ` | Rekening: ${selectedInfo.bank}` : ' | ⚠ Belum isi info rekening'}
-                    </TableCell>
-                  </TableRow>
+                {paginated.map((a, idx) => {
+                  const input = getPayInput(a.id);
+                  const belowMin = a.balance < minPayout;
+                  const rowNum = (currentPage - 1) * PER_PAGE + idx + 1;
+                  return (
+                    <TableRow key={a.id} className={belowMin ? 'opacity-50' : ''}>
+                      <TableCell className="text-center text-xs text-muted-foreground">{rowNum}</TableCell>
+                      <TableCell className="text-sm font-medium">{a.name}</TableCell>
+                      <TableCell className="text-right text-sm font-mono">
+                        Rp {a.balance.toLocaleString('id-ID')}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{a.bank || <span className="text-destructive">Belum isi</span>}</TableCell>
+                      <TableCell className="p-1">
+                        <Input type="number" className="h-8 text-xs" placeholder="0" value={input.amount} onChange={e => setPayField(a.id, 'amount', e.target.value)} />
+                      </TableCell>
+                      <TableCell className="p-1">
+                        <Input className="h-8 text-xs" placeholder="Transfer" value={input.method} onChange={e => setPayField(a.id, 'method', e.target.value)} />
+                      </TableCell>
+                      <TableCell className="p-1">
+                        <Input className="h-8 text-xs" placeholder="Ref" value={input.reference} onChange={e => setPayField(a.id, 'reference', e.target.value)} />
+                      </TableCell>
+                      <TableCell className="p-1">
+                        <Input className="h-8 text-xs" placeholder="Note" value={input.notes} onChange={e => setPayField(a.id, 'notes', e.target.value)} />
+                      </TableCell>
+                      <TableCell className="p-1">
+                        <Button size="sm" className="h-8 w-8 p-0" onClick={() => handlePay(a.id)} disabled={!input.amount || addPayout.isPending}>
+                          <Save className="w-4 h-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {paginated.length === 0 && (
+                  <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">Tidak ada affiliator ditemukan.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
           </CardContent>
         </Card>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between mt-3 text-sm text-muted-foreground">
+            <span>Halaman {currentPage} dari {totalPages} ({filtered.length} affiliator)</span>
+            <div className="flex gap-1">
+              <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(p => p - 1)}>
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage(p => p + 1)}>
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Delete Confirm */}
@@ -197,32 +223,19 @@ export default function AdminAffiliatePayouts() {
                       <TableRow key={p.id} className="bg-primary/5">
                         <TableCell className="text-sm whitespace-nowrap">{format(new Date(p.paid_at), 'd MMM yyyy', { locale: localeId })}</TableCell>
                         <TableCell className="text-sm font-medium">{(p as any).full_name || '-'}</TableCell>
-                        <TableCell className="p-1">
-                          <Input type="number" className="h-8 text-xs" value={editRow.amount} onChange={e => setEditRow(r => ({ ...r, amount: e.target.value }))} />
-                        </TableCell>
-                        <TableCell className="p-1">
-                          <Input className="h-8 text-xs" value={editRow.method} onChange={e => setEditRow(r => ({ ...r, method: e.target.value }))} />
-                        </TableCell>
-                        <TableCell className="p-1">
-                          <Input className="h-8 text-xs" value={editRow.reference} onChange={e => setEditRow(r => ({ ...r, reference: e.target.value }))} />
-                        </TableCell>
-                        <TableCell className="p-1">
-                          <Input className="h-8 text-xs" value={editRow.notes} onChange={e => setEditRow(r => ({ ...r, notes: e.target.value }))} />
-                        </TableCell>
+                        <TableCell className="p-1"><Input type="number" className="h-8 text-xs" value={editRow.amount} onChange={e => setEditRow(r => ({ ...r, amount: e.target.value }))} /></TableCell>
+                        <TableCell className="p-1"><Input className="h-8 text-xs" value={editRow.method} onChange={e => setEditRow(r => ({ ...r, method: e.target.value }))} /></TableCell>
+                        <TableCell className="p-1"><Input className="h-8 text-xs" value={editRow.reference} onChange={e => setEditRow(r => ({ ...r, reference: e.target.value }))} /></TableCell>
+                        <TableCell className="p-1"><Input className="h-8 text-xs" value={editRow.notes} onChange={e => setEditRow(r => ({ ...r, notes: e.target.value }))} /></TableCell>
                         <TableCell className="p-1">
                           <div className="flex gap-1">
-                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={handleSaveEdit} disabled={editPayout.isPending}>
-                              <Check className="w-4 h-4 text-green-600" />
-                            </Button>
-                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => setEditingId(null)}>
-                              <X className="w-4 h-4 text-red-600" />
-                            </Button>
+                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={handleSaveEdit} disabled={editPayout.isPending}><Check className="w-4 h-4 text-green-600" /></Button>
+                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => setEditingId(null)}><X className="w-4 h-4 text-red-600" /></Button>
                           </div>
                         </TableCell>
                       </TableRow>
                     );
                   }
-
                   return (
                     <TableRow key={p.id}>
                       <TableCell className="text-sm whitespace-nowrap">{format(new Date(p.paid_at), 'd MMM yyyy', { locale: localeId })}</TableCell>
