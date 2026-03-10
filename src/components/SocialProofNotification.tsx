@@ -8,7 +8,7 @@ interface SocialProofNotificationProps {
 
 export const SocialProofNotification = ({ context }: SocialProofNotificationProps) => {
   const { data: settings } = useSocialProofSettings();
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!settings) return;

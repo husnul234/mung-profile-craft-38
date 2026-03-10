@@ -14,7 +14,7 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const [clickCount, setClickCount] = useState(0);
-  const clickTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleAvatarClick = () => {
     setClickCount(prev => prev + 1);
