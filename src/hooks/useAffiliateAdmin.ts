@@ -197,7 +197,22 @@ export function useAllPayouts() {
         .select('*, affiliate_profiles(referral_code, user_id)')
         .order('paid_at', { ascending: false });
       if (error) throw error;
-      return data;
+
+      // Resolve member names
+      const userIds = data
+        .map(p => (p as any).affiliate_profiles?.user_id)
+        .filter(Boolean);
+      const { data: members } = await supabase
+        .from('member_profiles')
+        .select('user_id, full_name')
+        .in('user_id', userIds);
+      const nameMap: Record<string, string> = {};
+      members?.forEach(m => { nameMap[m.user_id] = m.full_name; });
+
+      return data.map(p => ({
+        ...p,
+        full_name: nameMap[(p as any).affiliate_profiles?.user_id] || (p as any).affiliate_profiles?.referral_code || '-',
+      }));
     },
   });
 
@@ -213,5 +228,29 @@ export function useAllPayouts() {
     },
   });
 
-  return { ...query, addPayout };
+  const editPayout = useMutation({
+    mutationFn: async ({ id, ...values }: { id: string; amount: number; method?: string; reference?: string; notes?: string }) => {
+      const { error } = await supabase.from('affiliate_payouts').update(values).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-payouts'] });
+      queryClient.invalidateQueries({ queryKey: ['all-affiliates'] });
+      toast({ title: 'Pembayaran diperbarui' });
+    },
+  });
+
+  const deletePayout = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('affiliate_payouts').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-payouts'] });
+      queryClient.invalidateQueries({ queryKey: ['all-affiliates'] });
+      toast({ title: 'Pembayaran dihapus' });
+    },
+  });
+
+  return { ...query, addPayout, editPayout, deletePayout };
 }
