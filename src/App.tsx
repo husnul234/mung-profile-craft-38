@@ -47,6 +47,7 @@ import AdminAffiliateMembers from "./pages/AdminAffiliateMembers";
 import AdminAffiliateConversions from "./pages/AdminAffiliateConversions";
 import AdminAffiliatePayouts from "./pages/AdminAffiliatePayouts";
 import AdminSocialProof from "./pages/AdminSocialProof";
+import AdminAffiliateContests from "./pages/AdminAffiliateContests";
 
 const queryClient = new QueryClient();
 
