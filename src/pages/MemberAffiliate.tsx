@@ -169,6 +169,15 @@ export default function MemberAffiliate() {
         </CardContent>
       </Card>
 
+      {/* Active Contests */}
+      {activeContests && activeContests.length > 0 && (
+        <div className="mb-6 space-y-4">
+          {activeContests.map(contest => (
+            <ContestCard key={contest.id} contest={contest} profileId={profile.id} />
+          ))}
+        </div>
+      )}
+
       {/* Link Referral - Disabled */}
       <Card className="mb-6 opacity-60">
         <CardHeader><CardTitle className="text-base flex items-center gap-2"><AlertCircle className="w-4 h-4 text-yellow-500" /> Link Referral</CardTitle></CardHeader>
