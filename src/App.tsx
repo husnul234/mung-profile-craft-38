@@ -47,6 +47,7 @@ import AdminAffiliateMembers from "./pages/AdminAffiliateMembers";
 import AdminAffiliateConversions from "./pages/AdminAffiliateConversions";
 import AdminAffiliatePayouts from "./pages/AdminAffiliatePayouts";
 import AdminSocialProof from "./pages/AdminSocialProof";
+import AdminAffiliateContests from "./pages/AdminAffiliateContests";
 
 const queryClient = new QueryClient();
 
@@ -92,6 +93,7 @@ const App = () => (
           <Route path="/admin/affiliates" element={<AdminAffiliateMembers />} />
           <Route path="/admin/affiliate-conversions" element={<AdminAffiliateConversions />} />
           <Route path="/admin/affiliate-payouts" element={<AdminAffiliatePayouts />} />
+          <Route path="/admin/affiliate-contests" element={<AdminAffiliateContests />} />
           <Route path="/member/affiliate" element={<MemberAffiliate />} />
           <Route path="/admin/lms" element={<AdminLmsCourses />} />
           <Route path="/admin/lms-students" element={<AdminLmsStudents />} />

@@ -2,17 +2,18 @@ import React, { useState, useMemo } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAllConversions, useAllAffiliates, useAffiliateSettingsAdmin, useProductCommissionsAdmin } from '@/hooks/useAffiliateAdmin';
 import { useProducts } from '@/hooks/useProducts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Plus, Check, X, Search, CalendarIcon } from 'lucide-react';
+import { Plus, Check, X, Search, CalendarIcon, Pencil, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -25,19 +26,21 @@ const statusColors: Record<string, string> = {
 };
 
 export default function AdminAffiliateConversions() {
-  const { data: conversions, addConversion, updateStatus } = useAllConversions();
+  const { data: conversions, addConversion, updateStatus, editConversion, deleteConversion } = useAllConversions();
   const { data: affiliates } = useAllAffiliates();
   const { data: products } = useProducts();
   const { data: settings } = useAffiliateSettingsAdmin();
   const { data: overrides } = useProductCommissionsAdmin();
 
   const [open, setOpen] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedAffiliate, setSelectedAffiliate] = useState<any>(null);
   const [memberSearch, setMemberSearch] = useState('');
   const [form, setForm] = useState({ product_id: '', sale_amount: '', points: '', buyer_name: '', buyer_contact: '', notes: '' });
   const [saleDate, setSaleDate] = useState<Date>(new Date());
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  // Calculate points per affiliate from approved/paid conversions
   const pointsMap = useMemo(() => {
     const map: Record<string, number> = {};
     conversions?.forEach(c => {
@@ -48,12 +51,9 @@ export default function AdminAffiliateConversions() {
     return map;
   }, [conversions]);
 
-  // Build affiliate name map for history table
   const affiliateNameMap = useMemo(() => {
     const map: Record<string, string> = {};
-    affiliates?.forEach(a => {
-      map[a.id] = (a as any).full_name || a.referral_code;
-    });
+    affiliates?.forEach(a => { map[a.id] = (a as any).full_name || a.referral_code; });
     return map;
   }, [affiliates]);
 
@@ -75,15 +75,33 @@ export default function AdminAffiliateConversions() {
     setSelectedAffiliate(affiliate);
     setForm({ product_id: '', sale_amount: '', points: '', buyer_name: '', buyer_contact: '', notes: '' });
     setSaleDate(new Date());
+    setEditMode(false);
+    setEditingId(null);
     setOpen(true);
   };
 
-  const handleAdd = () => {
+  const openEditFor = (c: any) => {
+    const aff = affiliates?.find(a => a.id === c.affiliate_id);
+    setSelectedAffiliate(aff || { id: c.affiliate_id, referral_code: c.affiliate_profiles?.referral_code || '' });
+    setForm({
+      product_id: c.product_id,
+      sale_amount: String(c.sale_amount),
+      points: String((c as any).points || 0),
+      buyer_name: c.buyer_name || '',
+      buyer_contact: c.buyer_contact || '',
+      notes: c.notes || '',
+    });
+    setSaleDate(new Date(c.created_at));
+    setEditMode(true);
+    setEditingId(c.id);
+    setOpen(true);
+  };
+
+  const handleSave = () => {
     if (!selectedAffiliate) return;
     const percent = getCommissionPercent(form.product_id);
     const amount = Number(form.sale_amount) * percent / 100;
-    addConversion.mutate({
-      affiliate_id: selectedAffiliate.id,
+    const payload = {
       product_id: form.product_id,
       sale_amount: Number(form.sale_amount),
       commission_percent: percent,
@@ -93,17 +111,18 @@ export default function AdminAffiliateConversions() {
       buyer_contact: form.buyer_contact || undefined,
       notes: form.notes || undefined,
       created_at: saleDate.toISOString(),
-    }, {
-      onSuccess: () => {
-        setOpen(false);
-        setSelectedAffiliate(null);
-      },
-    });
+    };
+
+    if (editMode && editingId) {
+      editConversion.mutate({ id: editingId, ...payload }, { onSuccess: () => { setOpen(false); setEditingId(null); } });
+    } else {
+      addConversion.mutate({ affiliate_id: selectedAffiliate.id, ...payload }, { onSuccess: () => { setOpen(false); setSelectedAffiliate(null); } });
+    }
   };
 
   return (
     <AdminLayout title="Konversi Affiliate">
-      {/* Section 1: Member Table */}
+      {/* Member Table */}
       <div className="mb-6">
         <h2 className="text-lg font-bold mb-3">Daftar Member Affiliate</h2>
         <div className="relative mb-3 max-w-sm">
@@ -147,7 +166,7 @@ export default function AdminAffiliateConversions() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Tambah Konversi — {(selectedAffiliate as any)?.full_name || selectedAffiliate?.referral_code}</DialogTitle>
+            <DialogTitle>{editMode ? 'Edit' : 'Tambah'} Konversi — {(selectedAffiliate as any)?.full_name || selectedAffiliate?.referral_code}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div>
@@ -198,12 +217,28 @@ export default function AdminAffiliateConversions() {
               <Label>Catatan</Label>
               <Input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
             </div>
-            <Button onClick={handleAdd} disabled={!form.product_id || !form.sale_amount || addConversion.isPending} className="w-full">Simpan</Button>
+            <Button onClick={handleSave} disabled={!form.product_id || !form.sale_amount || addConversion.isPending || editConversion.isPending} className="w-full">
+              {editMode ? 'Simpan Perubahan' : 'Simpan'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Section 2: Conversion History */}
+      {/* Delete Confirm */}
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus konversi ini?</AlertDialogTitle>
+            <AlertDialogDescription>Data konversi akan dihapus permanen dan counter affiliate akan diperbarui.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (deleteId) deleteConversion.mutate(deleteId); setDeleteId(null); }}>Hapus</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Conversion History */}
       <div>
         <h2 className="text-lg font-bold mb-3">Riwayat Konversi</h2>
         <Card>
@@ -234,12 +269,16 @@ export default function AdminAffiliateConversions() {
                     <TableCell className="text-right text-sm">{(c as any).points || 0}</TableCell>
                     <TableCell><Badge className={statusColors[c.status] || ''}>{c.status}</Badge></TableCell>
                     <TableCell>
-                      {c.status === 'pending' && (
-                        <div className="flex gap-1">
-                          <Button variant="ghost" size="sm" onClick={() => updateStatus.mutate({ id: c.id, status: 'approved' })}><Check className="w-4 h-4 text-green-600" /></Button>
-                          <Button variant="ghost" size="sm" onClick={() => updateStatus.mutate({ id: c.id, status: 'rejected' })}><X className="w-4 h-4 text-red-600" /></Button>
-                        </div>
-                      )}
+                      <div className="flex gap-1">
+                        {c.status === 'pending' && (
+                          <>
+                            <Button variant="ghost" size="sm" onClick={() => updateStatus.mutate({ id: c.id, status: 'approved' })}><Check className="w-4 h-4 text-green-600" /></Button>
+                            <Button variant="ghost" size="sm" onClick={() => updateStatus.mutate({ id: c.id, status: 'rejected' })}><X className="w-4 h-4 text-red-600" /></Button>
+                          </>
+                        )}
+                        <Button variant="ghost" size="sm" onClick={() => openEditFor(c)}><Pencil className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="sm" onClick={() => setDeleteId(c.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

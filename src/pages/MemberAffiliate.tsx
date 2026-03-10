@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import { useAffiliateProfile, useAffiliateConversions, useAffiliatePayouts, useAffiliateSettings, useCreateAffiliateProfile, useUpdateBankInfo } from '@/hooks/useAffiliate';
 import { useProducts } from '@/hooks/useProducts';
+import { useActiveContests, useContestLeaderboard, useContestProducts } from '@/hooks/useAffiliateContests';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Copy, MousePointerClick, ShoppingCart, Clock, Banknote, Save, Trophy, MessageCircle, AlertCircle } from 'lucide-react';
+import { Copy, MousePointerClick, ShoppingCart, Clock, Banknote, Save, Trophy, MessageCircle, AlertCircle, Timer } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ export default function MemberAffiliate() {
   const { data: conversions } = useAffiliateConversions(profile?.id);
   const { data: payouts } = useAffiliatePayouts(profile?.id);
   const { data: products } = useProducts();
+  const { data: activeContests } = useActiveContests();
   const { toast } = useToast();
   const [selectedProduct, setSelectedProduct] = useState<string>('');
   const createProfile = useCreateAffiliateProfile();
@@ -167,6 +169,15 @@ export default function MemberAffiliate() {
         </CardContent>
       </Card>
 
+      {/* Active Contests */}
+      {activeContests && activeContests.length > 0 && (
+        <div className="mb-6 space-y-4">
+          {activeContests.map(contest => (
+            <ContestCard key={contest.id} contest={contest} profileId={profile.id} />
+          ))}
+        </div>
+      )}
+
       {/* Link Referral - Disabled */}
       <Card className="mb-6 opacity-60">
         <CardHeader><CardTitle className="text-base flex items-center gap-2"><AlertCircle className="w-4 h-4 text-yellow-500" /> Link Referral</CardTitle></CardHeader>
@@ -274,5 +285,100 @@ export default function MemberAffiliate() {
         </CardContent>
       </Card>
     </MemberLayout>
+  );
+}
+
+function ContestCard({ contest, profileId }: { contest: any; profileId: string }) {
+  const { data } = useContestLeaderboard(contest.id);
+  const { data: contestProducts } = useContestProducts(contest.id);
+  const [timeLeft, setTimeLeft] = useState('');
+
+  useEffect(() => {
+    const calc = () => {
+      const end = new Date(contest.end_date).getTime();
+      const now = Date.now();
+      const diff = end - now;
+      if (diff <= 0) { setTimeLeft('Selesai'); return; }
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      setTimeLeft(`${d}h ${h}j ${m}m`);
+    };
+    calc();
+    const interval = setInterval(calc, 60000);
+    return () => clearInterval(interval);
+  }, [contest.end_date]);
+
+  const myRank = data?.leaderboard?.findIndex(e => e.affiliate_id === profileId);
+  const myEntry = myRank !== undefined && myRank >= 0 ? data?.leaderboard?.[myRank] : null;
+
+  return (
+    <Card className="border-yellow-500/30 bg-yellow-500/5">
+      <CardHeader>
+        <CardTitle className="text-base flex items-center gap-2">
+          <Trophy className="w-5 h-5 text-yellow-500" /> {contest.title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {contest.description && <p className="text-sm text-muted-foreground">{contest.description}</p>}
+        <div className="flex items-center gap-2 text-sm">
+          <Timer className="w-4 h-4" />
+          <span className="font-medium">Sisa waktu: {timeLeft}</span>
+        </div>
+        {contestProducts && contestProducts.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {contestProducts.map((cp: any) => (
+              <Badge key={cp.product_id} variant="secondary" className="text-xs">{cp.products?.title}</Badge>
+            ))}
+          </div>
+        )}
+        {myEntry && (
+          <p className="text-sm font-semibold">Peringkat kamu: #{myRank! + 1} ({myEntry.total_points} poin)</p>
+        )}
+
+        {/* Bonus Info */}
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          {(contest.daily_bonus as any[])?.length > 0 && (
+            <div>
+              <p className="font-medium mb-1">Bonus Harian:</p>
+              {(contest.daily_bonus as any[]).map((b: any, i: number) => (
+                <p key={i} className="text-muted-foreground">Rank {b.rank}: Rp {Number(b.bonus).toLocaleString('id-ID')}</p>
+              ))}
+            </div>
+          )}
+          {(contest.final_bonus as any[])?.length > 0 && (
+            <div>
+              <p className="font-medium mb-1">Bonus Akhir:</p>
+              {(contest.final_bonus as any[]).map((b: any, i: number) => (
+                <p key={i} className="text-muted-foreground">Rank {b.rank}: Rp {Number(b.bonus).toLocaleString('id-ID')}</p>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Leaderboard */}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-12">#</TableHead>
+              <TableHead>Nama</TableHead>
+              <TableHead className="text-right">Poin</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data?.leaderboard?.slice(0, 10).map((entry, idx) => (
+              <TableRow key={entry.affiliate_id} className={entry.affiliate_id === profileId ? 'bg-yellow-500/10' : ''}>
+                <TableCell className="font-bold">{idx + 1}</TableCell>
+                <TableCell>{entry.affiliate_id === profileId ? `${entry.name} (Kamu)` : entry.name}</TableCell>
+                <TableCell className="text-right font-bold">{entry.total_points}</TableCell>
+              </TableRow>
+            ))}
+            {(!data?.leaderboard?.length) && (
+              <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-4">Belum ada data.</TableCell></TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }
