@@ -1436,6 +1436,15 @@ export type Database = {
     }
     Functions: {
       generate_referral_code: { Args: never; Returns: string }
+      get_contest_leaderboard: {
+        Args: { p_contest_id: string }
+        Returns: {
+          affiliate_id: string
+          name: string
+          rank: number
+          total_points: number
+        }[]
+      }
       get_member_tier: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["member_tier"]
