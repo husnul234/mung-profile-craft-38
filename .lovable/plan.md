@@ -1,25 +1,40 @@
 
 
-# Plan: Excel-like Table for Pembayaran Komisi Affiliate
+# Upgrade Rich Text Editor: Image & Video Upload Support
 
-## Changes
+## Current State
+The RichTextEditor uses TipTap with basic formatting only. No `@tiptap/extension-image` or `@tiptap/extension-youtube` installed. No storage bucket exists for LMS media uploads.
 
-### 1. `src/hooks/useAffiliateAdmin.ts`
-- Update `useAllPayouts` query to also fetch member names (join `member_profiles` via `affiliate_profiles.user_id`)
-- Add `editPayout` and `deletePayout` mutations
+## Plan
 
-### 2. `src/pages/AdminAffiliatePayouts.tsx`
-Replace the dialog-based form with an Excel-like inline table:
+### 1. Install TipTap Extensions
+- `@tiptap/extension-image` -- inline images in editor
+- `@tiptap/extension-youtube` -- embed YouTube videos
+- `@tiptap/extension-link` -- clickable links
 
-- **Top section "Tambah Pembayaran Baru"**: Inline row with columns — Affiliate (dropdown showing names + saldo), Jumlah (Rp), Metode, Referensi, Catatan, Save button
-- Show affiliate name + saldo info in dropdown options
-- **Bottom section "Riwayat Pembayaran"**: Table showing affiliate name (not just referral_code), jumlah, metode, referensi, tanggal, with edit/delete icons in Aksi column
-- Inline editing support (same pattern as conversions page)
+### 2. Create Storage Bucket (Database Migration)
+```sql
+INSERT INTO storage.buckets (id, name, public) VALUES ('lms-media', 'lms-media', true);
+-- RLS: authenticated users can upload, public can read
+```
+
+### 3. Upgrade `RichTextEditor.tsx`
+- Add Image, YouTube, and Link extensions to editor
+- Add toolbar buttons:
+  - **Image upload** (opens file picker, uploads to `lms-media` bucket, inserts image URL)
+  - **Image URL** (paste external URL)
+  - **YouTube embed** (paste YouTube URL)
+  - **Link** (add/remove hyperlink)
+- Upload handler: uses Supabase storage client to upload file, gets public URL, inserts into editor
+
+### 4. No changes to AdminLmsCourses or MemberLmsLesson
+The editor output is already HTML -- images and embeds will render correctly via `dangerouslySetInnerHTML` with `prose` styling.
 
 ## Files Changed
 
 | File | Action |
 |---|---|
-| `src/hooks/useAffiliateAdmin.ts` | Add name resolution to payouts, add edit/delete mutations |
-| `src/pages/AdminAffiliatePayouts.tsx` | Replace dialog with inline Excel-like table + edit/delete |
+| `package.json` | Add `@tiptap/extension-image`, `@tiptap/extension-youtube`, `@tiptap/extension-link` |
+| Migration SQL | Create `lms-media` storage bucket + RLS policies |
+| `src/components/RichTextEditor.tsx` | Add image upload, YouTube embed, link toolbar buttons |
 
