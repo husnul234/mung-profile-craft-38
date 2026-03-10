@@ -158,7 +158,31 @@ export function useAllConversions() {
     },
   });
 
-  return { ...query, addConversion, updateStatus };
+  const editConversion = useMutation({
+    mutationFn: async ({ id, ...values }: { id: string; product_id: string; sale_amount: number; commission_percent: number; commission_amount: number; points?: number; buyer_name?: string; buyer_contact?: string; notes?: string; created_at?: string }) => {
+      const { error } = await supabase.from('affiliate_conversions').update(values).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-conversions'] });
+      queryClient.invalidateQueries({ queryKey: ['all-affiliates'] });
+      toast({ title: 'Konversi diperbarui' });
+    },
+  });
+
+  const deleteConversion = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('affiliate_conversions').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-conversions'] });
+      queryClient.invalidateQueries({ queryKey: ['all-affiliates'] });
+      toast({ title: 'Konversi dihapus' });
+    },
+  });
+
+  return { ...query, addConversion, updateStatus, editConversion, deleteConversion };
 }
 
 export function useAllPayouts() {
