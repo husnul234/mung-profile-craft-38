@@ -27,6 +27,7 @@ export default function MemberAffiliate() {
   const { data: conversions } = useAffiliateConversions(profile?.id);
   const { data: payouts } = useAffiliatePayouts(profile?.id);
   const { data: products } = useProducts();
+  const { data: activeContests } = useActiveContests();
   const { toast } = useToast();
   const [selectedProduct, setSelectedProduct] = useState<string>('');
   const createProfile = useCreateAffiliateProfile();
