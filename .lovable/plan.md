@@ -1,40 +1,27 @@
 
 
-# Upgrade Rich Text Editor: Image & Video Upload Support
+# Plan: Tab-based Konversi Affiliate dengan Excel-like Tabel Affiliator
 
-## Current State
-The RichTextEditor uses TipTap with basic formatting only. No `@tiptap/extension-image` or `@tiptap/extension-youtube` installed. No storage bucket exists for LMS media uploads.
+## Masalah
+Dropdown affiliator di "Tambah Konversi Baru" tidak praktis untuk 1000+ affiliator. Selain itu, bagian tambah dan riwayat bertumpuk atas-bawah.
 
-## Plan
+## Solusi
 
-### 1. Install TipTap Extensions
-- `@tiptap/extension-image` -- inline images in editor
-- `@tiptap/extension-youtube` -- embed YouTube videos
-- `@tiptap/extension-link` -- clickable links
+Ubah `AdminAffiliateConversions.tsx` menjadi **2 tab**:
 
-### 2. Create Storage Bucket (Database Migration)
-```sql
-INSERT INTO storage.buckets (id, name, public) VALUES ('lms-media', 'lms-media', true);
--- RLS: authenticated users can upload, public can read
-```
+### Tab 1: Tambah Konversi Baru
+- Tabel semua affiliator (seperti di halaman pembayaran) dengan **search** dan **pagination** (20/halaman)
+- Setiap baris affiliator = 1 row inline entry: **Nama | Tanggal | Produk (dropdown) | Harga | Poin | Pembeli | Kontak | Catatan | Save**
+- Admin langsung lihat semua nama, cari via search, isi data konversi di baris affiliator yang dituju, klik save
+- Komisi otomatis dihitung berdasarkan produk yang dipilih
 
-### 3. Upgrade `RichTextEditor.tsx`
-- Add Image, YouTube, and Link extensions to editor
-- Add toolbar buttons:
-  - **Image upload** (opens file picker, uploads to `lms-media` bucket, inserts image URL)
-  - **Image URL** (paste external URL)
-  - **YouTube embed** (paste YouTube URL)
-  - **Link** (add/remove hyperlink)
-- Upload handler: uses Supabase storage client to upload file, gets public URL, inserts into editor
+### Tab 2: Riwayat Konversi
+- Pindahkan tabel riwayat yang sudah ada ke tab terpisah (sama persis, tidak berubah)
+- Tetap ada fitur edit inline, approve/reject, delete
 
-### 4. No changes to AdminLmsCourses or MemberLmsLesson
-The editor output is already HTML -- images and embeds will render correctly via `dangerouslySetInnerHTML` with `prose` styling.
+## File yang diubah
 
-## Files Changed
-
-| File | Action |
+| File | Perubahan |
 |---|---|
-| `package.json` | Add `@tiptap/extension-image`, `@tiptap/extension-youtube`, `@tiptap/extension-link` |
-| Migration SQL | Create `lms-media` storage bucket + RLS policies |
-| `src/components/RichTextEditor.tsx` | Add image upload, YouTube embed, link toolbar buttons |
+| `src/pages/AdminAffiliateConversions.tsx` | Tambah Tabs, rebuild "Tambah Konversi" jadi tabel affiliator dengan search+pagination, pindahkan riwayat ke tab 2 |
 
