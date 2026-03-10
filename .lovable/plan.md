@@ -1,40 +1,27 @@
 
 
-# Upgrade Rich Text Editor: Image & Video Upload Support
+# Plan: Tabel Affiliator ala Excel dengan Search & Pagination
 
-## Current State
-The RichTextEditor uses TipTap with basic formatting only. No `@tiptap/extension-image` or `@tiptap/extension-youtube` installed. No storage bucket exists for LMS media uploads.
+## Konsep
 
-## Plan
+Ganti pendekatan "pilih dari dropdown" → tampilkan **semua affiliator dalam tabel** langsung. Setiap baris = 1 affiliator, dengan kolom: Nama, Saldo, Rekening, dan input inline untuk langsung bayar (jumlah, metode, referensi, catatan, tombol simpan).
 
-### 1. Install TipTap Extensions
-- `@tiptap/extension-image` -- inline images in editor
-- `@tiptap/extension-youtube` -- embed YouTube videos
-- `@tiptap/extension-link` -- clickable links
+## Perubahan `AdminAffiliatePayouts.tsx`
 
-### 2. Create Storage Bucket (Database Migration)
-```sql
-INSERT INTO storage.buckets (id, name, public) VALUES ('lms-media', 'lms-media', true);
--- RLS: authenticated users can upload, public can read
-```
+### Bagian Atas: Tabel Affiliator + Bayar Inline
+- **Search bar** di atas tabel — filter nama affiliator
+- **Tabel** kolom: No, Nama, Saldo, Rekening, Jumlah (input), Metode (input), Referensi (input), Catatan (input), Aksi (save)
+- Setiap baris menampilkan affiliator dengan saldo saat ini
+- Admin langsung isi jumlah & klik save untuk membayar — tidak perlu pilih dari dropdown
+- **Pagination**: 20 affiliator per halaman, navigasi halaman di bawah tabel
+- Baris dengan saldo < minimum ditandai warna berbeda (abu-abu)
 
-### 3. Upgrade `RichTextEditor.tsx`
-- Add Image, YouTube, and Link extensions to editor
-- Add toolbar buttons:
-  - **Image upload** (opens file picker, uploads to `lms-media` bucket, inserts image URL)
-  - **Image URL** (paste external URL)
-  - **YouTube embed** (paste YouTube URL)
-  - **Link** (add/remove hyperlink)
-- Upload handler: uses Supabase storage client to upload file, gets public URL, inserts into editor
-
-### 4. No changes to AdminLmsCourses or MemberLmsLesson
-The editor output is already HTML -- images and embeds will render correctly via `dangerouslySetInnerHTML` with `prose` styling.
+### Bagian Bawah: Riwayat Pembayaran (tetap sama)
+- Tabel riwayat pembayaran yang sudah ada, dengan nama affiliator, edit/delete
 
 ## Files Changed
 
 | File | Action |
 |---|---|
-| `package.json` | Add `@tiptap/extension-image`, `@tiptap/extension-youtube`, `@tiptap/extension-link` |
-| Migration SQL | Create `lms-media` storage bucket + RLS policies |
-| `src/components/RichTextEditor.tsx` | Add image upload, YouTube embed, link toolbar buttons |
+| `src/pages/AdminAffiliatePayouts.tsx` | Rebuild top section: table of all affiliates with search, pagination, inline pay |
 
