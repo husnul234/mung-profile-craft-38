@@ -56,6 +56,78 @@ export type Database = {
           },
         ]
       }
+      affiliate_contest_products: {
+        Row: {
+          contest_id: string
+          id: string
+          product_id: string
+        }
+        Insert: {
+          contest_id: string
+          id?: string
+          product_id: string
+        }
+        Update: {
+          contest_id?: string
+          id?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "affiliate_contest_products_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "affiliate_contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "affiliate_contest_products_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      affiliate_contests: {
+        Row: {
+          created_at: string
+          daily_bonus: Json
+          description: string | null
+          end_date: string
+          final_bonus: Json
+          id: string
+          is_active: boolean
+          start_date: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          daily_bonus?: Json
+          description?: string | null
+          end_date: string
+          final_bonus?: Json
+          id?: string
+          is_active?: boolean
+          start_date: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          daily_bonus?: Json
+          description?: string | null
+          end_date?: string
+          final_bonus?: Json
+          id?: string
+          is_active?: boolean
+          start_date?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       affiliate_conversions: {
         Row: {
           affiliate_id: string
