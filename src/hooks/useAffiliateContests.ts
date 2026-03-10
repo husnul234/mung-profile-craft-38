@@ -41,7 +41,6 @@ export function useContestsAdmin() {
       const { id, product_ids, ...contestData } = values;
       const { error } = await supabase.from('affiliate_contests').update({ ...contestData, updated_at: new Date().toISOString() }).eq('id', id);
       if (error) throw error;
-      // Replace products
       await supabase.from('affiliate_contest_products').delete().eq('contest_id', id);
       if (product_ids.length > 0) {
         const rows = product_ids.map(pid => ({ contest_id: id, product_id: pid }));
@@ -98,62 +97,20 @@ export function useContestLeaderboard(contestId?: string) {
         .single();
       if (cErr) throw cErr;
 
-      // Get contest products
-      const { data: cProducts } = await supabase
-        .from('affiliate_contest_products')
-        .select('product_id')
-        .eq('contest_id', contestId!);
-      const productIds = cProducts?.map(p => p.product_id) || [];
+      // Use RPC for leaderboard (bypasses RLS)
+      const { data: leaderboard, error: lErr } = await supabase
+        .rpc('get_contest_leaderboard', { p_contest_id: contestId! });
+      if (lErr) throw lErr;
 
-      if (productIds.length === 0) return { contest, leaderboard: [] };
-
-      // Get conversions within date range and products
-      const { data: convs, error: convErr } = await supabase
-        .from('affiliate_conversions')
-        .select('affiliate_id, points')
-        .in('product_id', productIds)
-        .in('status', ['approved', 'paid'])
-        .gte('created_at', contest.start_date)
-        .lte('created_at', contest.end_date);
-      if (convErr) throw convErr;
-
-      // Aggregate by affiliate
-      const map: Record<string, number> = {};
-      convs?.forEach(c => {
-        map[c.affiliate_id] = (map[c.affiliate_id] || 0) + (c.points || 0);
-      });
-
-      const affiliateIds = Object.keys(map);
-      if (affiliateIds.length === 0) return { contest, leaderboard: [] };
-
-      // Get affiliate names
-      const { data: profiles } = await supabase
-        .from('affiliate_profiles')
-        .select('id, user_id, referral_code')
-        .in('id', affiliateIds);
-
-      const userIds = profiles?.map(p => p.user_id) || [];
-      const { data: members } = await supabase
-        .from('member_profiles')
-        .select('user_id, full_name')
-        .in('user_id', userIds);
-
-      const nameMap: Record<string, string> = {};
-      members?.forEach(m => { nameMap[m.user_id] = m.full_name; });
-
-      const leaderboard = affiliateIds
-        .map(aid => {
-          const profile = profiles?.find(p => p.id === aid);
-          return {
-            affiliate_id: aid,
-            user_id: profile?.user_id || '',
-            name: profile ? (nameMap[profile.user_id] || profile.referral_code) : '-',
-            total_points: map[aid],
-          };
-        })
-        .sort((a, b) => b.total_points - a.total_points);
-
-      return { contest, leaderboard };
+      return {
+        contest,
+        leaderboard: (leaderboard || []).map((entry: any) => ({
+          affiliate_id: entry.affiliate_id,
+          name: entry.name,
+          total_points: Number(entry.total_points),
+          rank: Number(entry.rank),
+        })),
+      };
     },
   });
 }
@@ -170,6 +127,25 @@ export function useActiveContests() {
         .lte('start_date', now)
         .gte('end_date', now)
         .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useRecentContests() {
+  return useQuery({
+    queryKey: ['recent-contests'],
+    queryFn: async () => {
+      const now = new Date();
+      const thirtyDaysAgo = new Date(now.getTime() - 30 * 86400000).toISOString();
+      const { data, error } = await supabase
+        .from('affiliate_contests')
+        .select('*')
+        .eq('is_active', true)
+        .lt('end_date', now.toISOString())
+        .gte('end_date', thirtyDaysAgo)
+        .order('end_date', { ascending: false });
       if (error) throw error;
       return data;
     },
