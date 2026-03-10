@@ -48,6 +48,7 @@ const sidebarGroups = [
       { label: 'Pengaturan', path: '/admin/affiliate-settings', icon: Settings },
       { label: 'Daftar Affiliate', path: '/admin/affiliates', icon: Link },
       { label: 'Konversi', path: '/admin/affiliate-conversions', icon: ArrowRightLeft },
+      { label: 'Kontes', path: '/admin/affiliate-contests', icon: Trophy },
       { label: 'Pembayaran', path: '/admin/affiliate-payouts', icon: Banknote },
     ],
   },
