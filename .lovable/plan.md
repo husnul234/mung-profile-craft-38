@@ -1,40 +1,32 @@
 
 
-# Upgrade Rich Text Editor: Image & Video Upload Support
+# Plan: Warna Berbeda untuk TierBadge dan Container Materi
 
-## Current State
-The RichTextEditor uses TipTap with basic formatting only. No `@tiptap/extension-image` or `@tiptap/extension-youtube` installed. No storage bucket exists for LMS media uploads.
+## Perubahan
 
-## Plan
+### 1. `src/components/member/TierBadge.tsx`
+Update warna tier agar lebih kontras dan mudah diidentifikasi:
+- **FREE**: Hijau (bg-emerald-500/20, text-emerald-500, border-emerald-500/30)
+- **PREMIUM**: Biru/Ungu (bg-blue-500/20, text-blue-400, border-blue-500/30)
+- **VIP**: Emas/Amber (tetap, sudah bagus)
 
-### 1. Install TipTap Extensions
-- `@tiptap/extension-image` -- inline images in editor
-- `@tiptap/extension-youtube` -- embed YouTube videos
-- `@tiptap/extension-link` -- clickable links
+### 2. `src/pages/AdminPromoMaterials.tsx`
+Tambahkan warna border kiri (left border accent) pada container setiap materi berdasarkan tier:
+- FREE → `border-l-4 border-l-emerald-500`
+- PREMIUM → `border-l-4 border-l-blue-500`
+- VIP → `border-l-4 border-l-amber-500`
 
-### 2. Create Storage Bucket (Database Migration)
-```sql
-INSERT INTO storage.buckets (id, name, public) VALUES ('lms-media', 'lms-media', true);
--- RLS: authenticated users can upload, public can read
-```
+### 3. `src/components/member/MaterialCard.tsx`
+Tambahkan warna border kiri yang sama pada kartu materi di dashboard member.
 
-### 3. Upgrade `RichTextEditor.tsx`
-- Add Image, YouTube, and Link extensions to editor
-- Add toolbar buttons:
-  - **Image upload** (opens file picker, uploads to `lms-media` bucket, inserts image URL)
-  - **Image URL** (paste external URL)
-  - **YouTube embed** (paste YouTube URL)
-  - **Link** (add/remove hyperlink)
-- Upload handler: uses Supabase storage client to upload file, gets public URL, inserts into editor
+### 4. `src/pages/MemberDashboard.tsx`
+Tidak perlu diubah — warna otomatis mengikuti perubahan TierBadge dan MaterialCard.
 
-### 4. No changes to AdminLmsCourses or MemberLmsLesson
-The editor output is already HTML -- images and embeds will render correctly via `dangerouslySetInnerHTML` with `prose` styling.
+## Files
 
-## Files Changed
-
-| File | Action |
+| File | Perubahan |
 |---|---|
-| `package.json` | Add `@tiptap/extension-image`, `@tiptap/extension-youtube`, `@tiptap/extension-link` |
-| Migration SQL | Create `lms-media` storage bucket + RLS policies |
-| `src/components/RichTextEditor.tsx` | Add image upload, YouTube embed, link toolbar buttons |
+| `src/components/member/TierBadge.tsx` | Update warna FREE (hijau) dan PREMIUM (biru) |
+| `src/pages/AdminPromoMaterials.tsx` | Tambah border-l warna berdasarkan tier pada AccordionItem materi |
+| `src/components/member/MaterialCard.tsx` | Tambah border-l warna berdasarkan tier pada Card |
 
