@@ -473,7 +473,7 @@ const AdminPromoMaterials = () => {
                                 </h4>
                                 <Accordion type="multiple" className="space-y-1">
                                   {groupedByType[type].map(m => (
-                                    <AccordionItem key={m.id} value={m.id} className={`border rounded px-3 ${!m.is_active ? 'opacity-50' : ''}`}>
+                                    <AccordionItem key={m.id} value={m.id} className={`border rounded px-3 border-l-4 ${tierBorderClass[m.min_tier]} ${!m.is_active ? 'opacity-50' : ''}`}>
                                       <AccordionTrigger className="hover:no-underline py-2">
                                         <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-2 flex-1 min-w-0">
                                           <span className="font-medium text-sm truncate">{m.title}</span>
