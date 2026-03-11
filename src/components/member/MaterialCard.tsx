@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TierBadge } from './TierBadge';
+import { TierBadge, tierBorderClass } from './TierBadge';
 import { Lock, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { PromoMaterial } from '@/hooks/usePromoMaterials';
@@ -24,7 +24,7 @@ export function MaterialCard({ material, isLocked = false, onLockedClick }: Mate
 
   return (
     <Card
-      className={`cursor-pointer transition-all ${isLocked ? 'opacity-60 hover:opacity-80' : 'hover:shadow-md'}`}
+      className={`cursor-pointer transition-all border-l-4 ${tierBorderClass[material.min_tier]} ${isLocked ? 'opacity-60 hover:opacity-80' : 'hover:shadow-md'}`}
       onClick={handleClick}
     >
       <CardHeader className="pb-2">
