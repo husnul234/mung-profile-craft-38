@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TierBadge } from './TierBadge';
+import { TierBadge, tierBorderClass } from './TierBadge';
 import { Lock, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { PromoMaterial } from '@/hooks/usePromoMaterials';
