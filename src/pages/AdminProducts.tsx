@@ -47,6 +47,7 @@ interface ProductItem {
 const AdminProducts = () => {
   const { data, isLoading, error } = useProducts();
   const queryClient = useQueryClient();
+  const addToPortfolio = useAddToPortfolio();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ProductItem | null>(null);
@@ -396,6 +397,27 @@ const AdminProducts = () => {
                   className="flex-1"
                 >
                   <ArrowDown className="w-4 h-4" />
+                </Button>
+              </div>
+              <div className="flex gap-2 mb-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => addToPortfolio.mutate({
+                    title: item.title,
+                    description: item.description,
+                    url: item.link,
+                    image_url: item.image_url,
+                    category: 'paid',
+                    type: 'other',
+                    tags: ['product'],
+                  })}
+                  disabled={addToPortfolio.isPending}
+                  className="flex-1"
+                  title="Tambah ke Portfolio"
+                >
+                  <FolderPlus className="w-4 h-4 mr-1" />
+                  Portfolio
                 </Button>
               </div>
               <div className="flex gap-2">

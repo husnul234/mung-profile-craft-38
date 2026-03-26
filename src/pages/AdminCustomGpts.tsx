@@ -29,6 +29,7 @@ type FormData = z.infer<typeof schema>;
 export default function AdminCustomGpts() {
   const { data: items, isLoading, error } = useCustomGpts();
   const queryClient = useQueryClient();
+  const addToPortfolio = useAddToPortfolio();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CustomGpt | null>(null);
   const [deleteItem, setDeleteItem] = useState<CustomGpt | null>(null);
@@ -106,6 +107,7 @@ export default function AdminCustomGpts() {
                 <p className="text-xs text-muted-foreground mt-1">Order: {item.order_index} • {item.is_active ? 'Aktif' : 'Nonaktif'}</p>
               </div>
               <div className="flex justify-end gap-2">
+                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.url, image_url: item.image_url, category: 'free', type: 'custom_gpt', tags: ['gpt'] })} title="Tambah ke Portfolio"><FolderPlus className="w-4 h-4" /></Button>
                 <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveUp(item, index)} disabled={index === 0}><ArrowUp className="w-4 h-4" /></Button>
                 <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveDown(item, index)} disabled={!items || index === items.length - 1}><ArrowDown className="w-4 h-4" /></Button>
                 <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleEdit(item)}><Pencil className="w-4 h-4" /></Button>
