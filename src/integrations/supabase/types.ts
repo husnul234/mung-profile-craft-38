@@ -513,6 +513,8 @@ export type Database = {
           image_url: string | null
           is_active: boolean | null
           order_index: number
+          price: number | null
+          pricing_type: string
           title: string
           updated_at: string | null
           url: string
@@ -524,6 +526,8 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           order_index?: number
+          price?: number | null
+          pricing_type?: string
           title: string
           updated_at?: string | null
           url: string
@@ -535,6 +539,8 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           order_index?: number
+          price?: number | null
+          pricing_type?: string
           title?: string
           updated_at?: string | null
           url?: string
