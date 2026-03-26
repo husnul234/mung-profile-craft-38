@@ -70,6 +70,16 @@ const FreeApps = () => {
                         <AppWindow className="w-12 h-12 text-muted-foreground/40" />
                       </div>
                     )}
+                    {/* Pricing Badge */}
+                    <span className={`absolute top-2 right-2 text-[11px] px-2 py-0.5 rounded-full font-semibold ${
+                      app.pricing_type === 'paid'
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-emerald-500 text-white'
+                    }`}>
+                      {app.pricing_type === 'paid'
+                        ? (app.price ? `Rp ${app.price.toLocaleString('id-ID')}` : 'PAID')
+                        : 'FREE'}
+                    </span>
                   </div>
 
                   {/* Info */}

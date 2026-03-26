@@ -4,16 +4,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink } from 'lucide-react';
+import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, FolderPlus } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useFreeApps, FreeApp } from '@/hooks/useFreeApps';
+import { useAddToPortfolio } from '@/hooks/useAddToPortfolio';
 
 const freeAppSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
@@ -21,6 +23,8 @@ const freeAppSchema = z.object({
   url: z.string().trim().url('URL harus valid').min(1, 'URL wajib diisi'),
   image_url: z.string().trim().optional().or(z.literal('')),
   order_index: z.coerce.number().int().min(0).default(0),
+  pricing_type: z.enum(['free', 'paid']).default('free'),
+  price: z.coerce.number().min(0).optional().nullable(),
 });
 
 type FreeAppFormData = z.infer<typeof freeAppSchema>;
@@ -28,15 +32,18 @@ type FreeAppFormData = z.infer<typeof freeAppSchema>;
 export default function AdminFreeApps() {
   const { data: apps, isLoading, error } = useFreeApps();
   const queryClient = useQueryClient();
+  const addToPortfolio = useAddToPortfolio();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FreeApp | null>(null);
   const [deleteItem, setDeleteItem] = useState<FreeApp | null>(null);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FreeAppFormData>({
+  const { register, handleSubmit, reset, watch, control, formState: { errors } } = useForm<FreeAppFormData>({
     resolver: zodResolver(freeAppSchema),
-    defaultValues: { title: '', description: '', url: '', image_url: '', order_index: 0 },
+    defaultValues: { title: '', description: '', url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null },
   });
+
+  const pricingType = watch('pricing_type');
 
   const createMutation = useMutation({
     mutationFn: async (formData: FreeAppFormData) => {
@@ -47,12 +54,14 @@ export default function AdminFreeApps() {
         image_url: formData.image_url || null,
         order_index: formData.order_index,
         is_active: true,
+        pricing_type: formData.pricing_type,
+        price: formData.pricing_type === 'paid' ? (formData.price || null) : null,
       }]);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['free_apps'] });
-      toast.success('Free App berhasil ditambahkan!');
+      toast.success('App berhasil ditambahkan!');
       setIsDialogOpen(false);
       reset();
     },
@@ -67,12 +76,14 @@ export default function AdminFreeApps() {
         url: formData.url,
         image_url: formData.image_url || null,
         order_index: formData.order_index,
+        pricing_type: formData.pricing_type,
+        price: formData.pricing_type === 'paid' ? (formData.price || null) : null,
       }).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['free_apps'] });
-      toast.success('Free App berhasil diupdate!');
+      toast.success('App berhasil diupdate!');
       setIsDialogOpen(false);
       setEditingItem(null);
       reset();
@@ -87,7 +98,7 @@ export default function AdminFreeApps() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['free_apps'] });
-      toast.success('Free App berhasil dihapus!');
+      toast.success('App berhasil dihapus!');
       setDeleteItem(null);
     },
     onError: (error: any) => toast.error(`Gagal: ${error.message}`),
@@ -98,15 +109,13 @@ export default function AdminFreeApps() {
       const { error } = await supabase.from('free_apps').update({ order_index: newOrder }).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['free_apps'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['free_apps'] }),
     onError: (error: any) => toast.error(`Gagal: ${error.message}`),
   });
 
   const handleAdd = () => {
     setEditingItem(null);
-    reset({ title: '', description: '', url: '', image_url: '', order_index: 0 });
+    reset({ title: '', description: '', url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null });
     setIsDialogOpen(true);
   };
 
@@ -118,6 +127,8 @@ export default function AdminFreeApps() {
       url: item.url,
       image_url: item.image_url || '',
       order_index: item.order_index,
+      pricing_type: (item.pricing_type as 'free' | 'paid') || 'free',
+      price: item.price,
     });
     setIsDialogOpen(true);
   };
@@ -136,6 +147,18 @@ export default function AdminFreeApps() {
     reorderMutation.mutate({ id: next.id, newOrder: item.order_index });
   };
 
+  const handleAddToPortfolio = (item: FreeApp) => {
+    addToPortfolio.mutate({
+      title: item.title,
+      description: item.description,
+      url: item.url,
+      image_url: item.image_url,
+      category: item.pricing_type === 'paid' ? 'paid' : 'free',
+      type: 'web_app',
+      tags: ['app'],
+    });
+  };
+
   const onSubmit = (data: FreeAppFormData) => {
     if (editingItem) {
       updateMutation.mutate({ id: editingItem.id, formData: data });
@@ -145,13 +168,13 @@ export default function AdminFreeApps() {
   };
 
   return (
-    <AdminLayout title="Free Apps">
+    <AdminLayout title="Apps">
       {isLoading && <p>Loading...</p>}
-      {error && <p className="text-destructive">Gagal memuat free apps.</p>}
+      {error && <p className="text-destructive">Gagal memuat apps.</p>}
 
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <h2 className="text-lg font-semibold">Daftar Free Apps</h2>
+          <h2 className="text-lg font-semibold">Daftar Apps</h2>
           <Button onClick={handleAdd}>
             <Plus className="w-4 h-4 mr-2" />
             Tambah App
@@ -162,7 +185,16 @@ export default function AdminFreeApps() {
           {apps?.map((item, index) => (
             <li key={item.id} className="border rounded-lg p-3 flex flex-col gap-2 overflow-hidden">
               <div className="min-w-0">
-                <p className="font-semibold text-sm break-words">{item.title}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-semibold text-sm break-words">{item.title}</p>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
+                    item.pricing_type === 'paid'
+                      ? 'bg-amber-500/20 text-amber-600 border border-amber-500/30'
+                      : 'bg-emerald-500/20 text-emerald-600 border border-emerald-500/30'
+                  }`}>
+                    {item.pricing_type === 'paid' ? 'PAID' : 'FREE'}
+                  </span>
+                </div>
                 {item.description && (
                   <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>
                 )}
@@ -171,9 +203,13 @@ export default function AdminFreeApps() {
                 </a>
                 <p className="text-xs text-muted-foreground mt-1">
                   Order: {item.order_index} • {item.is_active ? 'Aktif' : 'Nonaktif'}
+                  {item.pricing_type === 'paid' && item.price ? ` • Rp ${item.price.toLocaleString('id-ID')}` : ''}
                 </p>
               </div>
               <div className="flex justify-end gap-2">
+                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleAddToPortfolio(item)} title="Tambah ke Portfolio">
+                  <FolderPlus className="w-4 h-4" />
+                </Button>
                 <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveUp(item, index)} disabled={index === 0}>
                   <ArrowUp className="w-4 h-4" />
                 </Button>
@@ -195,7 +231,7 @@ export default function AdminFreeApps() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingItem ? 'Edit Free App' : 'Tambah Free App'}</DialogTitle>
+            <DialogTitle>{editingItem ? 'Edit App' : 'Tambah App'}</DialogTitle>
             <DialogDescription>{editingItem ? 'Update informasi aplikasi.' : 'Tambahkan aplikasi baru.'}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -218,6 +254,30 @@ export default function AdminFreeApps() {
               <Input id="image_url" {...register('image_url')} placeholder="https://..." />
             </div>
             <div>
+              <Label>Tipe Pricing</Label>
+              <Controller
+                control={control}
+                name="pricing_type"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="free">Free</SelectItem>
+                      <SelectItem value="paid">Paid</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+            {pricingType === 'paid' && (
+              <div>
+                <Label htmlFor="price">Harga (opsional, untuk display)</Label>
+                <Input id="price" type="number" {...register('price')} placeholder="50000" />
+              </div>
+            )}
+            <div>
               <Label htmlFor="order_index">Order Index</Label>
               <Input id="order_index" type="number" {...register('order_index')} />
             </div>
@@ -234,7 +294,7 @@ export default function AdminFreeApps() {
       <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Hapus Free App?</AlertDialogTitle>
+            <AlertDialogTitle>Hapus App?</AlertDialogTitle>
             <AlertDialogDescription>Apakah Anda yakin ingin menghapus "{deleteItem?.title}"?</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
