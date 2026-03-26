@@ -26,9 +26,9 @@ const FreeApps = () => {
             </Button>
           </Link>
           <h1 className="text-2xl font-bold text-foreground">
-            🚀 Free Apps <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span>
+            🚀 Apps <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span>
           </h1>
-          <p className="text-muted-foreground mt-1 text-sm">Koleksi aplikasi gratis yang bisa langsung kamu gunakan</p>
+          <p className="text-muted-foreground mt-1 text-sm">Koleksi aplikasi yang sudah aku buat — free & paid</p>
         </div>
       </header>
 
@@ -70,6 +70,16 @@ const FreeApps = () => {
                         <AppWindow className="w-12 h-12 text-muted-foreground/40" />
                       </div>
                     )}
+                    {/* Pricing Badge */}
+                    <span className={`absolute top-2 right-2 text-[11px] px-2 py-0.5 rounded-full font-semibold ${
+                      app.pricing_type === 'paid'
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-emerald-500 text-white'
+                    }`}>
+                      {app.pricing_type === 'paid'
+                        ? (app.price ? `Rp ${app.price.toLocaleString('id-ID')}` : 'PAID')
+                        : 'FREE'}
+                    </span>
                   </div>
 
                   {/* Info */}
