@@ -254,6 +254,10 @@ export default function AdminFreeApps() {
               {errors.url && <p className="text-sm text-destructive mt-1">{errors.url.message}</p>}
             </div>
             <div>
+              <Label htmlFor="access_url">Link Beli / Dapatkan Akses</Label>
+              <Input id="access_url" {...register('access_url')} placeholder="https://..." />
+            </div>
+            <div>
               <Label htmlFor="image_url">Image URL</Label>
               <Input id="image_url" {...register('image_url')} placeholder="https://..." />
             </div>
