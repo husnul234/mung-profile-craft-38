@@ -21,6 +21,7 @@ const freeAppSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
   description: z.string().trim().optional().or(z.literal('')),
   url: z.string().trim().url('URL harus valid').min(1, 'URL wajib diisi'),
+  access_url: z.string().trim().url('URL harus valid').optional().or(z.literal('')),
   image_url: z.string().trim().optional().or(z.literal('')),
   order_index: z.coerce.number().int().min(0).default(0),
   pricing_type: z.enum(['free', 'paid']).default('free'),

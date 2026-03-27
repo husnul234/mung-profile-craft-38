@@ -48,12 +48,8 @@ const FreeApps = () => {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {activeApps.map(app => (
-                <a
+              <div
                   key={app.id}
-                  href={app.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackClick('free_apps_page', 'app_click', app.id, app.title)}
                   className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow"
                 >
                   {/* Image */}
@@ -84,18 +80,37 @@ const FreeApps = () => {
 
                   {/* Info */}
                   <div className="p-4 flex flex-col flex-1 gap-2">
-                    <h3 className="font-semibold text-foreground line-clamp-2 group-hover:text-primary transition-colors">
+                    <h3 className="font-semibold text-foreground line-clamp-2">
                       {app.title}
                     </h3>
                     {app.description && (
                       <p className="text-sm text-muted-foreground line-clamp-2">{app.description}</p>
                     )}
-                    <div className="flex items-center gap-1 mt-auto pt-2 text-xs text-muted-foreground">
-                      <span>Buka Aplikasi</span>
-                      <ExternalLink className="w-3.5 h-3.5 ml-auto" />
+                    <div className="flex items-center gap-2 mt-auto pt-3">
+                      <a
+                        href={app.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackClick('free_apps_page', 'app_preview', app.id, app.title)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Preview
+                      </a>
+                      {app.access_url && (
+                        <a
+                          href={app.access_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => trackClick('free_apps_page', 'app_access', app.id, app.title)}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                        >
+                          Dapatkan Akses
+                        </a>
+                      )}
                     </div>
                   </div>
-                </a>
+                </div>
               ))}
             </div>
           </>
