@@ -20,7 +20,7 @@ const sidebarGroups = [
       { label: 'Workshop & Kelas', path: '/admin/workshops', icon: Presentation },
       { label: 'Tutorials', path: '/admin/tutorials', icon: Youtube },
       { label: 'Bank Prompt', path: '/admin/prompts', icon: BookOpen },
-      { label: 'Free Apps', path: '/admin/free-apps', icon: AppWindow },
+      { label: 'Apps', path: '/admin/free-apps', icon: AppWindow },
       { label: 'CustomGPT/Gems', path: '/admin/custom-gpts', icon: Sparkles },
       { label: 'Others', path: '/admin/other-resources', icon: FolderOpen },
       { label: 'Portfolio', path: '/admin/portfolios', icon: Briefcase },

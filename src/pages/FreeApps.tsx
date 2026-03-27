@@ -26,7 +26,7 @@ const FreeApps = () => {
             </Button>
           </Link>
           <h1 className="text-2xl font-bold text-foreground">
-            🚀 Apps <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span>
+             🚀 Apps <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">Koleksi aplikasi yang sudah aku buat — free & paid</p>
         </div>
