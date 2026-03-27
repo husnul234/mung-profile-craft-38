@@ -1,0 +1,1 @@
+ALTER TABLE free_apps ADD COLUMN access_url text NULL;

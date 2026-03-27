@@ -21,6 +21,7 @@ const freeAppSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
   description: z.string().trim().optional().or(z.literal('')),
   url: z.string().trim().url('URL harus valid').min(1, 'URL wajib diisi'),
+  access_url: z.string().trim().url('URL harus valid').optional().or(z.literal('')),
   image_url: z.string().trim().optional().or(z.literal('')),
   order_index: z.coerce.number().int().min(0).default(0),
   pricing_type: z.enum(['free', 'paid']).default('free'),
@@ -40,7 +41,7 @@ export default function AdminFreeApps() {
 
   const { register, handleSubmit, reset, watch, control, formState: { errors } } = useForm<FreeAppFormData>({
     resolver: zodResolver(freeAppSchema),
-    defaultValues: { title: '', description: '', url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null },
+    defaultValues: { title: '', description: '', url: '', access_url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null },
   });
 
   const pricingType = watch('pricing_type');
@@ -52,6 +53,7 @@ export default function AdminFreeApps() {
         description: formData.description || null,
         url: formData.url,
         image_url: formData.image_url || null,
+        access_url: formData.access_url || null,
         order_index: formData.order_index,
         is_active: true,
         pricing_type: formData.pricing_type,
@@ -75,6 +77,7 @@ export default function AdminFreeApps() {
         description: formData.description || null,
         url: formData.url,
         image_url: formData.image_url || null,
+        access_url: formData.access_url || null,
         order_index: formData.order_index,
         pricing_type: formData.pricing_type,
         price: formData.pricing_type === 'paid' ? (formData.price || null) : null,
@@ -115,7 +118,7 @@ export default function AdminFreeApps() {
 
   const handleAdd = () => {
     setEditingItem(null);
-    reset({ title: '', description: '', url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null });
+    reset({ title: '', description: '', url: '', access_url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null });
     setIsDialogOpen(true);
   };
 
@@ -125,6 +128,7 @@ export default function AdminFreeApps() {
       title: item.title,
       description: item.description || '',
       url: item.url,
+      access_url: item.access_url || '',
       image_url: item.image_url || '',
       order_index: item.order_index,
       pricing_type: (item.pricing_type as 'free' | 'paid') || 'free',
@@ -248,6 +252,10 @@ export default function AdminFreeApps() {
               <Label htmlFor="url">URL Aplikasi *</Label>
               <Input id="url" {...register('url')} placeholder="https://..." />
               {errors.url && <p className="text-sm text-destructive mt-1">{errors.url.message}</p>}
+            </div>
+            <div>
+              <Label htmlFor="access_url">Link Beli / Dapatkan Akses</Label>
+              <Input id="access_url" {...register('access_url')} placeholder="https://..." />
             </div>
             <div>
               <Label htmlFor="image_url">Image URL</Label>
