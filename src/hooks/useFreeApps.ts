@@ -9,6 +9,7 @@ export interface FreeApp {
   image_url: string | null;
   order_index: number;
   is_active: boolean | null;
+  access_url: string | null;
   pricing_type: string;
   price: number | null;
   created_at: string | null;
