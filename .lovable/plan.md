@@ -1,67 +1,40 @@
 
 
-# Plan: Pricing Badge pada Apps + Tombol "Tambah ke Portfolio"
+# Plan: Tambah Field "Link Beli / Dapatkan Akses" pada Apps
 
-## 1. Database: Tambah kolom `pricing_type` dan `price` pada tabel `free_apps`
+## Konsep
+Setiap app punya 2 link:
+- **URL Preview** (field `url` yang sudah ada): untuk coba/lihat aplikasi
+- **URL Akses/Beli** (field baru `access_url`): untuk beli atau dapatkan akses aplikasi
 
-Migration SQL:
+## Perubahan
+
+### 1. Database Migration
 ```sql
-ALTER TABLE free_apps ADD COLUMN pricing_type text NOT NULL DEFAULT 'free';
-ALTER TABLE free_apps ADD COLUMN price numeric NULL;
+ALTER TABLE free_apps ADD COLUMN access_url text NULL;
 ```
 
-- `pricing_type`: 'free' atau 'paid'
-- `price`: opsional, hanya untuk info display (bukan purchase flow seperti Products)
+### 2. `src/hooks/useFreeApps.ts`
+Tambah `access_url: string | null` pada interface `FreeApp`.
 
-## 2. Rename konsep: "Free Apps" → "Apps"
+### 3. `src/pages/AdminFreeApps.tsx`
+- Tambah field `access_url` pada form schema (opsional, URL valid)
+- Tambah input "Link Beli / Dapatkan Akses" di dialog form
+- Tampilkan `access_url` di list item jika ada
+- Include `access_url` pada create & update mutation
 
-Karena sekarang ada free dan paid, label menu dan heading diubah menjadi "Apps" saja (bukan "Free Apps").
+### 4. `src/pages/FreeApps.tsx`
+- Card tidak lagi jadi satu `<a>` besar, ubah jadi `<div>`
+- Tampilkan 2 tombol di bagian bawah card:
+  - **"Preview"** → link ke `url`
+  - **"Dapatkan Akses"** → link ke `access_url` (hanya tampil jika ada)
 
-## 3. Update Admin Form (`AdminFreeApps.tsx`)
-
-- Tambah dropdown **Tipe**: Free / Paid
-- Jika Paid, tampilkan input **Harga** (opsional, untuk display saja)
-- Tambah tombol **"+ Portfolio"** di setiap item untuk push ke tabel `portfolios`
-
-## 4. Update Halaman Publik (`FreeApps.tsx`)
-
-- Tampilkan **badge** di setiap card:
-  - FREE → badge hijau
-  - PAID → badge amber/orange
-- Jika paid dan ada harga, tampilkan harga di badge
-
-## 5. Tombol "Tambah ke Portfolio" di 4 Admin Page
-
-Tambahkan tombol kecil di setiap item pada:
-- `AdminFreeApps.tsx` (Apps)
-- `AdminProducts.tsx` (Products)
-- `AdminCustomGpts.tsx` (CustomGPT)
-- `AdminOtherResources.tsx` (Others)
-
-Logika: Klik → insert ke tabel `portfolios` dengan mapping:
-| Sumber | category | type |
-|---|---|---|
-| Apps (free) | free | web_app |
-| Apps (paid) | paid | web_app |
-| Products | paid | other |
-| CustomGPT | free | custom_gpt |
-| Others | free | other |
-
-Admin bisa edit detail di halaman Portfolio setelahnya.
-
-## 6. Update Hook (`useFreeApps.ts`)
-
-Update interface `FreeApp` dengan field `pricing_type` dan `price`.
-
-## Files Changed
+## Files
 
 | File | Perubahan |
 |---|---|
-| Migration | Tambah `pricing_type`, `price` ke `free_apps` |
-| `src/hooks/useFreeApps.ts` | Update interface |
-| `src/pages/AdminFreeApps.tsx` | Tambah dropdown tipe, input harga, tombol portfolio |
-| `src/pages/FreeApps.tsx` | Tampilkan badge free/paid + harga |
-| `src/pages/AdminProducts.tsx` | Tambah tombol "Tambah ke Portfolio" |
-| `src/pages/AdminCustomGpts.tsx` | Tambah tombol "Tambah ke Portfolio" |
-| `src/pages/AdminOtherResources.tsx` | Tambah tombol "Tambah ke Portfolio" |
+| Migration | `ALTER TABLE free_apps ADD COLUMN access_url text NULL` |
+| `src/hooks/useFreeApps.ts` | Tambah `access_url` di interface |
+| `src/pages/AdminFreeApps.tsx` | Tambah input access_url di form + schema + mutations |
+| `src/pages/FreeApps.tsx` | Ubah card layout, tampilkan 2 tombol (Preview + Dapatkan Akses) |
 
