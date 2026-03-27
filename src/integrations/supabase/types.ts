@@ -507,6 +507,7 @@ export type Database = {
       }
       free_apps: {
         Row: {
+          access_url: string | null
           created_at: string | null
           description: string | null
           id: string
@@ -520,6 +521,7 @@ export type Database = {
           url: string
         }
         Insert: {
+          access_url?: string | null
           created_at?: string | null
           description?: string | null
           id?: string
@@ -533,6 +535,7 @@ export type Database = {
           url: string
         }
         Update: {
+          access_url?: string | null
           created_at?: string | null
           description?: string | null
           id?: string
