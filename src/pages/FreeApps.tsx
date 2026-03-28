@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, AppWindow } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { useAnalytics } from '@/hooks/useAnalytics';
 const FreeApps = () => {
   const { data: apps, isLoading } = useFreeApps();
   const { trackView, trackClick } = useAnalytics();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
     trackView('free_apps_page');
@@ -84,7 +85,17 @@ const FreeApps = () => {
                       {app.title}
                     </h3>
                     {app.description && (
-                      <p className="text-sm text-muted-foreground line-clamp-2">{app.description}</p>
+                      <div>
+                        <p className={`text-sm text-muted-foreground ${expandedId === app.id ? '' : 'line-clamp-2'}`}>
+                          {app.description}
+                        </p>
+                        <button
+                          onClick={() => setExpandedId(expandedId === app.id ? null : app.id)}
+                          className="text-xs text-primary hover:underline mt-1"
+                        >
+                          {expandedId === app.id ? 'Lebih sedikit' : 'Selengkapnya'}
+                        </button>
+                      </div>
                     )}
                     <div className="flex items-center gap-2 mt-auto pt-3">
                       <a
