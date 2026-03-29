@@ -33,6 +33,59 @@ const freeAppSchema = z.object({
 
 type FreeAppFormData = z.infer<typeof freeAppSchema>;
 
+const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio }: {
+  item: FreeApp;
+  onEdit: (item: FreeApp) => void;
+  onDelete: (item: FreeApp) => void;
+  onAddToPortfolio: (item: FreeApp) => void;
+}) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+
+  return (
+    <li ref={setNodeRef} style={style} className="border rounded-lg p-3 flex gap-2 overflow-hidden items-start">
+      <button {...attributes} {...listeners} className="mt-1 cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none">
+        <GripVertical className="w-4 h-4" />
+      </button>
+      <div className="flex-1 min-w-0 flex flex-col gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="font-semibold text-sm break-words">{item.title}</p>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
+              item.pricing_type === 'paid'
+                ? 'bg-amber-500/20 text-amber-600 border border-amber-500/30'
+                : 'bg-emerald-500/20 text-emerald-600 border border-emerald-500/30'
+            }`}>
+              {item.pricing_type === 'paid' ? 'PAID' : 'FREE'}
+            </span>
+          </div>
+          {item.description && (
+            <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>
+          )}
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 break-all inline-flex items-center gap-1 hover:underline">
+            {item.url} <ExternalLink className="w-3 h-3 shrink-0" />
+          </a>
+          <p className="text-xs text-muted-foreground mt-1">
+            {item.is_active ? 'Aktif' : 'Nonaktif'}
+            {item.pricing_type === 'paid' && item.price ? ` • Rp ${item.price.toLocaleString('id-ID')}` : ''}
+          </p>
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onAddToPortfolio(item)} title="Tambah ke Portfolio">
+            <FolderPlus className="w-4 h-4" />
+          </Button>
+          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onEdit(item)}>
+            <Pencil className="w-4 h-4" />
+          </Button>
+          <Button variant="destructive" size="icon" className="h-8 w-8 shrink-0" onClick={() => onDelete(item)}>
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+    </li>
+  );
+};
+
 export default function AdminFreeApps() {
   const { data: apps, isLoading, error } = useFreeApps();
   const queryClient = useQueryClient();
