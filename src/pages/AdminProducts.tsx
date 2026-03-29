@@ -154,7 +154,7 @@ const AdminProducts = () => {
         button_text: formData.button_text || 'BELI',
         button_color: formData.button_color || 'green',
         button_icon: formData.button_icon || 'ShoppingCart',
-        order_index: formData.order_index,
+        order_index: data?.length || 0,
         is_active: true,
       }]);
       if (error) throw error;
@@ -195,7 +195,6 @@ const AdminProducts = () => {
           button_text: formData.button_text || 'BELI',
           button_color: formData.button_color || 'green',
           button_icon: formData.button_icon || 'ShoppingCart',
-          order_index: formData.order_index,
         })
         .eq('id', id);
       if (error) throw error;
@@ -231,12 +230,12 @@ const AdminProducts = () => {
 
   // Reorder mutation
   const reorderMutation = useMutation({
-    mutationFn: async ({ id, newOrder }: { id: string; newOrder: number }) => {
-      const { error } = await supabase
-        .from('products')
-        .update({ order_index: newOrder })
-        .eq('id', id);
-      if (error) throw error;
+    mutationFn: async (newList: { id: string; order_index: number }[]) => {
+      await Promise.all(
+        newList.map(({ id, order_index }) =>
+          supabase.from('products').update({ order_index }).eq('id', id)
+        )
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -249,16 +248,16 @@ const AdminProducts = () => {
 
   const handleMoveUp = (item: ProductItem, index: number) => {
     if (index === 0 || !data) return;
-    const prevItem = data[index - 1];
-    reorderMutation.mutate({ id: item.id, newOrder: prevItem.order_index });
-    reorderMutation.mutate({ id: prevItem.id, newOrder: item.order_index });
+    const newList = [...data];
+    [newList[index - 1], newList[index]] = [newList[index], newList[index - 1]];
+    reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
   };
 
   const handleMoveDown = (item: ProductItem, index: number) => {
     if (!data || index === data.length - 1) return;
-    const nextItem = data[index + 1];
-    reorderMutation.mutate({ id: item.id, newOrder: nextItem.order_index });
-    reorderMutation.mutate({ id: nextItem.id, newOrder: item.order_index });
+    const newList = [...data];
+    [newList[index], newList[index + 1]] = [newList[index + 1], newList[index]];
+    reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
   };
 
   const resetForm = () => {
@@ -638,11 +637,6 @@ const AdminProducts = () => {
               {errors.button_icon && <p className="text-sm text-destructive mt-1">{errors.button_icon.message}</p>}
             </div>
             
-            <div>
-              <Label htmlFor="order_index">Order Index</Label>
-              <Input id="order_index" type="number" {...register('order_index')} />
-              {errors.order_index && <p className="text-sm text-destructive mt-1">{errors.order_index.message}</p>}
-            </div>
             
             <DialogFooter>
               <Button type="button" variant="outline" onClick={resetForm}>
