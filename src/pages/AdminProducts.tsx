@@ -249,6 +249,18 @@ const AdminProducts = () => {
     },
   });
 
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || !data) return;
+    const oldIndex = data.findIndex(d => d.id === active.id);
+    const newIndex = data.findIndex(d => d.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const newList = [...data];
+    const [moved] = newList.splice(oldIndex, 1);
+    newList.splice(newIndex, 0, moved);
+    reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
+  };
+
   const handleMoveUp = (item: ProductItem, index: number) => {
     if (index === 0 || !data) return;
     const newList = [...data];
