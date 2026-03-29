@@ -7,7 +7,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, FolderPlus } from 'lucide-react';
+import { Plus, Pencil, Trash2, ExternalLink, FolderPlus, GripVertical } from 'lucide-react';
+import { DndContext, closestCenter, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -30,10 +33,64 @@ const freeAppSchema = z.object({
 
 type FreeAppFormData = z.infer<typeof freeAppSchema>;
 
+const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio }: {
+  item: FreeApp;
+  onEdit: (item: FreeApp) => void;
+  onDelete: (item: FreeApp) => void;
+  onAddToPortfolio: (item: FreeApp) => void;
+}) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+
+  return (
+    <li ref={setNodeRef} style={style} className="border rounded-lg p-3 flex gap-2 overflow-hidden items-start">
+      <button {...attributes} {...listeners} className="mt-1 cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none">
+        <GripVertical className="w-4 h-4" />
+      </button>
+      <div className="flex-1 min-w-0 flex flex-col gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="font-semibold text-sm break-words">{item.title}</p>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
+              item.pricing_type === 'paid'
+                ? 'bg-amber-500/20 text-amber-600 border border-amber-500/30'
+                : 'bg-emerald-500/20 text-emerald-600 border border-emerald-500/30'
+            }`}>
+              {item.pricing_type === 'paid' ? 'PAID' : 'FREE'}
+            </span>
+          </div>
+          {item.description && (
+            <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>
+          )}
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 break-all inline-flex items-center gap-1 hover:underline">
+            {item.url} <ExternalLink className="w-3 h-3 shrink-0" />
+          </a>
+          <p className="text-xs text-muted-foreground mt-1">
+            {item.is_active ? 'Aktif' : 'Nonaktif'}
+            {item.pricing_type === 'paid' && item.price ? ` • Rp ${item.price.toLocaleString('id-ID')}` : ''}
+          </p>
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onAddToPortfolio(item)} title="Tambah ke Portfolio">
+            <FolderPlus className="w-4 h-4" />
+          </Button>
+          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onEdit(item)}>
+            <Pencil className="w-4 h-4" />
+          </Button>
+          <Button variant="destructive" size="icon" className="h-8 w-8 shrink-0" onClick={() => onDelete(item)}>
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+    </li>
+  );
+};
+
 export default function AdminFreeApps() {
   const { data: apps, isLoading, error } = useFreeApps();
   const queryClient = useQueryClient();
   const addToPortfolio = useAddToPortfolio();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FreeApp | null>(null);
@@ -139,17 +196,15 @@ export default function AdminFreeApps() {
     setIsDialogOpen(true);
   };
 
-  const handleMoveUp = (item: FreeApp, index: number) => {
-    if (index === 0 || !apps) return;
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || !apps) return;
+    const oldIndex = apps.findIndex(a => a.id === active.id);
+    const newIndex = apps.findIndex(a => a.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
     const newList = [...apps];
-    [newList[index - 1], newList[index]] = [newList[index], newList[index - 1]];
-    reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
-  };
-
-  const handleMoveDown = (item: FreeApp, index: number) => {
-    if (!apps || index === apps.length - 1) return;
-    const newList = [...apps];
-    [newList[index], newList[index + 1]] = [newList[index + 1], newList[index]];
+    const [moved] = newList.splice(oldIndex, 1);
+    newList.splice(newIndex, 0, moved);
     reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
   };
 
@@ -187,51 +242,21 @@ export default function AdminFreeApps() {
           </Button>
         </div>
 
-        <ul className="space-y-3 overflow-hidden">
-          {apps?.map((item, index) => (
-            <li key={item.id} className="border rounded-lg p-3 flex flex-col gap-2 overflow-hidden">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="font-semibold text-sm break-words">{item.title}</p>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                    item.pricing_type === 'paid'
-                      ? 'bg-amber-500/20 text-amber-600 border border-amber-500/30'
-                      : 'bg-emerald-500/20 text-emerald-600 border border-emerald-500/30'
-                  }`}>
-                    {item.pricing_type === 'paid' ? 'PAID' : 'FREE'}
-                  </span>
-                </div>
-                {item.description && (
-                  <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>
-                )}
-                <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 break-all inline-flex items-center gap-1 hover:underline">
-                  {item.url} <ExternalLink className="w-3 h-3 shrink-0" />
-                </a>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Order: {item.order_index} • {item.is_active ? 'Aktif' : 'Nonaktif'}
-                  {item.pricing_type === 'paid' && item.price ? ` • Rp ${item.price.toLocaleString('id-ID')}` : ''}
-                </p>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleAddToPortfolio(item)} title="Tambah ke Portfolio">
-                  <FolderPlus className="w-4 h-4" />
-                </Button>
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveUp(item, index)} disabled={index === 0}>
-                  <ArrowUp className="w-4 h-4" />
-                </Button>
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveDown(item, index)} disabled={!apps || index === apps.length - 1}>
-                  <ArrowDown className="w-4 h-4" />
-                </Button>
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleEdit(item)}>
-                  <Pencil className="w-4 h-4" />
-                </Button>
-                <Button variant="destructive" size="icon" className="h-8 w-8 shrink-0" onClick={() => setDeleteItem(item)}>
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={apps?.map(a => a.id) || []} strategy={verticalListSortingStrategy}>
+            <ul className="space-y-3 overflow-hidden">
+              {apps?.map((item) => (
+                <SortableAppItem
+                  key={item.id}
+                  item={item}
+                  onEdit={handleEdit}
+                  onDelete={setDeleteItem}
+                  onAddToPortfolio={handleAddToPortfolio}
+                />
+              ))}
+            </ul>
+          </SortableContext>
+        </DndContext>
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

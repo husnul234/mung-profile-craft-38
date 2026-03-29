@@ -9,12 +9,15 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Upload, X, ArrowUp, ArrowDown, FolderPlus, LayoutGrid, List } from 'lucide-react';
+import { Plus, Pencil, Trash2, Upload, X, ArrowUp, ArrowDown, FolderPlus, LayoutGrid, List, GripVertical } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAddToPortfolio } from '@/hooks/useAddToPortfolio';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { DndContext, closestCenter, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 const productSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200, 'Title maksimal 200 karakter'),
@@ -45,11 +48,71 @@ interface ProductItem {
   is_active: boolean;
 }
 
+const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onEdit, onDelete, onAddToPortfolio }: {
+  item: ProductItem;
+  index: number;
+  totalItems: number;
+  onMoveUp: (item: ProductItem, index: number) => void;
+  onMoveDown: (item: ProductItem, index: number) => void;
+  onEdit: (item: ProductItem) => void;
+  onDelete: (item: ProductItem) => void;
+  onAddToPortfolio: (item: ProductItem) => void;
+}) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+
+  return (
+    <TableRow ref={setNodeRef} style={style}>
+      <TableCell>
+        <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none">
+          <GripVertical className="w-4 h-4" />
+        </button>
+      </TableCell>
+      <TableCell>
+        <img src={item.image_url} alt={item.title} className="w-12 h-12 object-cover rounded" />
+      </TableCell>
+      <TableCell>
+        <p className="font-medium text-sm">{item.title}</p>
+        {item.description && (
+          <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
+        )}
+      </TableCell>
+      <TableCell>
+        <div className="flex flex-col">
+          {item.original_price && (
+            <span className="text-xs text-muted-foreground line-through">
+              Rp {item.original_price.toLocaleString('id-ID')}
+            </span>
+          )}
+          {item.price && (
+            <span className="text-sm font-bold">
+              Rp {item.price.toLocaleString('id-ID')}
+            </span>
+          )}
+        </div>
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="ghost" size="sm" onClick={() => onAddToPortfolio(item)}>
+            <FolderPlus className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+            <Pencil className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="sm" className="text-destructive" onClick={() => onDelete(item)}>
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+};
+
 const AdminProducts = () => {
   const { data, isLoading, error } = useProducts();
   const queryClient = useQueryClient();
   const addToPortfolio = useAddToPortfolio();
-  
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ProductItem | null>(null);
   const [deleteItem, setDeleteItem] = useState<ProductItem | null>(null);
@@ -246,6 +309,18 @@ const AdminProducts = () => {
     },
   });
 
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || !data) return;
+    const oldIndex = data.findIndex(d => d.id === active.id);
+    const newIndex = data.findIndex(d => d.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const newList = [...data];
+    const [moved] = newList.splice(oldIndex, 1);
+    newList.splice(newIndex, 0, moved);
+    reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
+  };
+
   const handleMoveUp = (item: ProductItem, index: number) => {
     if (index === 0 || !data) return;
     const newList = [...data];
@@ -358,68 +433,38 @@ const AdminProducts = () => {
       {error && <p className="text-destructive">Gagal memuat products.</p>}
 
       {viewMode === 'list' ? (
-        <div className="border rounded-lg overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-16">Gambar</TableHead>
-                <TableHead>Nama</TableHead>
-                <TableHead className="w-32">Harga</TableHead>
-                <TableHead className="w-16 text-center">Order</TableHead>
-                <TableHead className="w-48 text-right">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data?.map((item, index) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    <img src={item.image_url} alt={item.title} className="w-12 h-12 object-cover rounded" />
-                  </TableCell>
-                  <TableCell>
-                    <p className="font-medium text-sm">{item.title}</p>
-                    {item.description && (
-                      <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      {item.original_price && (
-                        <span className="text-xs text-muted-foreground line-through">
-                          Rp {item.original_price.toLocaleString('id-ID')}
-                        </span>
-                      )}
-                      {item.price && (
-                        <span className="text-sm font-bold">
-                          Rp {item.price.toLocaleString('id-ID')}
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center text-sm">{item.order_index}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => handleMoveUp(item as ProductItem, index)} disabled={index === 0}>
-                        <ArrowUp className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleMoveDown(item as ProductItem, index)} disabled={!data || index === data.length - 1}>
-                        <ArrowDown className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.link, image_url: item.image_url, category: 'paid', type: 'other', tags: ['product'] })}>
-                        <FolderPlus className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleEdit(item as ProductItem)}>
-                        <Pencil className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleteItem(item as ProductItem)}>
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={data?.map(d => d.id) || []} strategy={verticalListSortingStrategy}>
+            <div className="border rounded-lg overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10"></TableHead>
+                    <TableHead className="w-16">Gambar</TableHead>
+                    <TableHead>Nama</TableHead>
+                    <TableHead className="w-32">Harga</TableHead>
+                    <TableHead className="w-40 text-right">Aksi</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data?.map((item, index) => (
+                    <SortableProductRow
+                      key={item.id}
+                      item={item as ProductItem}
+                      index={index}
+                      totalItems={data.length}
+                      onMoveUp={handleMoveUp}
+                      onMoveDown={handleMoveDown}
+                      onEdit={handleEdit}
+                      onDelete={setDeleteItem}
+                      onAddToPortfolio={(it) => addToPortfolio.mutate({ title: it.title, description: it.description, url: it.link, image_url: it.image_url, category: 'paid', type: 'other', tags: ['product'] })}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </SortableContext>
+        </DndContext>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {data?.map((item, index) => (
