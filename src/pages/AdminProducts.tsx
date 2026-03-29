@@ -48,6 +48,66 @@ interface ProductItem {
   is_active: boolean;
 }
 
+const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onEdit, onDelete, onAddToPortfolio }: {
+  item: ProductItem;
+  index: number;
+  totalItems: number;
+  onMoveUp: (item: ProductItem, index: number) => void;
+  onMoveDown: (item: ProductItem, index: number) => void;
+  onEdit: (item: ProductItem) => void;
+  onDelete: (item: ProductItem) => void;
+  onAddToPortfolio: (item: ProductItem) => void;
+}) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+
+  return (
+    <TableRow ref={setNodeRef} style={style}>
+      <TableCell>
+        <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none">
+          <GripVertical className="w-4 h-4" />
+        </button>
+      </TableCell>
+      <TableCell>
+        <img src={item.image_url} alt={item.title} className="w-12 h-12 object-cover rounded" />
+      </TableCell>
+      <TableCell>
+        <p className="font-medium text-sm">{item.title}</p>
+        {item.description && (
+          <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
+        )}
+      </TableCell>
+      <TableCell>
+        <div className="flex flex-col">
+          {item.original_price && (
+            <span className="text-xs text-muted-foreground line-through">
+              Rp {item.original_price.toLocaleString('id-ID')}
+            </span>
+          )}
+          {item.price && (
+            <span className="text-sm font-bold">
+              Rp {item.price.toLocaleString('id-ID')}
+            </span>
+          )}
+        </div>
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="ghost" size="sm" onClick={() => onAddToPortfolio(item)}>
+            <FolderPlus className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+            <Pencil className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="sm" className="text-destructive" onClick={() => onDelete(item)}>
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+};
+
 const AdminProducts = () => {
   const { data, isLoading, error } = useProducts();
   const queryClient = useQueryClient();
