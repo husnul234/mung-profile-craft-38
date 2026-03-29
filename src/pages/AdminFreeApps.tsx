@@ -54,7 +54,7 @@ export default function AdminFreeApps() {
         url: formData.url,
         image_url: formData.image_url || null,
         access_url: formData.access_url || null,
-        order_index: formData.order_index,
+        order_index: apps?.length || 0,
         is_active: true,
         pricing_type: formData.pricing_type,
         price: formData.pricing_type === 'paid' ? (formData.price || null) : null,
@@ -78,7 +78,6 @@ export default function AdminFreeApps() {
         url: formData.url,
         image_url: formData.image_url || null,
         access_url: formData.access_url || null,
-        order_index: formData.order_index,
         pricing_type: formData.pricing_type,
         price: formData.pricing_type === 'paid' ? (formData.price || null) : null,
       }).eq('id', id);
@@ -108,9 +107,12 @@ export default function AdminFreeApps() {
   });
 
   const reorderMutation = useMutation({
-    mutationFn: async ({ id, newOrder }: { id: string; newOrder: number }) => {
-      const { error } = await supabase.from('free_apps').update({ order_index: newOrder }).eq('id', id);
-      if (error) throw error;
+    mutationFn: async (newList: { id: string; order_index: number }[]) => {
+      await Promise.all(
+        newList.map(({ id, order_index }) =>
+          supabase.from('free_apps').update({ order_index }).eq('id', id)
+        )
+      );
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['free_apps'] }),
     onError: (error: any) => toast.error(`Gagal: ${error.message}`),
@@ -139,16 +141,16 @@ export default function AdminFreeApps() {
 
   const handleMoveUp = (item: FreeApp, index: number) => {
     if (index === 0 || !apps) return;
-    const prev = apps[index - 1];
-    reorderMutation.mutate({ id: item.id, newOrder: prev.order_index });
-    reorderMutation.mutate({ id: prev.id, newOrder: item.order_index });
+    const newList = [...apps];
+    [newList[index - 1], newList[index]] = [newList[index], newList[index - 1]];
+    reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
   };
 
   const handleMoveDown = (item: FreeApp, index: number) => {
     if (!apps || index === apps.length - 1) return;
-    const next = apps[index + 1];
-    reorderMutation.mutate({ id: item.id, newOrder: next.order_index });
-    reorderMutation.mutate({ id: next.id, newOrder: item.order_index });
+    const newList = [...apps];
+    [newList[index], newList[index + 1]] = [newList[index + 1], newList[index]];
+    reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
   };
 
   const handleAddToPortfolio = (item: FreeApp) => {
@@ -285,10 +287,6 @@ export default function AdminFreeApps() {
                 <Input id="price" type="number" {...register('price')} placeholder="50000" />
               </div>
             )}
-            <div>
-              <Label htmlFor="order_index">Order Index</Label>
-              <Input id="order_index" type="number" {...register('order_index')} />
-            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
