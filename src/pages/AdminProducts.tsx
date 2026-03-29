@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Upload, X, ArrowUp, ArrowDown, FolderPlus } from 'lucide-react';
+import { Plus, Pencil, Trash2, Upload, X, ArrowUp, ArrowDown, FolderPlus, LayoutGrid, List } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAddToPortfolio } from '@/hooks/useAddToPortfolio';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -55,6 +56,7 @@ const AdminProducts = () => {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
@@ -330,120 +332,164 @@ const AdminProducts = () => {
 
   return (
     <AdminLayout title="Products">
-      <div className="mb-4">
+      <div className="mb-4 flex items-center justify-between">
         <Button onClick={handleAdd}>
           <Plus className="w-4 h-4 mr-2" />
           Tambah Product
         </Button>
+        <div className="flex items-center gap-1 border rounded-lg p-1">
+          <Button
+            variant={viewMode === 'grid' ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => setViewMode('grid')}
+          >
+            <LayoutGrid className="w-4 h-4" />
+          </Button>
+          <Button
+            variant={viewMode === 'list' ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => setViewMode('list')}
+          >
+            <List className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
 
       {isLoading && <p>Loading...</p>}
       {error && <p className="text-destructive">Gagal memuat products.</p>}
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {data?.map((item, index) => (
-          <div key={item.id} className="border rounded-lg overflow-hidden">
-            <img 
-              src={item.image_url} 
-              alt={item.title} 
-              className="w-full h-48 object-cover"
-            />
-            <div className="p-4">
-              <p className="font-semibold mb-1">{item.title}</p>
-              {item.description && (
-                <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{item.description}</p>
-              )}
-              <div className="flex gap-2 items-center mb-2">
-                {item.original_price && (
-                  <span className="text-xs text-muted-foreground line-through">
-                    Rp {item.original_price.toLocaleString('id-ID')}
-                  </span>
+
+      {viewMode === 'list' ? (
+        <div className="border rounded-lg overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-16">Gambar</TableHead>
+                <TableHead>Nama</TableHead>
+                <TableHead className="w-32">Harga</TableHead>
+                <TableHead className="w-16 text-center">Order</TableHead>
+                <TableHead className="w-48 text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data?.map((item, index) => (
+                <TableRow key={item.id}>
+                  <TableCell>
+                    <img src={item.image_url} alt={item.title} className="w-12 h-12 object-cover rounded" />
+                  </TableCell>
+                  <TableCell>
+                    <p className="font-medium text-sm">{item.title}</p>
+                    {item.description && (
+                      <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      {item.original_price && (
+                        <span className="text-xs text-muted-foreground line-through">
+                          Rp {item.original_price.toLocaleString('id-ID')}
+                        </span>
+                      )}
+                      {item.price && (
+                        <span className="text-sm font-bold">
+                          Rp {item.price.toLocaleString('id-ID')}
+                        </span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center text-sm">{item.order_index}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => handleMoveUp(item as ProductItem, index)} disabled={index === 0}>
+                        <ArrowUp className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleMoveDown(item as ProductItem, index)} disabled={!data || index === data.length - 1}>
+                        <ArrowDown className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.link, image_url: item.image_url, category: 'paid', type: 'other', tags: ['product'] })}>
+                        <FolderPlus className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleEdit(item as ProductItem)}>
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleteItem(item as ProductItem)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {data?.map((item, index) => (
+            <div key={item.id} className="border rounded-lg overflow-hidden">
+              <img 
+                src={item.image_url} 
+                alt={item.title} 
+                className="w-full h-48 object-cover"
+              />
+              <div className="p-4">
+                <p className="font-semibold mb-1">{item.title}</p>
+                {item.description && (
+                  <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{item.description}</p>
                 )}
-                {item.price && (
-                  <span className="text-sm font-bold text-foreground">
-                    Rp {item.price.toLocaleString('id-ID')}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2 mb-2">
-                <div className={`px-2 py-1 rounded text-xs text-white ${
-                  item.button_color === 'green' ? 'bg-green-600' :
-                  item.button_color === 'blue' ? 'bg-blue-600' :
-                  item.button_color === 'red' ? 'bg-red-600' :
-                  item.button_color === 'purple' ? 'bg-purple-600' :
-                  item.button_color === 'orange' ? 'bg-orange-600' :
-                  'bg-pink-600'
-                }`}>
-                  {item.button_text || 'BELI'}
+                <div className="flex gap-2 items-center mb-2">
+                  {item.original_price && (
+                    <span className="text-xs text-muted-foreground line-through">
+                      Rp {item.original_price.toLocaleString('id-ID')}
+                    </span>
+                  )}
+                  {item.price && (
+                    <span className="text-sm font-bold text-foreground">
+                      Rp {item.price.toLocaleString('id-ID')}
+                    </span>
+                  )}
                 </div>
-                <span className="text-xs text-muted-foreground">{item.button_icon}</span>
-              </div>
-              <p className="text-xs text-muted-foreground mb-3">Order: {item.order_index}</p>
-              <div className="flex gap-2 mb-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleMoveUp(item as ProductItem, index)}
-                  disabled={index === 0 || reorderMutation.isPending}
-                  className="flex-1"
-                >
-                  <ArrowUp className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleMoveDown(item as ProductItem, index)}
-                  disabled={!data || index === data.length - 1 || reorderMutation.isPending}
-                  className="flex-1"
-                >
-                  <ArrowDown className="w-4 h-4" />
-                </Button>
-              </div>
-              <div className="flex gap-2 mb-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => addToPortfolio.mutate({
-                    title: item.title,
-                    description: item.description,
-                    url: item.link,
-                    image_url: item.image_url,
-                    category: 'paid',
-                    type: 'other',
-                    tags: ['product'],
-                  })}
-                  disabled={addToPortfolio.isPending}
-                  className="flex-1"
-                  title="Tambah ke Portfolio"
-                >
-                  <FolderPlus className="w-4 h-4 mr-1" />
-                  Portfolio
-                </Button>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleEdit(item as ProductItem)}
-                  className="flex-1"
-                >
-                  <Pencil className="w-4 h-4 mr-1" />
-                  Edit
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => setDeleteItem(item as ProductItem)}
-                  className="flex-1"
-                >
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  Hapus
-                </Button>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className={`px-2 py-1 rounded text-xs text-white ${
+                    item.button_color === 'green' ? 'bg-green-600' :
+                    item.button_color === 'blue' ? 'bg-blue-600' :
+                    item.button_color === 'red' ? 'bg-red-600' :
+                    item.button_color === 'purple' ? 'bg-purple-600' :
+                    item.button_color === 'orange' ? 'bg-orange-600' :
+                    'bg-pink-600'
+                  }`}>
+                    {item.button_text || 'BELI'}
+                  </div>
+                  <span className="text-xs text-muted-foreground">{item.button_icon}</span>
+                </div>
+                <p className="text-xs text-muted-foreground mb-3">Order: {item.order_index}</p>
+                <div className="flex gap-2 mb-2">
+                  <Button variant="outline" size="sm" onClick={() => handleMoveUp(item as ProductItem, index)} disabled={index === 0 || reorderMutation.isPending} className="flex-1">
+                    <ArrowUp className="w-4 h-4" />
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleMoveDown(item as ProductItem, index)} disabled={!data || index === data.length - 1 || reorderMutation.isPending} className="flex-1">
+                    <ArrowDown className="w-4 h-4" />
+                  </Button>
+                </div>
+                <div className="flex gap-2 mb-2">
+                  <Button variant="outline" size="sm" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.link, image_url: item.image_url, category: 'paid', type: 'other', tags: ['product'] })} disabled={addToPortfolio.isPending} className="flex-1" title="Tambah ke Portfolio">
+                    <FolderPlus className="w-4 h-4 mr-1" />
+                    Portfolio
+                  </Button>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => handleEdit(item as ProductItem)} className="flex-1">
+                    <Pencil className="w-4 h-4 mr-1" />
+                    Edit
+                  </Button>
+                  <Button variant="destructive" size="sm" onClick={() => setDeleteItem(item as ProductItem)} className="flex-1">
+                    <Trash2 className="w-4 h-4 mr-1" />
+                    Hapus
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={(open) => !open && resetForm()}>

@@ -3,7 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Tables } from '@/integrations/supabase/types';
 import { ProductCard } from '@/components/ProductCard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Briefcase } from 'lucide-react';
+import { Briefcase, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
   Carousel,
   CarouselContent,
@@ -19,6 +20,8 @@ interface ProductsBlockProps {
   block: ContentBlock;
   layoutStyle?: string;
 }
+
+const MAX_CAROUSEL_ITEMS = 6;
 
 export function ProductsBlock({ block, layoutStyle = 'default' }: ProductsBlockProps) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -63,29 +66,38 @@ export function ProductsBlock({ block, layoutStyle = 'default' }: ProductsBlockP
     );
   }
 
+  const displayProducts = products.slice(0, MAX_CAROUSEL_ITEMS);
+  const hasMore = products.length > MAX_CAROUSEL_ITEMS;
+
   return (
     <div className="space-y-4">
-      <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-        <Briefcase className="w-6 h-6" />
-        {block.title}
-      </h2>
-      
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <Briefcase className="w-6 h-6" />
+          {block.title}
+        </h2>
+        {hasMore && (
+          <Link to="/products" className="flex items-center gap-1 text-sm text-primary hover:underline">
+            Lihat Semua <ArrowRight className="w-4 h-4" />
+          </Link>
+        )}
+      </div>
       {layoutStyle === 'grid' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products.map(product => (
+          {displayProducts.map(product => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
       ) : layoutStyle === 'compact' ? (
         <div className="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
-          {products.map(product => (
+          {displayProducts.map(product => (
             <ProductCard key={product.id} product={product} variant="compact" />
           ))}
         </div>
       ) : layoutStyle === 'large_image' ? (
         <div className="flex justify-center">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl">
-            {products.map(product => (
+            {displayProducts.map(product => (
               <ProductCard key={product.id} product={product} variant="large" />
             ))}
           </div>
@@ -93,7 +105,7 @@ export function ProductsBlock({ block, layoutStyle = 'default' }: ProductsBlockP
       ) : (
         <Carousel className="w-full max-w-full" opts={{ loop: true, align: "start" }}>
           <CarouselContent className="-ml-2">
-            {products.map(product => (
+            {displayProducts.map(product => (
               <CarouselItem key={product.id} className="pl-2 basis-[85%]">
                 <ProductCard product={product} />
               </CarouselItem>

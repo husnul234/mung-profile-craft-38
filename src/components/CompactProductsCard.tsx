@@ -1,8 +1,9 @@
 import React from 'react';
-import { ShoppingBag, ShoppingCart } from 'lucide-react';
+import { ShoppingBag, ShoppingCart, ArrowRight } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { useProducts } from '@/hooks/useProducts';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { Link } from 'react-router-dom';
 import {
   Carousel,
   CarouselContent,
@@ -10,6 +11,8 @@ import {
   CarouselPrevious,
   CarouselNext,
 } from '@/components/ui/carousel';
+
+const MAX_CAROUSEL_ITEMS = 6;
 
 export const CompactProductsCard = React.memo(() => {
   const { data: products, isLoading: loading } = useProducts();
@@ -27,6 +30,9 @@ export const CompactProductsCard = React.memo(() => {
     );
   }
 
+  const displayProducts = products?.slice(0, MAX_CAROUSEL_ITEMS);
+  const hasMore = (products?.length || 0) > MAX_CAROUSEL_ITEMS;
+
   return (
     <BentoCard size="full" variant="default">
       <div className="flex items-center justify-between mb-3">
@@ -34,11 +40,16 @@ export const CompactProductsCard = React.memo(() => {
           <ShoppingBag className="w-4 h-4 text-amber-400/80" />
           <h3 className="text-sm font-semibold text-foreground/90">Digital Products</h3>
         </div>
+        {hasMore && (
+          <Link to="/products" className="flex items-center gap-1 text-xs text-primary hover:underline">
+            Lihat Semua <ArrowRight className="w-3 h-3" />
+          </Link>
+        )}
       </div>
       
       <Carousel opts={{ align: 'start', loop: true }} className="w-full">
         <CarouselContent className="!-ml-0 !gap-2" style={{ marginLeft: 0, gap: '8px' }}>
-          {products?.map((product) => {
+          {displayProducts?.map((product) => {
             const hasSale = product.original_price && product.original_price > (product.price || 0);
             return (
               <CarouselItem 
@@ -85,7 +96,7 @@ export const CompactProductsCard = React.memo(() => {
             );
           })}
         </CarouselContent>
-        {products && products.length > 1 && (
+        {displayProducts && displayProducts.length > 1 && (
           <>
             <CarouselPrevious className="left-1 h-7 w-7 bg-muted border-border text-foreground hover:bg-muted/80" />
             <CarouselNext className="right-1 h-7 w-7 bg-muted border-border text-foreground hover:bg-muted/80" />

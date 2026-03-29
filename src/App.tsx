@@ -48,6 +48,7 @@ import AdminAffiliateConversions from "./pages/AdminAffiliateConversions";
 import AdminAffiliatePayouts from "./pages/AdminAffiliatePayouts";
 import AdminSocialProof from "./pages/AdminSocialProof";
 import AdminAffiliateContests from "./pages/AdminAffiliateContests";
+import AllProducts from "./pages/AllProducts";
 
 const queryClient = new QueryClient();
 
@@ -82,6 +83,7 @@ const App = () => (
           <Route path="/free-apps" element={<FreeApps />} />
           <Route path="/custom-gpts" element={<CustomGpts />} />
           <Route path="/other-resources" element={<OtherResources />} />
+          <Route path="/products" element={<AllProducts />} />
           <Route path="/admin/portfolios" element={<AdminPortfolios />} />
           <Route path="/admin/social-proof" element={<AdminSocialProof />} />
           <Route path="/portfolio" element={<Portfolio />} />
