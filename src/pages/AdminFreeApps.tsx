@@ -37,6 +37,7 @@ export default function AdminFreeApps() {
   const { data: apps, isLoading, error } = useFreeApps();
   const queryClient = useQueryClient();
   const addToPortfolio = useAddToPortfolio();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FreeApp | null>(null);
@@ -142,17 +143,15 @@ export default function AdminFreeApps() {
     setIsDialogOpen(true);
   };
 
-  const handleMoveUp = (item: FreeApp, index: number) => {
-    if (index === 0 || !apps) return;
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || !apps) return;
+    const oldIndex = apps.findIndex(a => a.id === active.id);
+    const newIndex = apps.findIndex(a => a.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
     const newList = [...apps];
-    [newList[index - 1], newList[index]] = [newList[index], newList[index - 1]];
-    reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
-  };
-
-  const handleMoveDown = (item: FreeApp, index: number) => {
-    if (!apps || index === apps.length - 1) return;
-    const newList = [...apps];
-    [newList[index], newList[index + 1]] = [newList[index + 1], newList[index]];
+    const [moved] = newList.splice(oldIndex, 1);
+    newList.splice(newIndex, 0, moved);
     reorderMutation.mutate(newList.map((it, i) => ({ id: it.id, order_index: i })));
   };
 
