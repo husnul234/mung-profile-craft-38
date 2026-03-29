@@ -373,66 +373,38 @@ const AdminProducts = () => {
       {error && <p className="text-destructive">Gagal memuat products.</p>}
 
       {viewMode === 'list' ? (
-        <div className="border rounded-lg overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-16">Gambar</TableHead>
-                <TableHead>Nama</TableHead>
-                <TableHead className="w-32">Harga</TableHead>
-                <TableHead className="w-16 text-center">Order</TableHead>
-                <TableHead className="w-48 text-right">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data?.map((item, index) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    <img src={item.image_url} alt={item.title} className="w-12 h-12 object-cover rounded" />
-                  </TableCell>
-                  <TableCell>
-                    <p className="font-medium text-sm">{item.title}</p>
-                    {item.description && (
-                      <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      {item.original_price && (
-                        <span className="text-xs text-muted-foreground line-through">
-                          Rp {item.original_price.toLocaleString('id-ID')}
-                        </span>
-                      )}
-                      {item.price && (
-                        <span className="text-sm font-bold">
-                          Rp {item.price.toLocaleString('id-ID')}
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center text-sm">{item.order_index}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => handleMoveUp(item as ProductItem, index)} disabled={index === 0}>
-                        <ArrowUp className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleMoveDown(item as ProductItem, index)} disabled={!data || index === data.length - 1}>
-                        <ArrowDown className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.link, image_url: item.image_url, category: 'paid', type: 'other', tags: ['product'] })}>
-                        <FolderPlus className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleEdit(item as ProductItem)}>
-                        <Pencil className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleteItem(item as ProductItem)}>
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={data?.map(d => d.id) || []} strategy={verticalListSortingStrategy}>
+            <div className="border rounded-lg overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10"></TableHead>
+                    <TableHead className="w-16">Gambar</TableHead>
+                    <TableHead>Nama</TableHead>
+                    <TableHead className="w-32">Harga</TableHead>
+                    <TableHead className="w-40 text-right">Aksi</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data?.map((item, index) => (
+                    <SortableProductRow
+                      key={item.id}
+                      item={item as ProductItem}
+                      index={index}
+                      totalItems={data.length}
+                      onMoveUp={handleMoveUp}
+                      onMoveDown={handleMoveDown}
+                      onEdit={handleEdit}
+                      onDelete={setDeleteItem}
+                      onAddToPortfolio={(it) => addToPortfolio.mutate({ title: it.title, description: it.description, url: it.link, image_url: it.image_url, category: 'paid', type: 'other', tags: ['product'] })}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </SortableContext>
+        </DndContext>
           </Table>
         </div>
       ) : (
