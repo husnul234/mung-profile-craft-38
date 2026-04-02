@@ -224,9 +224,15 @@ export default function AdminAffiliateContests() {
               <div><Label>Mulai</Label><Input type="date" value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))} /></div>
               <div><Label>Selesai</Label><Input type="date" value={form.end_date} onChange={e => setForm(f => ({ ...f, end_date: e.target.value }))} /></div>
             </div>
-            <div className="flex items-center gap-2">
-              <Switch checked={form.is_active} onCheckedChange={v => setForm(f => ({ ...f, is_active: v }))} />
-              <Label>Aktif</Label>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Switch checked={form.is_active} onCheckedChange={v => setForm(f => ({ ...f, is_active: v }))} />
+                <Label>Aktif</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch checked={form.show_in_member} onCheckedChange={v => setForm(f => ({ ...f, show_in_member: v }))} />
+                <Label>Tampil di Member</Label>
+              </div>
             </div>
 
             {/* Products */}
