@@ -1,47 +1,32 @@
 
-Masalah ini sangat besar kemungkinannya memang karena cache setelah pindah ke Cloudflare, bukan karena aplikasinya rusak acak.
 
-Diagnosis dari bukti yang ada:
-- `public/_redirects` sudah benar: `/*  /index.html  200`
-- Screenshot error menunjukkan file JS/CSS di `/assets/...` dibalas sebagai `text/html`
-- Sebagian orang bisa buka, sebagian tidak, dan incognito bisa buka
+# Hide Contest from Member Dashboard
 
-Pola itu biasanya berarti:
-1. Sebagian browser/edge cache masih menyimpan `index.html` lama
-2. HTML lama itu masih menunjuk ke nama asset hash lama seperti `index-xxxx.js`
-3. Asset lama itu sudah tidak ada di deploy terbaru
-4. Cloudflare lalu mengembalikan fallback `index.html`
-5. Browser menolak karena file JS/CSS ternyata isinya HTML, lalu halaman jadi blank
+## Problem
+Admin wants the ability to hide a specific contest from the member affiliate dashboard without fully deactivating it (keeping it manageable in admin).
 
-Jadi jawaban singkatnya:
-- Ya, perpindahan Netlify ke Cloudflare sangat mungkin jadi penyebab
-- Bukan karena semua user gagal, tetapi karena cache lama belum seragam ter-refresh di semua sisi
+## Approach
+Add a `show_in_member` boolean column to `affiliate_contests` table and wire it up in admin UI and member queries.
 
-Rencana perbaikan:
-1. Purge cache Cloudflare: `Purge Everything`
-2. Deploy/publish frontend terbaru sekali lagi
-3. Minta user yang masih error melakukan hard refresh / clear cache
-4. Cek Cloudflare rules agar HTML tidak di-cache terlalu agresif
-5. Tambahkan `public/_headers` supaya `index.html` lebih aman dari cache lama, sementara file `/assets/*` tetap bisa cache optimal
+## Steps
 
-Yang perlu dibangun berikutnya:
-- Pertahankan `public/_redirects` yang sekarang
-- Tambahkan `public/_headers` khusus Cloudflare untuk memisahkan cache policy antara:
-  - `/index.html` dan route SPA: no-cache / must-revalidate
-  - `/assets/*`: cache panjang karena nama file sudah hashed
+### 1. Database Migration
+Add column `show_in_member` (boolean, default `true`) to `affiliate_contests` table.
 
-Teknis singkat:
-```text
-cached HTML lama
--> minta asset hash lama
--> asset tidak ada
--> fallback ke /index.html
--> MIME jadi text/html
--> JS/CSS gagal dimuat
--> halaman blank
-```
+### 2. Admin UI — Add Toggle per Contest
+In `AdminAffiliateContests.tsx`:
+- Add an eye/eye-off toggle button in the action column (or a switch in the form) to toggle `show_in_member`
+- Quick inline toggle: clicking the eye icon toggles visibility without opening the edit dialog
 
-File yang sudah saya cek:
-- `public/_redirects` benar
-- `index.html` normal
-- `netlify.toml` tidak berpengaruh untuk Cloudflare Pages, jadi akar masalahnya lebih ke cache/deploy behavior di Cloudflare
+### 3. Member Queries — Filter by `show_in_member`
+In `useAffiliateContests.ts`:
+- Update `useActiveContests` and `useRecentContests` to add `.eq('show_in_member', true)` filter so hidden contests don't appear on the member dashboard
+
+### 4. Admin Form
+- Add `show_in_member` switch in the create/edit contest form dialog so it can be set during creation/editing too
+
+## Technical Details
+- New column: `ALTER TABLE affiliate_contests ADD COLUMN show_in_member boolean NOT NULL DEFAULT true;`
+- Files modified: `useAffiliateContests.ts`, `AdminAffiliateContests.tsx`
+- No RLS changes needed — existing policies already cover the column
+
