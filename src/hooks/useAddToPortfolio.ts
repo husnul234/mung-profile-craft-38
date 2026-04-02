@@ -17,6 +17,15 @@ export function useAddToPortfolio() {
 
   return useMutation({
     mutationFn: async (params: AddToPortfolioParams) => {
+      // Check for duplicate by title
+      const { data: existing } = await supabase
+        .from('portfolios')
+        .select('id')
+        .eq('title', params.title)
+        .maybeSingle();
+      if (existing) {
+        throw { duplicate: true, message: 'Item ini sudah ada di Portfolio' };
+      }
       const { error } = await supabase.from('portfolios').insert([{
         title: params.title,
         description: params.description || null,
