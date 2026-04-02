@@ -150,17 +150,23 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
   const [itemForm, setItemForm] = useState({ source_type: 'product', source_id: '', discount_percent: 100, discount_code: '', custom_link: '' });
 
   const [memberDialogOpen, setMemberDialogOpen] = useState(false);
+  const [memberSearch, setMemberSearch] = useState('');
+  const [selectedMemberIds, setSelectedMemberIds] = useState<Set<string>>(new Set());
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [bulkEmails, setBulkEmails] = useState('');
   const [bulkResult, setBulkResult] = useState<any>(null);
 
-  // Fetch all members for manual add
+  // Fetch all members with email via edge function
   const allMembersQuery = useQuery({
-    queryKey: ['all-member-profiles'],
+    queryKey: ['all-member-profiles-with-email'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('member_profiles').select('id, full_name, tier, whatsapp');
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Not authenticated');
+      const { data, error } = await supabase.functions.invoke('admin-manage-members', {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
       if (error) throw error;
-      return data;
+      return data as Array<{ id: string; user_id: string; full_name: string; tier: string; whatsapp: string | null; email: string }>;
     },
     enabled: memberDialogOpen,
   });
@@ -172,7 +178,13 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
   const sourceOptions = itemForm.source_type === 'product' ? products : apps;
 
   const existingMemberIds = new Set(members.map(m => m.member_id));
-  const availableMembers = (allMembersQuery.data || []).filter(m => !existingMemberIds.has(m.id));
+  const availableMembers = (allMembersQuery.data || [])
+    .filter(m => !existingMemberIds.has(m.id))
+    .filter(m => {
+      if (!memberSearch) return true;
+      const q = memberSearch.toLowerCase();
+      return m.full_name?.toLowerCase().includes(q) || m.email?.toLowerCase().includes(q);
+    });
 
   const handleAddItem = () => {
     addItem.mutate({
