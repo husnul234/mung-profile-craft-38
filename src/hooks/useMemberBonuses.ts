@@ -70,7 +70,7 @@ export function useMemberBonuses() {
             title: app?.title || 'App tidak ditemukan',
             description: app?.description,
             image_url: app?.image_url,
-            original_link: app?.url,
+            original_link: app?.access_url || app?.url,
             price: app?.price,
           } as MemberBonus;
         }

@@ -72,7 +72,7 @@ const MemberBonusPage = () => {
           )}
           {hasAccess ? (
             <div className="flex flex-col gap-2 pt-1">
-              {bonus.discount_code && !isFree && (
+              {bonus.discount_code && (
                 <Button variant="outline" size="sm" className="w-full justify-between" onClick={() => copyCode(bonus.discount_code!)}>
                   <span className="flex items-center gap-1"><Tag className="w-3 h-3" />Kode: <span className="font-mono font-bold">{bonus.discount_code}</span></span>
                   <Copy className="w-3 h-3" />
@@ -119,7 +119,7 @@ const MemberBonusPage = () => {
             </div>
           )}
           <div className="flex flex-col gap-2 pt-1">
-            {item.discount_code && !isFree && (
+            {item.discount_code && (
               <Button variant="outline" size="sm" className="w-full justify-between" onClick={() => copyCode(item.discount_code!)}>
                 <span className="flex items-center gap-1"><Tag className="w-3 h-3" />Kode: <span className="font-mono font-bold">{item.discount_code}</span></span>
                 <Copy className="w-3 h-3" />

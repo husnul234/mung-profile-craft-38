@@ -297,7 +297,7 @@ export function useMyBonusBundles() {
 
       const sourceMap = new Map<string, any>();
       (productsRes.data || []).forEach(p => sourceMap.set(p.id, { title: p.title, description: p.description, image_url: p.image_url, original_link: p.link, price: p.price }));
-      (appsRes.data || []).forEach(a => sourceMap.set(a.id, { title: a.title, description: a.description, image_url: a.image_url, original_link: a.url, price: a.price }));
+      (appsRes.data || []).forEach(a => sourceMap.set(a.id, { title: a.title, description: a.description, image_url: a.image_url, original_link: a.access_url || a.url, price: a.price }));
 
       const enrichedItems = (items || []).map(item => {
         const source = sourceMap.get(item.source_id);
