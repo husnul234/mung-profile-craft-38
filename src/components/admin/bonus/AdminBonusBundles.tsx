@@ -1,0 +1,412 @@
+import React, { useState } from 'react';
+import { useBonusBundles, useBundleItems, useBundleMembers } from '@/hooks/useBonusBundles';
+import { useProducts } from '@/hooks/useProducts';
+import { useFreeApps } from '@/hooks/useFreeApps';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Pencil, Trash2, Package, ArrowLeft, Users, ShoppingBag, Upload } from 'lucide-react';
+import { TierBadge } from '@/components/member/TierBadge';
+import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
+
+type MemberTier = 'free' | 'premium' | 'vip';
+
+const AdminBonusBundles = () => {
+  const { bundlesQuery, createBundle, updateBundle, deleteBundle } = useBonusBundles();
+  const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null);
+  const [bundleDialogOpen, setBundleDialogOpen] = useState(false);
+  const [editBundleId, setEditBundleId] = useState<string | null>(null);
+  const [bundleForm, setBundleForm] = useState({ title: '', description: '' });
+
+  const bundles = bundlesQuery.data || [];
+  const selectedBundle = bundles.find(b => b.id === selectedBundleId);
+
+  const openCreateBundle = () => {
+    setEditBundleId(null);
+    setBundleForm({ title: '', description: '' });
+    setBundleDialogOpen(true);
+  };
+
+  const openEditBundle = (bundle: any) => {
+    setEditBundleId(bundle.id);
+    setBundleForm({ title: bundle.title, description: bundle.description || '' });
+    setBundleDialogOpen(true);
+  };
+
+  const handleSaveBundle = () => {
+    const payload = { title: bundleForm.title, description: bundleForm.description || null };
+    if (editBundleId) {
+      updateBundle.mutate({ id: editBundleId, ...payload }, { onSuccess: () => setBundleDialogOpen(false) });
+    } else {
+      createBundle.mutate(payload as any, { onSuccess: () => setBundleDialogOpen(false) });
+    }
+  };
+
+  if (selectedBundleId && selectedBundle) {
+    return (
+      <BundleDetail
+        bundle={selectedBundle}
+        onBack={() => setSelectedBundleId(null)}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button onClick={openCreateBundle} size="sm"><Plus className="w-4 h-4 mr-1" /> Buat Bundle</Button>
+      </div>
+
+      {bundlesQuery.isLoading ? (
+        <Skeleton className="h-64 w-full" />
+      ) : bundles.length === 0 ? (
+        <p className="text-center text-muted-foreground py-12">Belum ada bonus bundle. Klik "Buat Bundle" untuk mulai.</p>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {bundles.map(bundle => (
+            <div
+              key={bundle.id}
+              className="border rounded-lg p-4 space-y-3 cursor-pointer hover:shadow-md transition-shadow"
+              onClick={() => setSelectedBundleId(bundle.id)}
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="font-semibold text-foreground">{bundle.title}</h3>
+                  {bundle.description && <p className="text-sm text-muted-foreground line-clamp-2">{bundle.description}</p>}
+                </div>
+                <Switch
+                  checked={bundle.is_active}
+                  onCheckedChange={(e) => {
+                    e; // prevent click propagation handled by stopPropagation below
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    updateBundle.mutate({ id: bundle.id, is_active: !bundle.is_active });
+                  }}
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="text-xs">
+                  <Package className="w-3 h-3 mr-1" />
+                  Bundle
+                </Badge>
+                <Badge variant={bundle.is_active ? 'default' : 'secondary'} className="text-xs">
+                  {bundle.is_active ? 'Aktif' : 'Nonaktif'}
+                </Badge>
+              </div>
+              <div className="flex gap-1 justify-end" onClick={e => e.stopPropagation()}>
+                <Button variant="ghost" size="icon" onClick={() => openEditBundle(bundle)}><Pencil className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="icon" onClick={() => { if (confirm('Hapus bundle ini?')) deleteBundle.mutate(bundle.id); }}>
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={bundleDialogOpen} onOpenChange={setBundleDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{editBundleId ? 'Edit Bundle' : 'Buat Bundle Baru'}</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Nama Bundle</Label>
+              <Input value={bundleForm.title} onChange={e => setBundleForm({ ...bundleForm, title: e.target.value })} placeholder="Contoh: Bonus Launch Ecourse AI" />
+            </div>
+            <div>
+              <Label>Deskripsi (opsional)</Label>
+              <Textarea value={bundleForm.description} onChange={e => setBundleForm({ ...bundleForm, description: e.target.value })} placeholder="Deskripsi singkat bundle ini..." />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBundleDialogOpen(false)}>Batal</Button>
+            <Button onClick={handleSaveBundle} disabled={!bundleForm.title || createBundle.isPending || updateBundle.isPending}>
+              {editBundleId ? 'Simpan' : 'Buat'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+// Bundle Detail Component
+function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
+  const { itemsQuery, addItem, deleteItem } = useBundleItems(bundle.id);
+  const { membersQuery, addMember, removeMember, bulkImport } = useBundleMembers(bundle.id);
+  const productsQuery = useProducts();
+  const appsQuery = useFreeApps();
+
+  const [itemDialogOpen, setItemDialogOpen] = useState(false);
+  const [itemForm, setItemForm] = useState({ source_type: 'product', source_id: '', discount_percent: 100, discount_code: '', custom_link: '' });
+
+  const [memberDialogOpen, setMemberDialogOpen] = useState(false);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const [bulkEmails, setBulkEmails] = useState('');
+  const [bulkResult, setBulkResult] = useState<any>(null);
+
+  // Fetch all members for manual add
+  const allMembersQuery = useQuery({
+    queryKey: ['all-member-profiles'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('member_profiles').select('id, full_name, tier, whatsapp');
+      if (error) throw error;
+      return data;
+    },
+    enabled: memberDialogOpen,
+  });
+
+  const items = itemsQuery.data || [];
+  const members = membersQuery.data || [];
+  const products = productsQuery.data || [];
+  const apps = appsQuery?.data || [];
+  const sourceOptions = itemForm.source_type === 'product' ? products : apps;
+
+  const existingMemberIds = new Set(members.map(m => m.member_id));
+  const availableMembers = (allMembersQuery.data || []).filter(m => !existingMemberIds.has(m.id));
+
+  const handleAddItem = () => {
+    addItem.mutate({
+      bundle_id: bundle.id,
+      source_type: itemForm.source_type,
+      source_id: itemForm.source_id,
+      discount_percent: itemForm.discount_percent,
+      discount_code: itemForm.discount_code || undefined,
+      custom_link: itemForm.custom_link || undefined,
+    }, { onSuccess: () => { setItemDialogOpen(false); setItemForm({ source_type: 'product', source_id: '', discount_percent: 100, discount_code: '', custom_link: '' }); } });
+  };
+
+  const handleBulkImport = () => {
+    const emails = bulkEmails.split('\n').map(e => e.trim()).filter(e => e.length > 0);
+    if (emails.length === 0) return;
+    bulkImport.mutate(emails, {
+      onSuccess: (data) => setBulkResult(data),
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" onClick={onBack}><ArrowLeft className="w-4 h-4" /></Button>
+        <div>
+          <h2 className="text-lg font-bold">{bundle.title}</h2>
+          {bundle.description && <p className="text-sm text-muted-foreground">{bundle.description}</p>}
+        </div>
+      </div>
+
+      {/* Items Section */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold flex items-center gap-2"><ShoppingBag className="w-4 h-4" /> Item Bonus ({items.length})</h3>
+          <Button size="sm" onClick={() => setItemDialogOpen(true)}><Plus className="w-4 h-4 mr-1" /> Tambah Item</Button>
+        </div>
+
+        {itemsQuery.isLoading ? <Skeleton className="h-32 w-full" /> : items.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-4">Belum ada item. Tambahkan produk atau app sebagai bonus.</p>
+        ) : (
+          <div className="border rounded-lg overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Item</TableHead>
+                  <TableHead>Diskon</TableHead>
+                  <TableHead>Kode</TableHead>
+                  <TableHead className="text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map(item => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-[10px]">{item.source_type === 'product' ? 'Produk' : 'App'}</Badge>
+                        <span className="text-sm font-medium">{item.title}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {item.discount_percent === 100 ? (
+                        <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
+                      ) : (
+                        <Badge className="bg-amber-500 text-white border-0">{item.discount_percent}%</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>{item.discount_code || '-'}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => { if (confirm('Hapus item ini?')) deleteItem.mutate(item.id); }}>
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+
+      {/* Members Section */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4" /> Member ({members.length})</h3>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => { setBulkEmails(''); setBulkResult(null); setBulkDialogOpen(true); }}>
+              <Upload className="w-4 h-4 mr-1" /> Import Bulk
+            </Button>
+            <Button size="sm" onClick={() => setMemberDialogOpen(true)}>
+              <Plus className="w-4 h-4 mr-1" /> Tambah Member
+            </Button>
+          </div>
+        </div>
+
+        {membersQuery.isLoading ? <Skeleton className="h-32 w-full" /> : members.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-4">Belum ada member. Tambahkan member yang berhak mendapatkan bonus ini.</p>
+        ) : (
+          <div className="border rounded-lg overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nama</TableHead>
+                  <TableHead>Tier</TableHead>
+                  <TableHead>WhatsApp</TableHead>
+                  <TableHead className="text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {members.map(m => (
+                  <TableRow key={m.id}>
+                    <TableCell className="font-medium">{m.full_name}</TableCell>
+                    <TableCell><TierBadge tier={(m.tier || 'free') as MemberTier} /></TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{m.whatsapp || '-'}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => { if (confirm('Hapus member dari bundle?')) removeMember.mutate(m.id); }}>
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+
+      {/* Add Item Dialog */}
+      <Dialog open={itemDialogOpen} onOpenChange={setItemDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Tambah Item Bonus</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Tipe</Label>
+              <Select value={itemForm.source_type} onValueChange={v => setItemForm({ ...itemForm, source_type: v, source_id: '' })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="product">Produk</SelectItem>
+                  <SelectItem value="app">App</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Pilih {itemForm.source_type === 'product' ? 'Produk' : 'App'}</Label>
+              <Select value={itemForm.source_id} onValueChange={v => setItemForm({ ...itemForm, source_id: v })}>
+                <SelectTrigger><SelectValue placeholder="Pilih..." /></SelectTrigger>
+                <SelectContent>{sourceOptions.map((item: any) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Diskon (%)</Label>
+              <Input type="number" min={0} max={100} value={itemForm.discount_percent} onChange={e => setItemForm({ ...itemForm, discount_percent: Number(e.target.value) })} />
+            </div>
+            <div>
+              <Label>Kode Diskon (opsional)</Label>
+              <Input value={itemForm.discount_code} onChange={e => setItemForm({ ...itemForm, discount_code: e.target.value })} />
+            </div>
+            <div>
+              <Label>Link Khusus (opsional)</Label>
+              <Input value={itemForm.custom_link} onChange={e => setItemForm({ ...itemForm, custom_link: e.target.value })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setItemDialogOpen(false)}>Batal</Button>
+            <Button onClick={handleAddItem} disabled={!itemForm.source_id || addItem.isPending}>Tambahkan</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Member Dialog */}
+      <Dialog open={memberDialogOpen} onOpenChange={setMemberDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Tambah Member</DialogTitle></DialogHeader>
+          <div className="space-y-2 max-h-[400px] overflow-y-auto">
+            {allMembersQuery.isLoading ? <Skeleton className="h-32 w-full" /> : availableMembers.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">Semua member sudah ditambahkan.</p>
+            ) : (
+              availableMembers.map(m => (
+                <div key={m.id} className="flex items-center justify-between p-2 border rounded-lg">
+                  <div>
+                    <span className="font-medium text-sm">{m.full_name}</span>
+                    <TierBadge tier={(m.tier || 'free') as MemberTier} />
+                  </div>
+                  <Button size="sm" onClick={() => addMember.mutate({ bundle_id: bundle.id, member_id: m.id })} disabled={addMember.isPending}>
+                    Tambah
+                  </Button>
+                </div>
+              ))
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMemberDialogOpen(false)}>Tutup</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Import Dialog */}
+      <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Import Member (Bulk)</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Daftar Email (satu per baris)</Label>
+              <Textarea
+                value={bulkEmails}
+                onChange={e => setBulkEmails(e.target.value)}
+                placeholder={"member1@email.com\nmember2@email.com\nmember3@email.com"}
+                rows={8}
+              />
+            </div>
+            {bulkResult && (
+              <div className="text-sm space-y-1 p-3 bg-muted rounded-lg">
+                <p className="font-medium">Hasil Import:</p>
+                <p className="text-emerald-600">✓ {bulkResult.inserted} berhasil ditambahkan</p>
+                {bulkResult.duplicates > 0 && <p className="text-amber-600">⚠ {bulkResult.duplicates} sudah ada (duplikat)</p>}
+                {bulkResult.not_found?.length > 0 && (
+                  <div className="text-destructive">
+                    <p>✗ {bulkResult.not_found.length} email tidak ditemukan:</p>
+                    <ul className="list-disc pl-4 text-xs">
+                      {bulkResult.not_found.map((email: string) => <li key={email}>{email}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkDialogOpen(false)}>Tutup</Button>
+            <Button onClick={handleBulkImport} disabled={!bulkEmails.trim() || bulkImport.isPending}>
+              {bulkImport.isPending ? 'Mengimport...' : 'Import'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+export default AdminBonusBundles;

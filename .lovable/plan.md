@@ -1,91 +1,36 @@
 
 
-# Plan: Bonus Campaign System
+# Plan: Bonus Campaign System (Bonus Bundle)
+
+## Status: ✅ Implemented
 
 ## Konsep
-
-Mengubah sistem bonus dari "per-item tier-based" menjadi **campaign-based**. Setiap campaign memiliki nama, deskripsi, daftar bonus items, dan daftar member yang berhak mengakses.
-
-**Nama yang disarankan: "Bonus Bundle"** — lebih natural dari "campaign" karena menggambarkan kumpulan bonus yang dibundel untuk buyer tertentu.
+Sistem bonus dua layer:
+1. **Bonus Global** — bonus berdasarkan tier member (existing `member_bonuses`)
+2. **Bonus Bundle** — campaign-based, admin bisa buat bundle berisi produk/app + assign member tertentu
 
 ## Database
 
-### Tabel baru: `bonus_bundles`
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| id | uuid PK | |
-| title | text | Nama bundle, misal "Bonus Launch Ecourse AI" |
-| description | text (nullable) | Deskripsi opsional |
-| is_active | boolean | default true |
-| created_at | timestamptz | |
-| updated_at | timestamptz | |
+### Tabel: `bonus_bundles`
+- title, description, is_active, timestamps
 
-### Tabel baru: `bonus_bundle_items`
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| id | uuid PK | |
-| bundle_id | uuid FK → bonus_bundles | |
-| source_type | text | 'product' atau 'app' |
-| source_id | uuid | ID produk/app |
-| discount_percent | numeric | 0-100 (100 = gratis) |
-| discount_code | text (nullable) | |
-| custom_link | text (nullable) | |
-| order_index | integer | default 0 |
+### Tabel: `bonus_bundle_items`
+- bundle_id (FK), source_type, source_id, discount_percent, discount_code, custom_link, order_index
 
-### Tabel baru: `bonus_bundle_members`
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| id | uuid PK | |
-| bundle_id | uuid FK → bonus_bundles | |
-| member_id | uuid FK → member_profiles.id | |
-| created_at | timestamptz | |
-| UNIQUE(bundle_id, member_id) | | Cegah duplikasi |
-
-### Tabel lama `member_bonuses`
-Tetap ada untuk backward compatibility (bonus tier-based global). Halaman member menampilkan keduanya.
+### Tabel: `bonus_bundle_members`
+- bundle_id (FK), member_id (FK → member_profiles), UNIQUE(bundle_id, member_id)
 
 ### RLS
 - Admin: full access pada ketiga tabel
-- Member: SELECT pada `bonus_bundles` & `bonus_bundle_items` hanya jika bundle active DAN member terdaftar di `bonus_bundle_members`
+- Member: SELECT hanya jika bundle active DAN member terdaftar
 
-## Admin UI: `/admin/bonuses`
+## Edge Function
+- `bulk-import-bundle-members`: match email → auth.users → member_profiles, insert ke bundle_members
 
-Halaman admin diubah menjadi **2 tab**:
+## Admin UI (`/admin/bonuses`)
+- Tab 1: Bonus Global (tier-based, existing)
+- Tab 2: Bonus Bundle — CRUD bundle, manage items & members, bulk import via email
 
-### Tab 1: Bonus Global (existing)
-Tetap seperti sekarang — bonus berdasarkan tier member.
-
-### Tab 2: Bonus Bundle (baru)
-- **Daftar bundle** dalam card/table dengan toggle aktif
-- **Klik bundle → detail page** atau expand panel:
-  - Info bundle (nama, deskripsi)
-  - **Daftar Items**: Tabel items dengan tombol tambah (pilih produk/app + set diskon)
-  - **Daftar Member**: Tabel member yang berhak, dengan:
-    - Tombol "Tambah Member" → dialog pilih dari daftar member existing
-    - Tombol "Import Bulk" → textarea paste email/nama, match dengan member_profiles
-    - Tombol hapus per-member
-
-## Member UI: `/member/bonus`
-
-Halaman member diperbarui:
-- **Section 1: Bonus Tier** — bonus global berdasarkan tier (existing)
-- **Section 2: Bonus Bundle Saya** — bundle yang di-assign ke member ini
-  - Grouped per bundle (judul bundle sebagai header)
-  - Card items di bawahnya (sama seperti sekarang)
-
-## Perubahan File
-
-| File | Perubahan |
-|---|---|
-| **Migration SQL** | Create 3 tabel baru + RLS policies |
-| `src/hooks/useBonusBundles.ts` | **Baru** — CRUD bundle, items, members |
-| `src/hooks/useMemberBonuses.ts` | Tambah query untuk fetch bundle yang di-assign ke member |
-| `src/pages/AdminBonuses.tsx` | Refactor: 2 tab (Global + Bundle), detail bundle dengan items & members management |
-| `src/pages/MemberBonus.tsx` | Tambah section "Bonus Bundle Saya" |
-
-## Detail Teknis
-
-- Bulk import member: admin paste daftar email (satu per baris), sistem match dengan `member_profiles` via join ke `auth.users` email, lalu insert yang cocok ke `bonus_bundle_members`
-- Karena tidak bisa query `auth.users` dari client, bulk import dilakukan via edge function yang menggunakan service role key
-- Member page: query `bonus_bundle_members` WHERE member_id = current user → get bundle_ids → fetch items
-
+## Member UI (`/member/bonus`)
+- Section "Bonus Tier" — bonus global
+- Section "Bonus Bundle Saya" — bundle yang di-assign ke member, grouped per bundle
