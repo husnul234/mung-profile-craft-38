@@ -1,56 +1,36 @@
 
 
-# Plan: Halaman Bonus Member (`/member/bonus`)
+# Plan: Bonus Campaign System (Bonus Bundle)
+
+## Status: ✅ Implemented
 
 ## Konsep
-Tabel baru `member_bonuses` yang menghubungkan produk/apps existing ke tier member tertentu. Admin bisa menandai produk/app sebagai bonus (gratis atau diskon) untuk tier tertentu — tanpa upload ulang.
+Sistem bonus dua layer:
+1. **Bonus Global** — bonus berdasarkan tier member (existing `member_bonuses`)
+2. **Bonus Bundle** — campaign-based, admin bisa buat bundle berisi produk/app + assign member tertentu
 
 ## Database
 
-### Tabel baru: `member_bonuses`
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| id | uuid PK | |
-| source_type | text | `'product'` atau `'app'` |
-| source_id | uuid | ID dari tabel `products` atau `free_apps` |
-| min_tier | member_tier | Tier minimum untuk akses bonus |
-| discount_percent | numeric | 0-100 (100 = gratis) |
-| discount_code | text (nullable) | Kode diskon opsional |
-| custom_link | text (nullable) | Link akses khusus bonus (override link asli) |
-| is_active | boolean | default true |
-| created_at | timestamptz | |
-| order_index | integer | default 0 |
+### Tabel: `bonus_bundles`
+- title, description, is_active, timestamps
 
-RLS: Admin full access, member authenticated bisa SELECT yang active.
+### Tabel: `bonus_bundle_items`
+- bundle_id (FK), source_type, source_id, discount_percent, discount_code, custom_link, order_index
 
-## Admin: Halaman `/admin/bonuses`
+### Tabel: `bonus_bundle_members`
+- bundle_id (FK), member_id (FK → member_profiles), UNIQUE(bundle_id, member_id)
 
-- Tabel CRUD untuk member_bonuses
-- Form: pilih source_type (Product/App) → dropdown source_id → pilih min_tier → set discount_percent → optional discount_code & custom_link
-- Toggle active/inactive
+### RLS
+- Admin: full access pada ketiga tabel
+- Member: SELECT hanya jika bundle active DAN member terdaftar
 
-## Member: Halaman `/member/bonus`
+## Edge Function
+- `bulk-import-bundle-members`: match email → auth.users → member_profiles, insert ke bundle_members
 
-- Fetch `member_bonuses` yang active, join dengan data produk/apps
-- Filter berdasarkan tier member (tampilkan semua, tapi yang tier lebih tinggi ditandai terkunci)
-- Card menampilkan: gambar, judul, deskripsi, badge tier, badge diskon (misal "GRATIS" atau "Diskon 50%"), dan tombol akses/klaim
-- Dialog terkunci untuk bonus di atas tier user (sama seperti di MemberDashboard)
+## Admin UI (`/admin/bonuses`)
+- Tab 1: Bonus Global (tier-based, existing)
+- Tab 2: Bonus Bundle — CRUD bundle, manage items & members, bulk import via email
 
-## Perubahan File
-
-| File | Perubahan |
-|---|---|
-| **Migration SQL** | Create `member_bonuses` table + RLS |
-| `src/hooks/useMemberBonuses.ts` | Hook untuk fetch bonuses + join product/app data |
-| `src/pages/MemberBonus.tsx` | Halaman bonus member dengan card grid |
-| `src/pages/AdminBonuses.tsx` | Admin CRUD untuk member_bonuses |
-| `src/components/admin/AdminSidebar.tsx` | Tambah menu "Bonus Member" di group MEMBER & PROMOSI |
-| `src/components/member/MemberLayout.tsx` | Tambah nav link "Bonus" di header |
-| `src/App.tsx` | Tambah route `/member/bonus` dan `/admin/bonuses` |
-
-## Detail Teknis
-
-- Hook `useMemberBonuses` melakukan 2 query: fetch bonuses, lalu fetch products & apps, kemudian merge client-side
-- Discount 100% ditampilkan sebagai badge "GRATIS", < 100% sebagai "Diskon X%"
-- Tombol aksi: jika gratis → langsung link akses; jika diskon → tampilkan kode diskon + link beli
-
+## Member UI (`/member/bonus`)
+- Section "Bonus Tier" — bonus global
+- Section "Bonus Bundle Saya" — bundle yang di-assign ke member, grouped per bundle
