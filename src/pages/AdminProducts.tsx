@@ -461,6 +461,7 @@ const AdminProducts = () => {
                       onEdit={handleEdit}
                       onDelete={setDeleteItem}
                       onAddToPortfolio={(it) => addToPortfolio.mutate({ title: it.title, description: it.description, url: it.link, image_url: it.image_url, category: 'paid', type: 'other', tags: ['product'] })}
+                      isInPortfolio={portfolioTitles?.has(item.title) ?? false}
                     />
                   ))}
                 </TableBody>
