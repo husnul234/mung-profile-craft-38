@@ -73,8 +73,8 @@ const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio, isInPortfol
           </p>
         </div>
         <div className="flex justify-end gap-2">
-          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onAddToPortfolio(item)} title="Tambah ke Portfolio">
-            <FolderPlus className="w-4 h-4" />
+          <Button variant="outline" size="icon" className={`h-8 w-8 shrink-0 ${isInPortfolio ? 'text-emerald-600 border-emerald-500/30' : ''}`} onClick={() => !isInPortfolio && onAddToPortfolio(item)} disabled={isInPortfolio} title={isInPortfolio ? 'Sudah di Portfolio' : 'Tambah ke Portfolio'}>
+            {isInPortfolio ? <Check className="w-4 h-4" /> : <FolderPlus className="w-4 h-4" />}
           </Button>
           <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onEdit(item)}>
             <Pencil className="w-4 h-4" />
