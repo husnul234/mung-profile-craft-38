@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2 } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
 
