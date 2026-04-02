@@ -45,6 +45,7 @@ export default function AdminAffiliateContests() {
     setEditId(c.id);
     setForm({
       title: c.title, description: c.description || '', is_active: c.is_active,
+      show_in_member: c.show_in_member ?? true,
       start_date: c.start_date?.substring(0, 10) || '',
       end_date: c.end_date?.substring(0, 10) || '',
       product_ids: [],
