@@ -9,10 +9,11 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Pencil, Trash2, Package, ArrowLeft, Users, ShoppingBag, Upload, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Package, ArrowLeft, Users, ShoppingBag, Upload, Search, Eye } from 'lucide-react';
 import { TierBadge } from '@/components/member/TierBadge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
@@ -141,7 +142,7 @@ const AdminBonusBundles = () => {
 
 // Bundle Detail Component
 function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
-  const { itemsQuery, addItem, deleteItem } = useBundleItems(bundle.id);
+  const { itemsQuery, addItem, updateItem, deleteItem } = useBundleItems(bundle.id);
   const { membersQuery, addMember, removeMember, bulkImport } = useBundleMembers(bundle.id);
   const productsQuery = useProducts();
   const appsQuery = useFreeApps();
@@ -149,14 +150,19 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
   const [itemForm, setItemForm] = useState({ source_type: 'product', source_id: '', discount_percent: 100, discount_code: '', custom_link: '' });
 
+  // View & Edit item states
+  const [viewItem, setViewItem] = useState<any>(null);
+  const [editItemDialogOpen, setEditItemDialogOpen] = useState(false);
+  const [editItemForm, setEditItemForm] = useState({ id: '', discount_percent: 100, discount_code: '', custom_link: '' });
+
   const [memberDialogOpen, setMemberDialogOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
+  const [memberListSearch, setMemberListSearch] = useState('');
   const [selectedMemberIds, setSelectedMemberIds] = useState<Set<string>>(new Set());
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [bulkEmails, setBulkEmails] = useState('');
   const [bulkResult, setBulkResult] = useState<any>(null);
 
-  // Fetch all members with email via edge function
   const allMembersQuery = useQuery({
     queryKey: ['all-member-profiles-with-email'],
     queryFn: async () => {
@@ -193,6 +199,12 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
       return m.full_name?.toLowerCase().includes(q) || m.email?.toLowerCase().includes(q);
     });
 
+  const filteredMembers = members.filter(m => {
+    if (!memberListSearch) return true;
+    const q = memberListSearch.toLowerCase();
+    return m.full_name?.toLowerCase().includes(q) || m.whatsapp?.toLowerCase().includes(q);
+  });
+
   const handleAddItem = () => {
     addItem.mutate({
       bundle_id: bundle.id,
@@ -202,6 +214,25 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
       discount_code: itemForm.discount_code || undefined,
       custom_link: itemForm.custom_link || undefined,
     }, { onSuccess: () => { setItemDialogOpen(false); setItemForm({ source_type: 'product', source_id: '', discount_percent: 100, discount_code: '', custom_link: '' }); } });
+  };
+
+  const openEditItem = (item: any) => {
+    setEditItemForm({
+      id: item.id,
+      discount_percent: item.discount_percent,
+      discount_code: item.discount_code || '',
+      custom_link: item.custom_link || '',
+    });
+    setEditItemDialogOpen(true);
+  };
+
+  const handleEditItem = () => {
+    updateItem.mutate({
+      id: editItemForm.id,
+      discount_percent: editItemForm.discount_percent,
+      discount_code: editItemForm.discount_code || null,
+      custom_link: editItemForm.custom_link || null,
+    }, { onSuccess: () => setEditItemDialogOpen(false) });
   };
 
   const handleBulkImport = () => {
@@ -222,47 +253,71 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
         </div>
       </div>
 
-      {/* Items Section */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold flex items-center gap-2"><ShoppingBag className="w-4 h-4" /> Item Bonus ({items.length})</h3>
-          <Button size="sm" onClick={() => setItemDialogOpen(true)}><Plus className="w-4 h-4 mr-1" /> Tambah Item</Button>
-        </div>
+      <Tabs defaultValue="items" className="w-full">
+        <TabsList className="w-full">
+          <TabsTrigger value="items" className="flex-1 gap-1.5">
+            <ShoppingBag className="w-4 h-4" /> Item Bonus ({items.length})
+          </TabsTrigger>
+          <TabsTrigger value="members" className="flex-1 gap-1.5">
+            <Users className="w-4 h-4" /> Member ({members.length})
+          </TabsTrigger>
+        </TabsList>
 
-        {itemsQuery.isLoading ? <Skeleton className="h-32 w-full" /> : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-4">Belum ada item. Tambahkan produk atau app sebagai bonus.</p>
-        ) : (
-          <div className="space-y-2">
-            {items.map(item => (
-              <div key={item.id} className="border rounded-lg p-3 flex items-center justify-between gap-2">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px]">{item.source_type === 'product' ? 'Produk' : 'App'}</Badge>
-                    <span className="text-sm font-medium truncate">{item.title}</span>
+        {/* Items Tab */}
+        <TabsContent value="items" className="space-y-3">
+          <div className="flex justify-end">
+            <Button size="sm" onClick={() => setItemDialogOpen(true)}><Plus className="w-4 h-4 mr-1" /> Tambah Item</Button>
+          </div>
+
+          {itemsQuery.isLoading ? <Skeleton className="h-32 w-full" /> : items.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">Belum ada item. Tambahkan produk atau app sebagai bonus.</p>
+          ) : (
+            <div className="space-y-2">
+              {items.map(item => (
+                <div key={item.id} className="border rounded-lg p-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-[10px]">{item.source_type === 'product' ? 'Produk' : 'App'}</Badge>
+                      <span className="text-sm font-medium truncate">{item.title}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {item.discount_percent === 100 ? (
+                        <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
+                      ) : (
+                        <Badge className="bg-amber-500 text-white border-0">{item.discount_percent}%</Badge>
+                      )}
+                      {item.discount_code && <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{item.discount_code}</code>}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {item.discount_percent === 100 ? (
-                      <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
-                    ) : (
-                      <Badge className="bg-amber-500 text-white border-0">{item.discount_percent}%</Badge>
-                    )}
-                    {item.discount_code && <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{item.discount_code}</code>}
+                  <div className="flex gap-0.5 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setViewItem(item)}>
+                      <Eye className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditItem(item)}>
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm('Hapus item ini?')) deleteItem.mutate(item.id); }}>
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
                   </div>
                 </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => { if (confirm('Hapus item ini?')) deleteItem.mutate(item.id); }}>
-                  <Trash2 className="w-4 h-4 text-destructive" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
 
-      {/* Members Section */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4" /> Member ({members.length})</h3>
-          <div className="flex flex-wrap gap-2">
+        {/* Members Tab */}
+        <TabsContent value="members" className="space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Cari member..."
+                value={memberListSearch}
+                onChange={e => setMemberListSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
             <Button size="sm" variant="outline" onClick={() => { setBulkEmails(''); setBulkResult(null); setBulkDialogOpen(true); }}>
               <Upload className="w-4 h-4 mr-1" /> Import
             </Button>
@@ -270,29 +325,31 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
               <Plus className="w-4 h-4 mr-1" /> Tambah
             </Button>
           </div>
-        </div>
 
-        {membersQuery.isLoading ? <Skeleton className="h-32 w-full" /> : members.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-4">Belum ada member. Tambahkan member yang berhak mendapatkan bonus ini.</p>
-        ) : (
-          <div className="space-y-2">
-            {members.map(m => (
-              <div key={m.id} className="border rounded-lg p-3 flex items-center justify-between gap-2">
-                <div className="min-w-0 space-y-1">
-                  <p className="font-medium text-sm truncate">{m.full_name}</p>
-                  <div className="flex items-center gap-2">
-                    <TierBadge tier={(m.tier || 'free') as MemberTier} />
-                    {m.whatsapp && <span className="text-xs text-muted-foreground">{m.whatsapp}</span>}
+          {membersQuery.isLoading ? <Skeleton className="h-32 w-full" /> : filteredMembers.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              {memberListSearch ? 'Tidak ditemukan.' : 'Belum ada member. Tambahkan member yang berhak mendapatkan bonus ini.'}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {filteredMembers.map(m => (
+                <div key={m.id} className="border rounded-lg p-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-medium text-sm truncate">{m.full_name}</p>
+                    <div className="flex items-center gap-2">
+                      <TierBadge tier={(m.tier || 'free') as MemberTier} />
+                      {m.whatsapp && <span className="text-xs text-muted-foreground">{m.whatsapp}</span>}
+                    </div>
                   </div>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => { if (confirm('Hapus member dari bundle?')) removeMember.mutate(m.id); }}>
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
                 </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => { if (confirm('Hapus member dari bundle?')) removeMember.mutate(m.id); }}>
-                  <Trash2 className="w-4 h-4 text-destructive" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Add Item Dialog */}
       <Dialog open={itemDialogOpen} onOpenChange={setItemDialogOpen}>
@@ -332,6 +389,51 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
           <DialogFooter>
             <Button variant="outline" onClick={() => setItemDialogOpen(false)}>Batal</Button>
             <Button onClick={handleAddItem} disabled={!itemForm.source_id || addItem.isPending}>Tambahkan</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Item Dialog */}
+      <Dialog open={!!viewItem} onOpenChange={(open) => { if (!open) setViewItem(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Detail Item</DialogTitle></DialogHeader>
+          {viewItem && (
+            <div className="space-y-3 text-sm">
+              <div><span className="text-muted-foreground">Nama:</span> <span className="font-medium">{viewItem.title}</span></div>
+              <div><span className="text-muted-foreground">Tipe:</span> <Badge variant="outline" className="ml-1 text-[10px]">{viewItem.source_type === 'product' ? 'Produk' : 'App'}</Badge></div>
+              <div><span className="text-muted-foreground">Diskon:</span> <span className="font-medium">{viewItem.discount_percent}%</span></div>
+              {viewItem.discount_code && <div><span className="text-muted-foreground">Kode Diskon:</span> <code className="bg-muted px-1.5 py-0.5 rounded ml-1">{viewItem.discount_code}</code></div>}
+              {viewItem.custom_link && <div><span className="text-muted-foreground">Link Khusus:</span> <a href={viewItem.custom_link} target="_blank" rel="noopener noreferrer" className="text-primary underline ml-1 break-all">{viewItem.custom_link}</a></div>}
+              {viewItem.original_link && <div><span className="text-muted-foreground">Link Asli:</span> <a href={viewItem.original_link} target="_blank" rel="noopener noreferrer" className="text-primary underline ml-1 break-all">{viewItem.original_link}</a></div>}
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewItem(null)}>Tutup</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Item Dialog */}
+      <Dialog open={editItemDialogOpen} onOpenChange={setEditItemDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Edit Item Bonus</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Diskon (%)</Label>
+              <Input type="number" min={0} max={100} value={editItemForm.discount_percent} onChange={e => setEditItemForm({ ...editItemForm, discount_percent: Number(e.target.value) })} />
+            </div>
+            <div>
+              <Label>Kode Diskon (opsional)</Label>
+              <Input value={editItemForm.discount_code} onChange={e => setEditItemForm({ ...editItemForm, discount_code: e.target.value })} />
+            </div>
+            <div>
+              <Label>Link Khusus (opsional)</Label>
+              <Input value={editItemForm.custom_link} onChange={e => setEditItemForm({ ...editItemForm, custom_link: e.target.value })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditItemDialogOpen(false)}>Batal</Button>
+            <Button onClick={handleEditItem} disabled={updateItem.isPending}>Simpan</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
