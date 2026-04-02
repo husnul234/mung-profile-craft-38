@@ -162,11 +162,18 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
     queryFn: async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('Not authenticated');
-      const { data, error } = await supabase.functions.invoke('admin-manage-members', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
-      if (error) throw error;
-      return data as Array<{ id: string; user_id: string; full_name: string; tier: string; whatsapp: string | null; email: string }>;
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+        }
+      );
+      if (!res.ok) throw new Error('Gagal load member');
+      return (await res.json()) as Array<{ id: string; user_id: string; full_name: string; tier: string; whatsapp: string | null; email: string }>;
     },
     enabled: memberDialogOpen,
   });
