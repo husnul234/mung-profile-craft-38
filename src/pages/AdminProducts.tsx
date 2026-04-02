@@ -95,8 +95,8 @@ const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onE
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
-          <Button variant="ghost" size="sm" onClick={() => onAddToPortfolio(item)}>
-            <FolderPlus className="w-4 h-4" />
+          <Button variant="ghost" size="sm" className={isInPortfolio ? 'text-emerald-600' : ''} onClick={() => !isInPortfolio && onAddToPortfolio(item)} disabled={isInPortfolio} title={isInPortfolio ? 'Sudah di Portfolio' : 'Tambah ke Portfolio'}>
+            {isInPortfolio ? <Check className="w-4 h-4" /> : <FolderPlus className="w-4 h-4" />}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
             <Pencil className="w-4 h-4" />
