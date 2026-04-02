@@ -131,7 +131,10 @@ export default function AdminAffiliateContests() {
             <TableBody>
               {contests?.map(c => (
                 <TableRow key={c.id}>
-                  <TableCell className="font-medium">{c.title}</TableCell>
+                  <TableCell className="font-medium">
+                    {c.title}
+                    {!(c as any).show_in_member && <Badge variant="outline" className="ml-2 text-xs">Hidden</Badge>}
+                  </TableCell>
                   <TableCell className="text-sm">
                     {format(new Date(c.start_date), 'd MMM yyyy', { locale: localeId })} — {format(new Date(c.end_date), 'd MMM yyyy', { locale: localeId })}
                   </TableCell>
