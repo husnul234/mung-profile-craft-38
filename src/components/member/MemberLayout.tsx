@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2 } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
 
@@ -43,6 +43,10 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
             <Button variant="ghost" size="sm" onClick={() => navigate('/member/affiliate')}>
               <Share2 className="w-4 h-4 mr-1" />
               Affiliate
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/member/bonus')}>
+              <Gift className="w-4 h-4 mr-1" />
+              Bonus
             </Button>
             {profile && <TierBadge tier={profile.tier as 'free' | 'premium' | 'vip'} />}
           </div>

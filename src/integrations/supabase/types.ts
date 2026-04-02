@@ -714,6 +714,48 @@ export type Database = {
         }
         Relationships: []
       }
+      member_bonuses: {
+        Row: {
+          created_at: string
+          custom_link: string | null
+          discount_code: string | null
+          discount_percent: number
+          id: string
+          is_active: boolean
+          min_tier: Database["public"]["Enums"]["member_tier"]
+          order_index: number
+          source_id: string
+          source_type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          custom_link?: string | null
+          discount_code?: string | null
+          discount_percent?: number
+          id?: string
+          is_active?: boolean
+          min_tier?: Database["public"]["Enums"]["member_tier"]
+          order_index?: number
+          source_id: string
+          source_type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          custom_link?: string | null
+          discount_code?: string | null
+          discount_percent?: number
+          id?: string
+          is_active?: boolean
+          min_tier?: Database["public"]["Enums"]["member_tier"]
+          order_index?: number
+          source_id?: string
+          source_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       member_profiles: {
         Row: {
           created_at: string
