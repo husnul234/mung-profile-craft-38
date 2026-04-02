@@ -430,6 +430,110 @@ export type Database = {
         }
         Relationships: []
       }
+      bonus_bundle_items: {
+        Row: {
+          bundle_id: string
+          custom_link: string | null
+          discount_code: string | null
+          discount_percent: number
+          id: string
+          order_index: number
+          source_id: string
+          source_type: string
+        }
+        Insert: {
+          bundle_id: string
+          custom_link?: string | null
+          discount_code?: string | null
+          discount_percent?: number
+          id?: string
+          order_index?: number
+          source_id: string
+          source_type: string
+        }
+        Update: {
+          bundle_id?: string
+          custom_link?: string | null
+          discount_code?: string | null
+          discount_percent?: number
+          id?: string
+          order_index?: number
+          source_id?: string
+          source_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bonus_bundle_items_bundle_id_fkey"
+            columns: ["bundle_id"]
+            isOneToOne: false
+            referencedRelation: "bonus_bundles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bonus_bundle_members: {
+        Row: {
+          bundle_id: string
+          created_at: string
+          id: string
+          member_id: string
+        }
+        Insert: {
+          bundle_id: string
+          created_at?: string
+          id?: string
+          member_id: string
+        }
+        Update: {
+          bundle_id?: string
+          created_at?: string
+          id?: string
+          member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bonus_bundle_members_bundle_id_fkey"
+            columns: ["bundle_id"]
+            isOneToOne: false
+            referencedRelation: "bonus_bundles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bonus_bundle_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bonus_bundles: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       content_blocks: {
         Row: {
           content: Json
