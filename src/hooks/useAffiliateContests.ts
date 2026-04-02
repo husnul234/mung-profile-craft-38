@@ -124,6 +124,7 @@ export function useActiveContests() {
         .from('affiliate_contests')
         .select('*')
         .eq('is_active', true)
+        .eq('show_in_member', true)
         .lte('start_date', now)
         .gte('end_date', now)
         .order('created_at', { ascending: false });
