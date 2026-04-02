@@ -31,6 +31,7 @@ export default function AdminOtherResources() {
   const { data: items, isLoading, error } = useOtherResources();
   const queryClient = useQueryClient();
   const addToPortfolio = useAddToPortfolio();
+  const { data: portfolioTitles } = usePortfolioTitles();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<OtherResource | null>(null);
   const [deleteItem, setDeleteItem] = useState<OtherResource | null>(null);
