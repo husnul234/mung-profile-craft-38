@@ -6,8 +6,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, FolderPlus } from 'lucide-react';
+import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, FolderPlus, Check } from 'lucide-react';
 import { useAddToPortfolio } from '@/hooks/useAddToPortfolio';
+import { usePortfolioTitles } from '@/hooks/usePortfolioTitles';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -30,6 +31,7 @@ export default function AdminCustomGpts() {
   const { data: items, isLoading, error } = useCustomGpts();
   const queryClient = useQueryClient();
   const addToPortfolio = useAddToPortfolio();
+  const { data: portfolioTitles } = usePortfolioTitles();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CustomGpt | null>(null);
   const [deleteItem, setDeleteItem] = useState<CustomGpt | null>(null);
@@ -107,7 +109,7 @@ export default function AdminCustomGpts() {
                 <p className="text-xs text-muted-foreground mt-1">Order: {item.order_index} • {item.is_active ? 'Aktif' : 'Nonaktif'}</p>
               </div>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.url, image_url: item.image_url, category: 'free', type: 'custom_gpt', tags: ['gpt'] })} title="Tambah ke Portfolio"><FolderPlus className="w-4 h-4" /></Button>
+                <Button variant="outline" size="icon" className={`h-8 w-8 shrink-0 ${portfolioTitles?.has(item.title) ? 'text-emerald-600 border-emerald-500/30' : ''}`} onClick={() => !portfolioTitles?.has(item.title) && addToPortfolio.mutate({ title: item.title, description: item.description, url: item.url, image_url: item.image_url, category: 'free', type: 'custom_gpt', tags: ['gpt'] })} disabled={portfolioTitles?.has(item.title)} title={portfolioTitles?.has(item.title) ? 'Sudah di Portfolio' : 'Tambah ke Portfolio'}>{portfolioTitles?.has(item.title) ? <Check className="w-4 h-4" /> : <FolderPlus className="w-4 h-4" />}</Button>
                 <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveUp(item, index)} disabled={index === 0}><ArrowUp className="w-4 h-4" /></Button>
                 <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveDown(item, index)} disabled={!items || index === items.length - 1}><ArrowDown className="w-4 h-4" /></Button>
                 <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleEdit(item)}><Pencil className="w-4 h-4" /></Button>

@@ -9,9 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Upload, X, ArrowUp, ArrowDown, FolderPlus, LayoutGrid, List, GripVertical } from 'lucide-react';
+import { Plus, Pencil, Trash2, Upload, X, ArrowUp, ArrowDown, FolderPlus, LayoutGrid, List, GripVertical, Check } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAddToPortfolio } from '@/hooks/useAddToPortfolio';
+import { usePortfolioTitles } from '@/hooks/usePortfolioTitles';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -48,7 +49,7 @@ interface ProductItem {
   is_active: boolean;
 }
 
-const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onEdit, onDelete, onAddToPortfolio }: {
+const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onEdit, onDelete, onAddToPortfolio, isInPortfolio }: {
   item: ProductItem;
   index: number;
   totalItems: number;
@@ -57,6 +58,7 @@ const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onE
   onEdit: (item: ProductItem) => void;
   onDelete: (item: ProductItem) => void;
   onAddToPortfolio: (item: ProductItem) => void;
+  isInPortfolio: boolean;
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
@@ -93,8 +95,8 @@ const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onE
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-1">
-          <Button variant="ghost" size="sm" onClick={() => onAddToPortfolio(item)}>
-            <FolderPlus className="w-4 h-4" />
+          <Button variant="ghost" size="sm" className={isInPortfolio ? 'text-emerald-600' : ''} onClick={() => !isInPortfolio && onAddToPortfolio(item)} disabled={isInPortfolio} title={isInPortfolio ? 'Sudah di Portfolio' : 'Tambah ke Portfolio'}>
+            {isInPortfolio ? <Check className="w-4 h-4" /> : <FolderPlus className="w-4 h-4" />}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
             <Pencil className="w-4 h-4" />
@@ -112,6 +114,7 @@ const AdminProducts = () => {
   const { data, isLoading, error } = useProducts();
   const queryClient = useQueryClient();
   const addToPortfolio = useAddToPortfolio();
+  const { data: portfolioTitles } = usePortfolioTitles();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<ProductItem | null>(null);
@@ -458,6 +461,7 @@ const AdminProducts = () => {
                       onEdit={handleEdit}
                       onDelete={setDeleteItem}
                       onAddToPortfolio={(it) => addToPortfolio.mutate({ title: it.title, description: it.description, url: it.link, image_url: it.image_url, category: 'paid', type: 'other', tags: ['product'] })}
+                      isInPortfolio={portfolioTitles?.has(item.title) ?? false}
                     />
                   ))}
                 </TableBody>
@@ -514,9 +518,9 @@ const AdminProducts = () => {
                   </Button>
                 </div>
                 <div className="flex gap-2 mb-2">
-                  <Button variant="outline" size="sm" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.link, image_url: item.image_url, category: 'paid', type: 'other', tags: ['product'] })} disabled={addToPortfolio.isPending} className="flex-1" title="Tambah ke Portfolio">
-                    <FolderPlus className="w-4 h-4 mr-1" />
-                    Portfolio
+                  <Button variant="outline" size="sm" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.link, image_url: item.image_url, category: 'paid', type: 'other', tags: ['product'] })} disabled={addToPortfolio.isPending || (portfolioTitles?.has(item.title) ?? false)} className={`flex-1 ${portfolioTitles?.has(item.title) ? 'text-emerald-600 border-emerald-500/30' : ''}`} title={portfolioTitles?.has(item.title) ? 'Sudah di Portfolio' : 'Tambah ke Portfolio'}>
+                    {portfolioTitles?.has(item.title) ? <Check className="w-4 h-4 mr-1" /> : <FolderPlus className="w-4 h-4 mr-1" />}
+                    {portfolioTitles?.has(item.title) ? 'Di Portfolio' : 'Portfolio'}
                   </Button>
                 </div>
                 <div className="flex gap-2">

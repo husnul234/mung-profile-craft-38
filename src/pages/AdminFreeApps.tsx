@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, ExternalLink, FolderPlus, GripVertical } from 'lucide-react';
+import { Plus, Pencil, Trash2, ExternalLink, FolderPlus, GripVertical, Check } from 'lucide-react';
 import { DndContext, closestCenter, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -19,6 +19,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useFreeApps, FreeApp } from '@/hooks/useFreeApps';
 import { useAddToPortfolio } from '@/hooks/useAddToPortfolio';
+import { usePortfolioTitles } from '@/hooks/usePortfolioTitles';
 
 const freeAppSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
@@ -33,11 +34,12 @@ const freeAppSchema = z.object({
 
 type FreeAppFormData = z.infer<typeof freeAppSchema>;
 
-const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio }: {
+const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio, isInPortfolio }: {
   item: FreeApp;
   onEdit: (item: FreeApp) => void;
   onDelete: (item: FreeApp) => void;
   onAddToPortfolio: (item: FreeApp) => void;
+  isInPortfolio: boolean;
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
@@ -71,8 +73,8 @@ const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio }: {
           </p>
         </div>
         <div className="flex justify-end gap-2">
-          <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onAddToPortfolio(item)} title="Tambah ke Portfolio">
-            <FolderPlus className="w-4 h-4" />
+          <Button variant="outline" size="icon" className={`h-8 w-8 shrink-0 ${isInPortfolio ? 'text-emerald-600 border-emerald-500/30' : ''}`} onClick={() => !isInPortfolio && onAddToPortfolio(item)} disabled={isInPortfolio} title={isInPortfolio ? 'Sudah di Portfolio' : 'Tambah ke Portfolio'}>
+            {isInPortfolio ? <Check className="w-4 h-4" /> : <FolderPlus className="w-4 h-4" />}
           </Button>
           <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onEdit(item)}>
             <Pencil className="w-4 h-4" />
@@ -90,6 +92,7 @@ export default function AdminFreeApps() {
   const { data: apps, isLoading, error } = useFreeApps();
   const queryClient = useQueryClient();
   const addToPortfolio = useAddToPortfolio();
+  const { data: portfolioTitles } = usePortfolioTitles();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -252,6 +255,7 @@ export default function AdminFreeApps() {
                   onEdit={handleEdit}
                   onDelete={setDeleteItem}
                   onAddToPortfolio={handleAddToPortfolio}
+                  isInPortfolio={portfolioTitles?.has(item.title) ?? false}
                 />
               ))}
             </ul>
