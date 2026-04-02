@@ -255,6 +255,7 @@ export default function AdminFreeApps() {
                   onEdit={handleEdit}
                   onDelete={setDeleteItem}
                   onAddToPortfolio={handleAddToPortfolio}
+                  isInPortfolio={portfolioTitles?.has(item.title) ?? false}
                 />
               ))}
             </ul>
