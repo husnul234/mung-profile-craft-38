@@ -40,7 +40,7 @@ const emptyForm: BonusForm = {
 const AdminBonuses = () => {
   const { adminBonusesQuery, createBonus, updateBonus, deleteBonus } = useMemberBonuses();
   const productsQuery = useProducts();
-  const { appsQuery } = useFreeApps();
+  const appsQuery = useFreeApps();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
