@@ -518,9 +518,9 @@ const AdminProducts = () => {
                   </Button>
                 </div>
                 <div className="flex gap-2 mb-2">
-                  <Button variant="outline" size="sm" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.link, image_url: item.image_url, category: 'paid', type: 'other', tags: ['product'] })} disabled={addToPortfolio.isPending} className="flex-1" title="Tambah ke Portfolio">
-                    <FolderPlus className="w-4 h-4 mr-1" />
-                    Portfolio
+                  <Button variant="outline" size="sm" onClick={() => addToPortfolio.mutate({ title: item.title, description: item.description, url: item.link, image_url: item.image_url, category: 'paid', type: 'other', tags: ['product'] })} disabled={addToPortfolio.isPending || (portfolioTitles?.has(item.title) ?? false)} className={`flex-1 ${portfolioTitles?.has(item.title) ? 'text-emerald-600 border-emerald-500/30' : ''}`} title={portfolioTitles?.has(item.title) ? 'Sudah di Portfolio' : 'Tambah ke Portfolio'}>
+                    {portfolioTitles?.has(item.title) ? <Check className="w-4 h-4 mr-1" /> : <FolderPlus className="w-4 h-4 mr-1" />}
+                    {portfolioTitles?.has(item.title) ? 'Di Portfolio' : 'Portfolio'}
                   </Button>
                 </div>
                 <div className="flex gap-2">
