@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import { useMemberBonuses, MemberBonus } from '@/hooks/useMemberBonuses';
+import { useMyBonusBundles } from '@/hooks/useBonusBundles';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { TierBadge } from '@/components/member/TierBadge';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Gift, Lock, ExternalLink, Copy, Tag } from 'lucide-react';
+import { Gift, Lock, ExternalLink, Copy, Tag, Package } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 type MemberTier = 'free' | 'premium' | 'vip';
@@ -25,10 +26,12 @@ const MemberBonusPage = () => {
   const { profile } = useMemberAuth();
   const { data: profileConfig } = useProfile();
   const { toast } = useToast();
+  const myBundlesQuery = useMyBonusBundles();
   const [lockedDialog, setLockedDialog] = useState<{ open: boolean; tier: string }>({ open: false, tier: '' });
 
   const userTier = (profile?.tier || 'free') as MemberTier;
   const bonuses = bonusesQuery.data || [];
+  const myBundles = myBundlesQuery.data || [];
 
   const whatsappLink = profileConfig?.whatsapp
     ? `https://wa.me/${profileConfig.whatsapp.replace(/[^0-9]/g, '')}?text=Halo%20admin,%20saya%20ingin%20upgrade%20membership%20saya.`
@@ -45,97 +48,43 @@ const MemberBonusPage = () => {
     const link = bonus.custom_link || bonus.original_link || '#';
 
     return (
-      <div
-        key={bonus.id}
-        className={`relative rounded-xl border bg-card overflow-hidden transition-all ${
-          hasAccess ? 'shadow-sm hover:shadow-md' : 'opacity-70'
-        }`}
-      >
-        {/* Image */}
+      <div key={bonus.id} className={`relative rounded-xl border bg-card overflow-hidden transition-all ${hasAccess ? 'shadow-sm hover:shadow-md' : 'opacity-70'}`}>
         {bonus.image_url && (
           <div className="aspect-video w-full overflow-hidden bg-muted">
-            <img
-              src={bonus.image_url}
-              alt={bonus.title}
-              className={`w-full h-full object-cover ${!hasAccess ? 'blur-sm' : ''}`}
-            />
+            <img src={bonus.image_url} alt={bonus.title} className={`w-full h-full object-cover ${!hasAccess ? 'blur-sm' : ''}`} />
           </div>
         )}
-
-        {/* Badges */}
         <div className="absolute top-2 right-2 flex gap-1">
-          {isFree ? (
-            <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
-          ) : (
-            <Badge className="bg-amber-500 text-white border-0">Diskon {bonus.discount_percent}%</Badge>
-          )}
+          {isFree ? <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge> : <Badge className="bg-amber-500 text-white border-0">Diskon {bonus.discount_percent}%</Badge>}
         </div>
-        <div className="absolute top-2 left-2">
-          <TierBadge tier={bonus.min_tier as MemberTier} />
-        </div>
-
-        {/* Content */}
+        <div className="absolute top-2 left-2"><TierBadge tier={bonus.min_tier as MemberTier} /></div>
         <div className="p-4 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-semibold text-foreground line-clamp-2">{bonus.title}</h3>
-            <Badge variant="outline" className="text-[10px] shrink-0">
-              {bonus.source_type === 'product' ? 'Produk' : 'App'}
-            </Badge>
+            <Badge variant="outline" className="text-[10px] shrink-0">{bonus.source_type === 'product' ? 'Produk' : 'App'}</Badge>
           </div>
-
-          {bonus.description && (
-            <p className="text-sm text-muted-foreground line-clamp-2">{bonus.description}</p>
-          )}
-
-          {/* Price info */}
+          {bonus.description && <p className="text-sm text-muted-foreground line-clamp-2">{bonus.description}</p>}
           {bonus.price != null && bonus.price > 0 && (
             <div className="flex items-center gap-2 text-sm">
-              <span className="line-through text-muted-foreground">
-                Rp {bonus.price.toLocaleString('id-ID')}
-              </span>
-              {isFree ? (
-                <span className="font-bold text-emerald-600">GRATIS</span>
-              ) : (
-                <span className="font-bold text-primary">
-                  Rp {Math.round(bonus.price * (1 - bonus.discount_percent / 100)).toLocaleString('id-ID')}
-                </span>
-              )}
+              <span className="line-through text-muted-foreground">Rp {bonus.price.toLocaleString('id-ID')}</span>
+              {isFree ? <span className="font-bold text-emerald-600">GRATIS</span> : <span className="font-bold text-primary">Rp {Math.round(bonus.price * (1 - bonus.discount_percent / 100)).toLocaleString('id-ID')}</span>}
             </div>
           )}
-
-          {/* Actions */}
           {hasAccess ? (
             <div className="flex flex-col gap-2 pt-1">
               {bonus.discount_code && !isFree && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full justify-between"
-                  onClick={() => copyCode(bonus.discount_code!)}
-                >
-                  <span className="flex items-center gap-1">
-                    <Tag className="w-3 h-3" />
-                    Kode: <span className="font-mono font-bold">{bonus.discount_code}</span>
-                  </span>
+                <Button variant="outline" size="sm" className="w-full justify-between" onClick={() => copyCode(bonus.discount_code!)}>
+                  <span className="flex items-center gap-1"><Tag className="w-3 h-3" />Kode: <span className="font-mono font-bold">{bonus.discount_code}</span></span>
                   <Copy className="w-3 h-3" />
                 </Button>
               )}
               <Button size="sm" className="w-full" asChild>
-                <a href={link} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="w-3 h-3 mr-1" />
-                  {isFree ? 'Akses Gratis' : 'Beli dengan Diskon'}
-                </a>
+                <a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-3 h-3 mr-1" />{isFree ? 'Akses Gratis' : 'Beli dengan Diskon'}</a>
               </Button>
             </div>
           ) : (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-full"
-              onClick={() => setLockedDialog({ open: true, tier: bonus.min_tier })}
-            >
-              <Lock className="w-3 h-3 mr-1" />
-              Khusus {bonus.min_tier.toUpperCase()}
+            <Button variant="secondary" size="sm" className="w-full" onClick={() => setLockedDialog({ open: true, tier: bonus.min_tier })}>
+              <Lock className="w-3 h-3 mr-1" />Khusus {bonus.min_tier.toUpperCase()}
             </Button>
           )}
         </div>
@@ -143,31 +92,107 @@ const MemberBonusPage = () => {
     );
   };
 
+  const renderBundleItemCard = (item: any) => {
+    const isFree = item.discount_percent === 100;
+    const link = item.custom_link || item.original_link || '#';
+
+    return (
+      <div key={item.id} className="relative rounded-xl border bg-card overflow-hidden shadow-sm hover:shadow-md transition-all">
+        {item.image_url && (
+          <div className="aspect-video w-full overflow-hidden bg-muted">
+            <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+          </div>
+        )}
+        <div className="absolute top-2 right-2 flex gap-1">
+          {isFree ? <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge> : <Badge className="bg-amber-500 text-white border-0">Diskon {item.discount_percent}%</Badge>}
+        </div>
+        <div className="p-4 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-semibold text-foreground line-clamp-2">{item.title}</h3>
+            <Badge variant="outline" className="text-[10px] shrink-0">{item.source_type === 'product' ? 'Produk' : 'App'}</Badge>
+          </div>
+          {item.description && <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>}
+          {item.price != null && item.price > 0 && (
+            <div className="flex items-center gap-2 text-sm">
+              <span className="line-through text-muted-foreground">Rp {item.price.toLocaleString('id-ID')}</span>
+              {isFree ? <span className="font-bold text-emerald-600">GRATIS</span> : <span className="font-bold text-primary">Rp {Math.round(item.price * (1 - item.discount_percent / 100)).toLocaleString('id-ID')}</span>}
+            </div>
+          )}
+          <div className="flex flex-col gap-2 pt-1">
+            {item.discount_code && !isFree && (
+              <Button variant="outline" size="sm" className="w-full justify-between" onClick={() => copyCode(item.discount_code!)}>
+                <span className="flex items-center gap-1"><Tag className="w-3 h-3" />Kode: <span className="font-mono font-bold">{item.discount_code}</span></span>
+                <Copy className="w-3 h-3" />
+              </Button>
+            )}
+            <Button size="sm" className="w-full" asChild>
+              <a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-3 h-3 mr-1" />{isFree ? 'Akses Gratis' : 'Beli dengan Diskon'}</a>
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <MemberLayout>
-      <div className="space-y-6">
+      <div className="space-y-8">
+        {/* Header */}
         <div className="flex items-center gap-3">
           <Gift className="w-6 h-6 text-primary" />
           <div>
             <h1 className="text-2xl font-bold text-foreground">Bonus Member</h1>
-            <p className="text-sm text-muted-foreground">
-              Produk & aplikasi eksklusif untuk member — gratis atau diskon spesial!
-            </p>
+            <p className="text-sm text-muted-foreground">Produk & aplikasi eksklusif — gratis atau diskon spesial!</p>
           </div>
         </div>
 
+        {/* Section 1: Bonus Global (tier-based) */}
         {bonusesQuery.isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map(i => <Skeleton key={i} className="h-64 w-full rounded-xl" />)}
           </div>
-        ) : bonuses.length === 0 ? (
+        ) : bonuses.length > 0 && (
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <Gift className="w-5 h-5" /> Bonus Tier
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {bonuses.map(renderBonusCard)}
+            </div>
+          </div>
+        )}
+
+        {/* Section 2: Bonus Bundle Saya */}
+        {myBundlesQuery.isLoading ? (
+          <Skeleton className="h-48 w-full rounded-xl" />
+        ) : myBundles.length > 0 && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <Package className="w-5 h-5" /> Bonus Bundle Saya
+            </h2>
+            {myBundles.map((bundle: any) => (
+              <div key={bundle.id} className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline"><Package className="w-3 h-3 mr-1" />{bundle.title}</Badge>
+                  {bundle.description && <span className="text-sm text-muted-foreground">{bundle.description}</span>}
+                </div>
+                {bundle.items?.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {bundle.items.map(renderBundleItemCard)}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Belum ada item dalam bundle ini.</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Empty state */}
+        {!bonusesQuery.isLoading && !myBundlesQuery.isLoading && bonuses.length === 0 && myBundles.length === 0 && (
           <div className="text-center py-16 text-muted-foreground">
             <Gift className="w-12 h-12 mx-auto mb-3 opacity-40" />
             <p>Belum ada bonus yang tersedia saat ini.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {bonuses.map(renderBonusCard)}
           </div>
         )}
       </div>
@@ -175,18 +200,14 @@ const MemberBonusPage = () => {
       {/* Locked dialog */}
       <Dialog open={lockedDialog.open} onOpenChange={o => setLockedDialog({ open: o, tier: '' })}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>🔒 Bonus Terkunci</DialogTitle>
-          </DialogHeader>
+          <DialogHeader><DialogTitle>🔒 Bonus Terkunci</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">
             Bonus ini khusus untuk member <strong>{lockedDialog.tier.toUpperCase()}</strong>.
             Upgrade membership kamu untuk mengakses semua bonus eksklusif.
           </p>
           {whatsappLink && (
             <Button asChild className="mt-2">
-              <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
-                Hubungi Admin untuk Upgrade
-              </a>
+              <a href={whatsappLink} target="_blank" rel="noopener noreferrer">Hubungi Admin untuk Upgrade</a>
             </Button>
           )}
         </DialogContent>
