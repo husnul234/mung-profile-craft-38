@@ -1,30 +1,40 @@
 
-# Fix: Show Email & Multi-Select in "Tambah Member" Dialog
+
+# Fix: "Gagal Load Member" in Tambah Member Dialog
 
 ## Problem
-1. Dialog only shows `full_name` — no email visible
-2. Can only add one member at a time (each click calls addMember individually)
+The `allMembersQuery` in `AdminBonusBundles.tsx` uses `supabase.functions.invoke()` which sends a **POST** request by default. But the edge function `admin-manage-members` lists members in its **GET** handler. The POST handler expects an `action` field, finds none, and returns "Unknown action" (500).
 
 ## Solution
-
-### 1. Fetch members with email via edge function
-The `member_profiles` table has no email column — email comes from `auth.users`. The existing `admin-manage-members` edge function already returns members with email. Change the `allMembersQuery` to call this edge function instead of querying `member_profiles` directly.
-
-### 2. Show email in each member row
-Display email below the name in the dialog list.
-
-### 3. Multi-select with checkboxes
-- Add `selectedMemberIds` state (Set)
-- Each member row gets a `Checkbox` instead of individual "Tambah" button
-- Add a search/filter input at the top of the dialog
-- Single "Tambah X Member" button in DialogFooter that bulk-inserts all selected members
+Change the fetch call to use `fetch()` with `GET` method, matching the working pattern already used in `AdminMembers.tsx`.
 
 ## File Changes
 
 ### `src/components/admin/bonus/AdminBonusBundles.tsx`
-- Change `allMembersQuery` to fetch from edge function (same as AdminMembers)
-- Add `selectedMemberIds` state + search filter state
-- Replace individual "Tambah" buttons with checkboxes
-- Show email below full_name
-- Add search input at top of member list
-- Add bulk "Tambah" button in footer that loops through selected IDs and calls `addMember`
+Replace `supabase.functions.invoke(...)` with a direct `fetch` GET request:
+
+```typescript
+const allMembersQuery = useQuery({
+  queryKey: ['all-member-profiles-with-email'],
+  queryFn: async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Not authenticated');
+    const res = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+      }
+    );
+    if (!res.ok) throw new Error('Gagal load member');
+    return await res.json();
+  },
+  enabled: memberDialogOpen,
+});
+```
+
+No other files or database changes needed.
+
