@@ -1,36 +1,23 @@
 
 
-# Plan: Bonus Campaign System (Bonus Bundle)
+# Fix: RLS Policy Missing on `bonus_bundles`
 
-## Status: ✅ Implemented
+## Problem
+Error: "new row violates row-level security policy for table bonus_bundles"
 
-## Konsep
-Sistem bonus dua layer:
-1. **Bonus Global** — bonus berdasarkan tier member (existing `member_bonuses`)
-2. **Bonus Bundle** — campaign-based, admin bisa buat bundle berisi produk/app + assign member tertentu
+The migration created the `bonus_bundles` table but forgot to add the admin ALL policy. Only a member SELECT policy exists.
 
-## Database
+## Solution
+Add a single migration with the missing admin policy:
 
-### Tabel: `bonus_bundles`
-- title, description, is_active, timestamps
+```sql
+CREATE POLICY "Admins can do everything on bonus_bundles"
+  ON public.bonus_bundles FOR ALL
+  USING (public.is_admin(auth.uid()));
+```
 
-### Tabel: `bonus_bundle_items`
-- bundle_id (FK), source_type, source_id, discount_percent, discount_code, custom_link, order_index
+## Files Changed
+- **New migration SQL** — adds the missing admin ALL policy on `bonus_bundles`
 
-### Tabel: `bonus_bundle_members`
-- bundle_id (FK), member_id (FK → member_profiles), UNIQUE(bundle_id, member_id)
+No code changes needed — the hooks and UI are already correct.
 
-### RLS
-- Admin: full access pada ketiga tabel
-- Member: SELECT hanya jika bundle active DAN member terdaftar
-
-## Edge Function
-- `bulk-import-bundle-members`: match email → auth.users → member_profiles, insert ke bundle_members
-
-## Admin UI (`/admin/bonuses`)
-- Tab 1: Bonus Global (tier-based, existing)
-- Tab 2: Bonus Bundle — CRUD bundle, manage items & members, bulk import via email
-
-## Member UI (`/member/bonus`)
-- Section "Bonus Tier" — bonus global
-- Section "Bonus Bundle Saya" — bundle yang di-assign ke member, grouped per bundle
