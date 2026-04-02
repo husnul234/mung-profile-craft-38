@@ -34,11 +34,12 @@ const freeAppSchema = z.object({
 
 type FreeAppFormData = z.infer<typeof freeAppSchema>;
 
-const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio }: {
+const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio, isInPortfolio }: {
   item: FreeApp;
   onEdit: (item: FreeApp) => void;
   onDelete: (item: FreeApp) => void;
   onAddToPortfolio: (item: FreeApp) => void;
+  isInPortfolio: boolean;
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
