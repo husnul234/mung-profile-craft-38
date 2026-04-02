@@ -19,6 +19,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useFreeApps, FreeApp } from '@/hooks/useFreeApps';
 import { useAddToPortfolio } from '@/hooks/useAddToPortfolio';
+import { usePortfolioTitles } from '@/hooks/usePortfolioTitles';
 
 const freeAppSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
