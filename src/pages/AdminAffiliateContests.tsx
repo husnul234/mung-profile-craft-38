@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Pencil, Trash2, Trophy, Eye } from 'lucide-react';
+import { Plus, Pencil, Trash2, Trophy, Eye, EyeOff } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import { Textarea } from '@/components/ui/textarea';
