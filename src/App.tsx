@@ -49,6 +49,8 @@ import AdminAffiliatePayouts from "./pages/AdminAffiliatePayouts";
 import AdminSocialProof from "./pages/AdminSocialProof";
 import AdminAffiliateContests from "./pages/AdminAffiliateContests";
 import AllProducts from "./pages/AllProducts";
+import MemberBonus from "./pages/MemberBonus";
+import AdminBonuses from "./pages/AdminBonuses";
 
 const queryClient = new QueryClient();
 
