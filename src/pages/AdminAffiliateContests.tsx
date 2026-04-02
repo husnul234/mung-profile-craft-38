@@ -149,7 +149,10 @@ export default function AdminAffiliateContests() {
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => setLeaderboardContestId(c.id)}><Eye className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="sm" title={(c as any).show_in_member ? 'Sembunyikan dari member' : 'Tampilkan ke member'} onClick={() => updateContest.mutate({ id: c.id, title: c.title, start_date: c.start_date, end_date: c.end_date, daily_bonus: c.daily_bonus as any[], final_bonus: c.final_bonus as any[], is_active: c.is_active, show_in_member: !(c as any).show_in_member, product_ids: [] })}>
+                        {(c as any).show_in_member ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-muted-foreground" />}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setLeaderboardContestId(c.id)}><Trophy className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="sm" onClick={() => openEdit(c)}><Pencil className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="sm" onClick={() => setDeleteId(c.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
                     </div>
