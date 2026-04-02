@@ -37,7 +37,7 @@ export function useContestsAdmin() {
   });
 
   const updateContest = useMutation({
-    mutationFn: async (values: { id: string; title: string; description?: string; start_date: string; end_date: string; daily_bonus: any[]; final_bonus: any[]; is_active: boolean; product_ids: string[] }) => {
+    mutationFn: async (values: { id: string; title: string; description?: string; start_date: string; end_date: string; daily_bonus: any[]; final_bonus: any[]; is_active: boolean; show_in_member?: boolean; product_ids: string[] }) => {
       const { id, product_ids, ...contestData } = values;
       const { error } = await supabase.from('affiliate_contests').update({ ...contestData, updated_at: new Date().toISOString() }).eq('id', id);
       if (error) throw error;
