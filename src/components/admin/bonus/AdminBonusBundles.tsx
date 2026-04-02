@@ -330,28 +330,65 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
       </Dialog>
 
       {/* Add Member Dialog */}
-      <Dialog open={memberDialogOpen} onOpenChange={setMemberDialogOpen}>
+      <Dialog open={memberDialogOpen} onOpenChange={(open) => { setMemberDialogOpen(open); if (!open) { setSelectedMemberIds(new Set()); setMemberSearch(''); } }}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Tambah Member</DialogTitle></DialogHeader>
-          <div className="space-y-2 max-h-[400px] overflow-y-auto">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Cari nama atau email..."
+              value={memberSearch}
+              onChange={e => setMemberSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <div className="space-y-1 max-h-[350px] overflow-y-auto">
             {allMembersQuery.isLoading ? <Skeleton className="h-32 w-full" /> : availableMembers.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">Semua member sudah ditambahkan.</p>
+              <p className="text-sm text-muted-foreground text-center py-4">
+                {memberSearch ? 'Tidak ditemukan.' : 'Semua member sudah ditambahkan.'}
+              </p>
             ) : (
-              availableMembers.map(m => (
-                <div key={m.id} className="flex items-center justify-between p-2 border rounded-lg">
-                  <div>
-                    <span className="font-medium text-sm">{m.full_name}</span>
+              availableMembers.map(m => {
+                const isSelected = selectedMemberIds.has(m.id);
+                return (
+                  <label
+                    key={m.id}
+                    className="flex items-center gap-3 p-2 border rounded-lg cursor-pointer hover:bg-muted/50"
+                  >
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={(checked) => {
+                        setSelectedMemberIds(prev => {
+                          const next = new Set(prev);
+                          if (checked) next.add(m.id); else next.delete(m.id);
+                          return next;
+                        });
+                      }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-sm truncate">{m.full_name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{m.email}</p>
+                    </div>
                     <TierBadge tier={(m.tier || 'free') as MemberTier} />
-                  </div>
-                  <Button size="sm" onClick={() => addMember.mutate({ bundle_id: bundle.id, member_id: m.id })} disabled={addMember.isPending}>
-                    Tambah
-                  </Button>
-                </div>
-              ))
+                  </label>
+                );
+              })
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setMemberDialogOpen(false)}>Tutup</Button>
+            <Button variant="outline" onClick={() => setMemberDialogOpen(false)}>Batal</Button>
+            <Button
+              disabled={selectedMemberIds.size === 0 || addMember.isPending}
+              onClick={async () => {
+                for (const memberId of selectedMemberIds) {
+                  await addMember.mutateAsync({ bundle_id: bundle.id, member_id: memberId });
+                }
+                setSelectedMemberIds(new Set());
+                setMemberDialogOpen(false);
+              }}
+            >
+              Tambah {selectedMemberIds.size > 0 ? `(${selectedMemberIds.size})` : ''}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
