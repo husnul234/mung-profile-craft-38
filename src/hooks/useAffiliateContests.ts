@@ -19,7 +19,7 @@ export function useContestsAdmin() {
   });
 
   const createContest = useMutation({
-    mutationFn: async (values: { title: string; description?: string; start_date: string; end_date: string; daily_bonus: any[]; final_bonus: any[]; is_active: boolean; product_ids: string[] }) => {
+    mutationFn: async (values: { title: string; description?: string; start_date: string; end_date: string; daily_bonus: any[]; final_bonus: any[]; is_active: boolean; show_in_member?: boolean; product_ids: string[] }) => {
       const { product_ids, ...contestData } = values;
       const { data, error } = await supabase.from('affiliate_contests').insert(contestData).select('id').single();
       if (error) throw error;
