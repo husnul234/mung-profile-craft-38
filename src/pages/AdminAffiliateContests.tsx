@@ -29,14 +29,14 @@ export default function AdminAffiliateContests() {
   const [leaderboardContestId, setLeaderboardContestId] = useState<string | null>(null);
 
   const [form, setForm] = useState({
-    title: '', description: '', start_date: '', end_date: '', is_active: true,
+    title: '', description: '', start_date: '', end_date: '', is_active: true, show_in_member: true,
     product_ids: [] as string[],
     daily_bonus: [{ rank: 1, bonus: 0 }] as BonusRow[],
     final_bonus: [{ rank: 1, bonus: 0 }] as BonusRow[],
   });
 
   const resetForm = () => setForm({
-    title: '', description: '', start_date: '', end_date: '', is_active: true,
+    title: '', description: '', start_date: '', end_date: '', is_active: true, show_in_member: true,
     product_ids: [], daily_bonus: [{ rank: 1, bonus: 0 }], final_bonus: [{ rank: 1, bonus: 0 }],
   });
 
