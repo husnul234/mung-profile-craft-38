@@ -212,42 +212,28 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
         {itemsQuery.isLoading ? <Skeleton className="h-32 w-full" /> : items.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">Belum ada item. Tambahkan produk atau app sebagai bonus.</p>
         ) : (
-          <div className="border rounded-lg overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Diskon</TableHead>
-                  <TableHead>Kode</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map(item => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[10px]">{item.source_type === 'product' ? 'Produk' : 'App'}</Badge>
-                        <span className="text-sm font-medium">{item.title}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {item.discount_percent === 100 ? (
-                        <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
-                      ) : (
-                        <Badge className="bg-amber-500 text-white border-0">{item.discount_percent}%</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>{item.discount_code || '-'}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => { if (confirm('Hapus item ini?')) deleteItem.mutate(item.id); }}>
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          <div className="space-y-2">
+            {items.map(item => (
+              <div key={item.id} className="border rounded-lg p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-[10px]">{item.source_type === 'product' ? 'Produk' : 'App'}</Badge>
+                    <span className="text-sm font-medium truncate">{item.title}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {item.discount_percent === 100 ? (
+                      <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
+                    ) : (
+                      <Badge className="bg-amber-500 text-white border-0">{item.discount_percent}%</Badge>
+                    )}
+                    {item.discount_code && <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{item.discount_code}</code>}
+                  </div>
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => { if (confirm('Hapus item ini?')) deleteItem.mutate(item.id); }}>
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
+              </div>
+            ))}
           </div>
         )}
       </div>
