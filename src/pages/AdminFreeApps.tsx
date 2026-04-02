@@ -92,6 +92,7 @@ export default function AdminFreeApps() {
   const { data: apps, isLoading, error } = useFreeApps();
   const queryClient = useQueryClient();
   const addToPortfolio = useAddToPortfolio();
+  const { data: portfolioTitles } = usePortfolioTitles();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
