@@ -9,7 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Pencil, Trash2, Package, ArrowLeft, Users, ShoppingBag, Upload } from 'lucide-react';
@@ -212,42 +212,28 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
         {itemsQuery.isLoading ? <Skeleton className="h-32 w-full" /> : items.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">Belum ada item. Tambahkan produk atau app sebagai bonus.</p>
         ) : (
-          <div className="border rounded-lg overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Diskon</TableHead>
-                  <TableHead>Kode</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map(item => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[10px]">{item.source_type === 'product' ? 'Produk' : 'App'}</Badge>
-                        <span className="text-sm font-medium">{item.title}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {item.discount_percent === 100 ? (
-                        <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
-                      ) : (
-                        <Badge className="bg-amber-500 text-white border-0">{item.discount_percent}%</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>{item.discount_code || '-'}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => { if (confirm('Hapus item ini?')) deleteItem.mutate(item.id); }}>
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          <div className="space-y-2">
+            {items.map(item => (
+              <div key={item.id} className="border rounded-lg p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-[10px]">{item.source_type === 'product' ? 'Produk' : 'App'}</Badge>
+                    <span className="text-sm font-medium truncate">{item.title}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {item.discount_percent === 100 ? (
+                      <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
+                    ) : (
+                      <Badge className="bg-amber-500 text-white border-0">{item.discount_percent}%</Badge>
+                    )}
+                    {item.discount_code && <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{item.discount_code}</code>}
+                  </div>
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => { if (confirm('Hapus item ini?')) deleteItem.mutate(item.id); }}>
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -256,12 +242,12 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4" /> Member ({members.length})</h3>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => { setBulkEmails(''); setBulkResult(null); setBulkDialogOpen(true); }}>
-              <Upload className="w-4 h-4 mr-1" /> Import Bulk
+              <Upload className="w-4 h-4 mr-1" /> Import
             </Button>
             <Button size="sm" onClick={() => setMemberDialogOpen(true)}>
-              <Plus className="w-4 h-4 mr-1" /> Tambah Member
+              <Plus className="w-4 h-4 mr-1" /> Tambah
             </Button>
           </div>
         </div>
@@ -269,31 +255,21 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
         {membersQuery.isLoading ? <Skeleton className="h-32 w-full" /> : members.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">Belum ada member. Tambahkan member yang berhak mendapatkan bonus ini.</p>
         ) : (
-          <div className="border rounded-lg overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nama</TableHead>
-                  <TableHead>Tier</TableHead>
-                  <TableHead>WhatsApp</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {members.map(m => (
-                  <TableRow key={m.id}>
-                    <TableCell className="font-medium">{m.full_name}</TableCell>
-                    <TableCell><TierBadge tier={(m.tier || 'free') as MemberTier} /></TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{m.whatsapp || '-'}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => { if (confirm('Hapus member dari bundle?')) removeMember.mutate(m.id); }}>
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          <div className="space-y-2">
+            {members.map(m => (
+              <div key={m.id} className="border rounded-lg p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0 space-y-1">
+                  <p className="font-medium text-sm truncate">{m.full_name}</p>
+                  <div className="flex items-center gap-2">
+                    <TierBadge tier={(m.tier || 'free') as MemberTier} />
+                    {m.whatsapp && <span className="text-xs text-muted-foreground">{m.whatsapp}</span>}
+                  </div>
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => { if (confirm('Hapus member dari bundle?')) removeMember.mutate(m.id); }}>
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
+              </div>
+            ))}
           </div>
         )}
       </div>
