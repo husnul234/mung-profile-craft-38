@@ -1,0 +1,1 @@
+ALTER TABLE public.affiliate_contests ADD COLUMN show_in_member boolean NOT NULL DEFAULT true;

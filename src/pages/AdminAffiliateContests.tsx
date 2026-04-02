@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Pencil, Trash2, Trophy, Eye } from 'lucide-react';
+import { Plus, Pencil, Trash2, Trophy, Eye, EyeOff } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import { Textarea } from '@/components/ui/textarea';
@@ -29,14 +29,14 @@ export default function AdminAffiliateContests() {
   const [leaderboardContestId, setLeaderboardContestId] = useState<string | null>(null);
 
   const [form, setForm] = useState({
-    title: '', description: '', start_date: '', end_date: '', is_active: true,
+    title: '', description: '', start_date: '', end_date: '', is_active: true, show_in_member: true,
     product_ids: [] as string[],
     daily_bonus: [{ rank: 1, bonus: 0 }] as BonusRow[],
     final_bonus: [{ rank: 1, bonus: 0 }] as BonusRow[],
   });
 
   const resetForm = () => setForm({
-    title: '', description: '', start_date: '', end_date: '', is_active: true,
+    title: '', description: '', start_date: '', end_date: '', is_active: true, show_in_member: true,
     product_ids: [], daily_bonus: [{ rank: 1, bonus: 0 }], final_bonus: [{ rank: 1, bonus: 0 }],
   });
 
@@ -45,6 +45,7 @@ export default function AdminAffiliateContests() {
     setEditId(c.id);
     setForm({
       title: c.title, description: c.description || '', is_active: c.is_active,
+      show_in_member: c.show_in_member ?? true,
       start_date: c.start_date?.substring(0, 10) || '',
       end_date: c.end_date?.substring(0, 10) || '',
       product_ids: [],
@@ -71,6 +72,7 @@ export default function AdminAffiliateContests() {
       daily_bonus: form.daily_bonus,
       final_bonus: form.final_bonus,
       is_active: form.is_active,
+      show_in_member: form.show_in_member,
       product_ids: form.product_ids,
     };
     if (editId) {
@@ -129,7 +131,10 @@ export default function AdminAffiliateContests() {
             <TableBody>
               {contests?.map(c => (
                 <TableRow key={c.id}>
-                  <TableCell className="font-medium">{c.title}</TableCell>
+                  <TableCell className="font-medium">
+                    {c.title}
+                    {!(c as any).show_in_member && <Badge variant="outline" className="ml-2 text-xs">Hidden</Badge>}
+                  </TableCell>
                   <TableCell className="text-sm">
                     {format(new Date(c.start_date), 'd MMM yyyy', { locale: localeId })} — {format(new Date(c.end_date), 'd MMM yyyy', { locale: localeId })}
                   </TableCell>
@@ -144,7 +149,10 @@ export default function AdminAffiliateContests() {
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => setLeaderboardContestId(c.id)}><Eye className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="sm" title={(c as any).show_in_member ? 'Sembunyikan dari member' : 'Tampilkan ke member'} onClick={() => updateContest.mutate({ id: c.id, title: c.title, start_date: c.start_date, end_date: c.end_date, daily_bonus: c.daily_bonus as any[], final_bonus: c.final_bonus as any[], is_active: c.is_active, show_in_member: !(c as any).show_in_member, product_ids: [] })}>
+                        {(c as any).show_in_member ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-muted-foreground" />}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setLeaderboardContestId(c.id)}><Trophy className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="sm" onClick={() => openEdit(c)}><Pencil className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="sm" onClick={() => setDeleteId(c.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
                     </div>
@@ -216,9 +224,15 @@ export default function AdminAffiliateContests() {
               <div><Label>Mulai</Label><Input type="date" value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))} /></div>
               <div><Label>Selesai</Label><Input type="date" value={form.end_date} onChange={e => setForm(f => ({ ...f, end_date: e.target.value }))} /></div>
             </div>
-            <div className="flex items-center gap-2">
-              <Switch checked={form.is_active} onCheckedChange={v => setForm(f => ({ ...f, is_active: v }))} />
-              <Label>Aktif</Label>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Switch checked={form.is_active} onCheckedChange={v => setForm(f => ({ ...f, is_active: v }))} />
+                <Label>Aktif</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch checked={form.show_in_member} onCheckedChange={v => setForm(f => ({ ...f, show_in_member: v }))} />
+                <Label>Tampil di Member</Label>
+              </div>
             </div>
 
             {/* Products */}

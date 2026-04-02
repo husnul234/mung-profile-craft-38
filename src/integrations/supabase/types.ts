@@ -98,6 +98,7 @@ export type Database = {
           final_bonus: Json
           id: string
           is_active: boolean
+          show_in_member: boolean
           start_date: string
           title: string
           updated_at: string
@@ -110,6 +111,7 @@ export type Database = {
           final_bonus?: Json
           id?: string
           is_active?: boolean
+          show_in_member?: boolean
           start_date: string
           title: string
           updated_at?: string
@@ -122,6 +124,7 @@ export type Database = {
           final_bonus?: Json
           id?: string
           is_active?: boolean
+          show_in_member?: boolean
           start_date?: string
           title?: string
           updated_at?: string
