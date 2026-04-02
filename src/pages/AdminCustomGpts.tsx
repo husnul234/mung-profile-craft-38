@@ -31,6 +31,7 @@ export default function AdminCustomGpts() {
   const { data: items, isLoading, error } = useCustomGpts();
   const queryClient = useQueryClient();
   const addToPortfolio = useAddToPortfolio();
+  const { data: portfolioTitles } = usePortfolioTitles();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CustomGpt | null>(null);
   const [deleteItem, setDeleteItem] = useState<CustomGpt | null>(null);
