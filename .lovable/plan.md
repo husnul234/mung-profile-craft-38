@@ -1,56 +1,33 @@
 
 
-# Fix: Member Menu Responsiveness, Sidebar, & Bonus Display
+# Enrich Admin Dashboard
 
-## 3 Issues to Fix
+Add three new sections below the existing stat cards.
 
-### 1. Member menu not responsive on mobile → Move to sidebar
-The current header has 3 nav buttons + TierBadge in a horizontal row that overflows on 360px screens (visible in screenshot — text gets cut off).
+## 1. Views & Clicks Trend Chart (7 days)
+- Query `analytics_views` and `analytics_clicks` grouped by date for last 7 days
+- Display as a line chart using Recharts (`ChartContainer` from `src/components/ui/chart.tsx`)
+- Two lines: Views (blue) and Clicks (orange)
+- X-axis: date, Y-axis: count
 
-**Solution**: Replace horizontal nav buttons with a hamburger menu that opens a `Sheet` sidebar (same pattern as AdminSidebar). Keep a compact header with just the title, hamburger button, and logout.
+## 2. Top Content (Most Clicked)
+- Query `analytics_clicks` for last 7 days, group by `item_title` + `section_name`, count, order desc, limit 10
+- Display as a simple ranked table/list with position number, title, section badge, and click count
 
-**File**: `src/components/member/MemberLayout.tsx`
-- Add `Menu` icon button (mobile) that opens a `Sheet` from the left
-- Sheet contains: user info, TierBadge, and nav links (Member Area, Affiliate, Bonus)
-- Desktop: show nav links inline in header (hidden on mobile)
-- Mobile: show hamburger + page title only
+## 3. Member Stats & Recent Signups
+- Query `member_profiles` for total count and count where `created_at >= today`
+- Query last 5 `member_profiles` ordered by `created_at desc`
+- Display: two mini stat cards (Total Members, New Today) + a list of recent signups with name and date
 
-### 2. Bundle bonus items missing discount code (e.g. "WEBPRO100")
-In `MemberBonus.tsx`, `renderBundleItemCard` line 122 has condition:
-```
-{item.discount_code && !isFree && (...)}
-```
-When `discount_percent = 100` (GRATIS), `isFree = true` → code is hidden even though admin entered "WEBPRO100".
+## File Changes
 
-**Fix**: Show discount code whenever it exists, regardless of free/paid status:
-```
-{item.discount_code && (...)}
-```
-Same fix needed in `renderBonusCard` (line 75) for global bonuses.
+### `src/pages/AdminDashboard.tsx`
+- Add 3 new `useQuery` hooks for trend data, top content, and member stats
+- Add Recharts line chart section using existing `ChartContainer`
+- Add top content list in a Card
+- Add member stats cards + recent signups list in a Card
+- Import `ChartContainer`, `ChartTooltip`, `ChartTooltipContent` from chart.tsx
+- Import `LineChart`, `Line`, `XAxis`, `YAxis` from recharts
 
-**File**: `src/pages/MemberBonus.tsx` — Remove `!isFree` condition from both card renderers.
-
-### 3. Bundle bonus link points to preview URL instead of purchase URL
-In `useBonusBundles.ts` line 300, for apps:
-```
-original_link: a.url  // This is the preview/app URL
-```
-Should be `a.access_url` (the purchase/buy link). Same issue in `useMemberBonuses.ts` line 73.
-
-The card then uses: `const link = item.custom_link || item.original_link || '#'`
-
-**Fix in 2 files**:
-- `src/hooks/useBonusBundles.ts` line 300: Change `a.url` → `a.access_url || a.url`
-- `src/hooks/useMemberBonuses.ts` line 73: Change `app?.url` → `app?.access_url || app?.url`
-
-This ensures the link goes to the purchase page when available, falling back to the app URL.
-
-## Summary of File Changes
-
-| File | Change |
-|------|--------|
-| `src/components/member/MemberLayout.tsx` | Add Sheet sidebar for mobile nav |
-| `src/pages/MemberBonus.tsx` | Remove `!isFree` from discount code display condition |
-| `src/hooks/useBonusBundles.ts` | Use `access_url` instead of `url` for apps |
-| `src/hooks/useMemberBonuses.ts` | Use `access_url` instead of `url` for apps |
+No database changes needed — all data comes from existing tables with existing RLS policies.
 
