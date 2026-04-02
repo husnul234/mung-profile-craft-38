@@ -99,6 +99,8 @@ const App = () => (
           <Route path="/admin/affiliate-payouts" element={<AdminAffiliatePayouts />} />
           <Route path="/admin/affiliate-contests" element={<AdminAffiliateContests />} />
           <Route path="/member/affiliate" element={<MemberAffiliate />} />
+          <Route path="/member/bonus" element={<MemberBonus />} />
+          <Route path="/admin/bonuses" element={<AdminBonuses />} />
           <Route path="/admin/lms" element={<AdminLmsCourses />} />
           <Route path="/admin/lms-students" element={<AdminLmsStudents />} />
           <Route path="/lms/login" element={<LmsLogin />} />

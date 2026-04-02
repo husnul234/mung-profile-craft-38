@@ -44,6 +44,10 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
               <Share2 className="w-4 h-4 mr-1" />
               Affiliate
             </Button>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/member/bonus')}>
+              <Gift className="w-4 h-4 mr-1" />
+              Bonus
+            </Button>
             {profile && <TierBadge tier={profile.tier as 'free' | 'premium' | 'vip'} />}
           </div>
           <div className="flex items-center gap-2">
