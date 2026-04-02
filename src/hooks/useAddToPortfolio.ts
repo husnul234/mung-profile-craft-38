@@ -42,8 +42,15 @@ export function useAddToPortfolio() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['portfolios'] });
+      queryClient.invalidateQueries({ queryKey: ['portfolio_titles'] });
       toast.success('Berhasil ditambahkan ke Portfolio!');
     },
-    onError: (error: any) => toast.error(`Gagal: ${error.message}`),
+    onError: (error: any) => {
+      if (error?.duplicate) {
+        toast.info(error.message);
+      } else {
+        toast.error(`Gagal: ${error.message}`);
+      }
+    },
   });
 }
