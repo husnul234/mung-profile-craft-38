@@ -40,6 +40,7 @@ const sidebarGroups = [
       { label: 'LMS / Kursus', path: '/admin/lms', icon: GraduationCap },
       { label: 'Siswa LMS', path: '/admin/lms-students', icon: Users },
       { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
+      { label: 'Bonus Member', path: '/admin/bonuses', icon: Gift },
     ],
   },
   {
