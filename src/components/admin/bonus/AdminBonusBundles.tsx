@@ -255,31 +255,21 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
         {membersQuery.isLoading ? <Skeleton className="h-32 w-full" /> : members.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">Belum ada member. Tambahkan member yang berhak mendapatkan bonus ini.</p>
         ) : (
-          <div className="border rounded-lg overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nama</TableHead>
-                  <TableHead>Tier</TableHead>
-                  <TableHead>WhatsApp</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {members.map(m => (
-                  <TableRow key={m.id}>
-                    <TableCell className="font-medium">{m.full_name}</TableCell>
-                    <TableCell><TierBadge tier={(m.tier || 'free') as MemberTier} /></TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{m.whatsapp || '-'}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => { if (confirm('Hapus member dari bundle?')) removeMember.mutate(m.id); }}>
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          <div className="space-y-2">
+            {members.map(m => (
+              <div key={m.id} className="border rounded-lg p-3 flex items-center justify-between gap-2">
+                <div className="min-w-0 space-y-1">
+                  <p className="font-medium text-sm truncate">{m.full_name}</p>
+                  <div className="flex items-center gap-2">
+                    <TierBadge tier={(m.tier || 'free') as MemberTier} />
+                    {m.whatsapp && <span className="text-xs text-muted-foreground">{m.whatsapp}</span>}
+                  </div>
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => { if (confirm('Hapus member dari bundle?')) removeMember.mutate(m.id); }}>
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
+              </div>
+            ))}
           </div>
         )}
       </div>

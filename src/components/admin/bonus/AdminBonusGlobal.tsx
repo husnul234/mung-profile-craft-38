@@ -85,55 +85,37 @@ const AdminBonusGlobal = () => {
       ) : bonuses.length === 0 ? (
         <p className="text-center text-muted-foreground py-12">Belum ada bonus global.</p>
       ) : (
-        <div className="border rounded-lg overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Sumber</TableHead>
-                <TableHead>Tier Min</TableHead>
-                <TableHead>Diskon</TableHead>
-                <TableHead>Kode</TableHead>
-                <TableHead>Aktif</TableHead>
-                <TableHead className="text-right">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {bonuses.map((bonus: any) => (
-                <TableRow key={bonus.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[10px]">
-                        {bonus.source_type === 'product' ? 'Produk' : 'App'}
-                      </Badge>
-                      <span className="text-sm font-medium">{bonus.title}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell><TierBadge tier={bonus.min_tier as MemberTier} /></TableCell>
-                  <TableCell>
-                    {bonus.discount_percent === 100 ? (
-                      <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
-                    ) : (
-                      <Badge className="bg-amber-500 text-white border-0">{bonus.discount_percent}%</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {bonus.discount_code ? <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{bonus.discount_code}</code> : '-'}
-                  </TableCell>
-                  <TableCell>
-                    <Switch checked={bonus.is_active} onCheckedChange={() => updateBonus.mutate({ id: bonus.id, is_active: !bonus.is_active })} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(bonus)}><Pencil className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => { if (confirm('Hapus bonus ini?')) deleteBonus.mutate(bonus.id); }}>
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <div className="space-y-2">
+          {bonuses.map((bonus: any) => (
+            <div key={bonus.id} className="border rounded-lg p-3 flex flex-col gap-2">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="text-[10px]">
+                    {bonus.source_type === 'product' ? 'Produk' : 'App'}
+                  </Badge>
+                  <span className="text-sm font-medium truncate">{bonus.title}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <TierBadge tier={bonus.min_tier as MemberTier} />
+                  {bonus.discount_percent === 100 ? (
+                    <Badge className="bg-emerald-500 text-white border-0">GRATIS</Badge>
+                  ) : (
+                    <Badge className="bg-amber-500 text-white border-0">{bonus.discount_percent}%</Badge>
+                  )}
+                  {bonus.discount_code && <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{bonus.discount_code}</code>}
+                </div>
+              </div>
+              <div className="flex items-center justify-between">
+                <Switch checked={bonus.is_active} onCheckedChange={() => updateBonus.mutate({ id: bonus.id, is_active: !bonus.is_active })} />
+                <div className="flex gap-1 shrink-0">
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(bonus)}><Pencil className="w-4 h-4" /></Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm('Hapus bonus ini?')) deleteBonus.mutate(bonus.id); }}>
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
