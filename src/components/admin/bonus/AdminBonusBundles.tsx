@@ -242,12 +242,12 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4" /> Member ({members.length})</h3>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => { setBulkEmails(''); setBulkResult(null); setBulkDialogOpen(true); }}>
-              <Upload className="w-4 h-4 mr-1" /> Import Bulk
+              <Upload className="w-4 h-4 mr-1" /> Import
             </Button>
             <Button size="sm" onClick={() => setMemberDialogOpen(true)}>
-              <Plus className="w-4 h-4 mr-1" /> Tambah Member
+              <Plus className="w-4 h-4 mr-1" /> Tambah
             </Button>
           </div>
         </div>
