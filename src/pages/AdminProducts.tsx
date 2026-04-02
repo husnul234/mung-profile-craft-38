@@ -49,7 +49,7 @@ interface ProductItem {
   is_active: boolean;
 }
 
-const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onEdit, onDelete, onAddToPortfolio }: {
+const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onEdit, onDelete, onAddToPortfolio, isInPortfolio }: {
   item: ProductItem;
   index: number;
   totalItems: number;
@@ -58,6 +58,7 @@ const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onE
   onEdit: (item: ProductItem) => void;
   onDelete: (item: ProductItem) => void;
   onAddToPortfolio: (item: ProductItem) => void;
+  isInPortfolio: boolean;
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
