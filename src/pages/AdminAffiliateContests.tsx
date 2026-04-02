@@ -72,6 +72,7 @@ export default function AdminAffiliateContests() {
       daily_bonus: form.daily_bonus,
       final_bonus: form.final_bonus,
       is_active: form.is_active,
+      show_in_member: form.show_in_member,
       product_ids: form.product_ids,
     };
     if (editId) {

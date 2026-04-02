@@ -144,6 +144,7 @@ export function useRecentContests() {
         .from('affiliate_contests')
         .select('*')
         .eq('is_active', true)
+        .eq('show_in_member', true)
         .lt('end_date', now.toISOString())
         .gte('end_date', thirtyDaysAgo)
         .order('end_date', { ascending: false });
