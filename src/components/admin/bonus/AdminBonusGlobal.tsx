@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { TierBadge } from '@/components/member/TierBadge';
+import BonusTextManager from '@/components/admin/bonus/BonusTextManager';
 
 type MemberTier = 'free' | 'premium' | 'vip';
 
@@ -168,6 +169,11 @@ const AdminBonusGlobal = () => {
               <Label>Urutan</Label>
               <Input type="number" value={form.order_index} onChange={e => setForm({ ...form, order_index: Number(e.target.value) })} />
             </div>
+            {editId && (
+              <div className="border-t pt-4">
+                <BonusTextManager bonusType="global" bonusId={editId} />
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Batal</Button>

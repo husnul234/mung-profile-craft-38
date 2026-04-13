@@ -9,8 +9,11 @@ import { Button } from '@/components/ui/button';
 import { TierBadge } from '@/components/member/TierBadge';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Gift, Lock, ExternalLink, Copy, Tag, Package } from 'lucide-react';
+import { Gift, Lock, ExternalLink, Copy, Tag, Package, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import type { BonusTextContent } from '@/hooks/useBonusTextContents';
 
 type MemberTier = 'free' | 'premium' | 'vip';
 
@@ -28,10 +31,45 @@ const MemberBonusPage = () => {
   const { toast } = useToast();
   const myBundlesQuery = useMyBonusBundles();
   const [lockedDialog, setLockedDialog] = useState<{ open: boolean; tier: string }>({ open: false, tier: '' });
+  const [expandedTexts, setExpandedTexts] = useState<Set<string>>(new Set());
 
   const userTier = (profile?.tier || 'free') as MemberTier;
   const bonuses = bonusesQuery.data || [];
   const myBundles = myBundlesQuery.data || [];
+
+  // Fetch all bonus text contents for global bonuses and bundle items
+  const allBonusIds = [
+    ...bonuses.map(b => b.id),
+    ...myBundles.flatMap((bundle: any) => (bundle.items || []).map((i: any) => i.id)),
+  ];
+
+  const textsQuery = useQuery({
+    queryKey: ['member-bonus-texts', allBonusIds.join(',')],
+    enabled: allBonusIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('bonus_text_contents' as any)
+        .select('*')
+        .in('bonus_id', allBonusIds)
+        .order('order_index');
+      if (error) throw error;
+      return data as unknown as BonusTextContent[];
+    },
+  });
+
+  const textsByBonusId = (textsQuery.data || []).reduce((acc, t) => {
+    if (!acc[t.bonus_id]) acc[t.bonus_id] = [];
+    acc[t.bonus_id].push(t);
+    return acc;
+  }, {} as Record<string, BonusTextContent[]>);
+
+  const toggleExpand = (id: string) => {
+    setExpandedTexts(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
 
   const whatsappLink = profileConfig?.whatsapp
     ? `https://wa.me/${profileConfig.whatsapp.replace(/[^0-9]/g, '')}?text=Halo%20admin,%20saya%20ingin%20upgrade%20membership%20saya.`
@@ -40,6 +78,41 @@ const MemberBonusPage = () => {
   const copyCode = (code: string) => {
     navigator.clipboard.writeText(code);
     toast({ title: 'Kode diskon disalin!', description: code });
+  };
+
+  const copyText = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: 'Disalin!', description: label });
+  };
+
+  const renderBonusTexts = (bonusId: string, hasAccess: boolean) => {
+    const texts = textsByBonusId[bonusId];
+    if (!texts || texts.length === 0 || !hasAccess) return null;
+    const isExpanded = expandedTexts.has(bonusId);
+    return (
+      <div className="space-y-1.5 pt-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full justify-between text-xs h-7 px-2"
+          onClick={() => toggleExpand(bonusId)}
+        >
+          <span className="flex items-center gap-1"><FileText className="w-3 h-3" /> {texts.length} Teks Bonus</span>
+          {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+        </Button>
+        {isExpanded && texts.map(t => (
+          <div key={t.id} className="border rounded-lg p-2.5 space-y-1 bg-muted/30">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-medium">{t.title}</p>
+              <Button variant="outline" size="sm" className="h-6 px-2 text-[10px] shrink-0" onClick={() => copyText(t.content, t.title)}>
+                <Copy className="w-3 h-3 mr-1" /> Copy
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground whitespace-pre-wrap line-clamp-4">{t.content}</p>
+          </div>
+        ))}
+      </div>
+    );
   };
 
   const renderBonusCard = (bonus: MemberBonus) => {
@@ -81,6 +154,7 @@ const MemberBonusPage = () => {
               <Button size="sm" className="w-full" asChild>
                 <a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-3 h-3 mr-1" />{isFree ? 'Akses Gratis' : 'Beli dengan Diskon'}</a>
               </Button>
+              {renderBonusTexts(bonus.id, true)}
             </div>
           ) : (
             <Button variant="secondary" size="sm" className="w-full" onClick={() => setLockedDialog({ open: true, tier: bonus.min_tier })}>
@@ -128,6 +202,7 @@ const MemberBonusPage = () => {
             <Button size="sm" className="w-full" asChild>
               <a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-3 h-3 mr-1" />{isFree ? 'Akses Gratis' : 'Beli dengan Diskon'}</a>
             </Button>
+            {renderBonusTexts(item.id, true)}
           </div>
         </div>
       </div>

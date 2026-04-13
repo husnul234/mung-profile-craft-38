@@ -537,6 +537,36 @@ export type Database = {
         }
         Relationships: []
       }
+      bonus_text_contents: {
+        Row: {
+          bonus_id: string
+          bonus_type: string
+          content: string
+          created_at: string
+          id: string
+          order_index: number
+          title: string
+        }
+        Insert: {
+          bonus_id: string
+          bonus_type: string
+          content: string
+          created_at?: string
+          id?: string
+          order_index?: number
+          title: string
+        }
+        Update: {
+          bonus_id?: string
+          bonus_type?: string
+          content?: string
+          created_at?: string
+          id?: string
+          order_index?: number
+          title?: string
+        }
+        Relationships: []
+      }
       content_blocks: {
         Row: {
           content: Json

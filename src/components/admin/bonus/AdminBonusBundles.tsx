@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Pencil, Trash2, Package, ArrowLeft, Users, ShoppingBag, Upload, Search, Eye } from 'lucide-react';
 import { TierBadge } from '@/components/member/TierBadge';
+import BonusTextManager from '@/components/admin/bonus/BonusTextManager';
 import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -429,6 +430,9 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
             <div>
               <Label>Link Khusus (opsional)</Label>
               <Input value={editItemForm.custom_link} onChange={e => setEditItemForm({ ...editItemForm, custom_link: e.target.value })} />
+            </div>
+            <div className="border-t pt-4">
+              <BonusTextManager bonusType="bundle_item" bonusId={editItemForm.id} />
             </div>
           </div>
           <DialogFooter>
