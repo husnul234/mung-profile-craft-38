@@ -154,6 +154,7 @@ const MemberBonusPage = () => {
               <Button size="sm" className="w-full" asChild>
                 <a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-3 h-3 mr-1" />{isFree ? 'Akses Gratis' : 'Beli dengan Diskon'}</a>
               </Button>
+              {renderBonusTexts(bonus.id, true)}
             </div>
           ) : (
             <Button variant="secondary" size="sm" className="w-full" onClick={() => setLockedDialog({ open: true, tier: bonus.min_tier })}>
