@@ -9,8 +9,11 @@ import { Button } from '@/components/ui/button';
 import { TierBadge } from '@/components/member/TierBadge';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Gift, Lock, ExternalLink, Copy, Tag, Package } from 'lucide-react';
+import { Gift, Lock, ExternalLink, Copy, Tag, Package, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import type { BonusTextContent } from '@/hooks/useBonusTextContents';
 
 type MemberTier = 'free' | 'premium' | 'vip';
 
