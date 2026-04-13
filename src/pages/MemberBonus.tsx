@@ -31,10 +31,45 @@ const MemberBonusPage = () => {
   const { toast } = useToast();
   const myBundlesQuery = useMyBonusBundles();
   const [lockedDialog, setLockedDialog] = useState<{ open: boolean; tier: string }>({ open: false, tier: '' });
+  const [expandedTexts, setExpandedTexts] = useState<Set<string>>(new Set());
 
   const userTier = (profile?.tier || 'free') as MemberTier;
   const bonuses = bonusesQuery.data || [];
   const myBundles = myBundlesQuery.data || [];
+
+  // Fetch all bonus text contents for global bonuses and bundle items
+  const allBonusIds = [
+    ...bonuses.map(b => b.id),
+    ...myBundles.flatMap((bundle: any) => (bundle.items || []).map((i: any) => i.id)),
+  ];
+
+  const textsQuery = useQuery({
+    queryKey: ['member-bonus-texts', allBonusIds.join(',')],
+    enabled: allBonusIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('bonus_text_contents' as any)
+        .select('*')
+        .in('bonus_id', allBonusIds)
+        .order('order_index');
+      if (error) throw error;
+      return data as unknown as BonusTextContent[];
+    },
+  });
+
+  const textsByBonusId = (textsQuery.data || []).reduce((acc, t) => {
+    if (!acc[t.bonus_id]) acc[t.bonus_id] = [];
+    acc[t.bonus_id].push(t);
+    return acc;
+  }, {} as Record<string, BonusTextContent[]>);
+
+  const toggleExpand = (id: string) => {
+    setExpandedTexts(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
 
   const whatsappLink = profileConfig?.whatsapp
     ? `https://wa.me/${profileConfig.whatsapp.replace(/[^0-9]/g, '')}?text=Halo%20admin,%20saya%20ingin%20upgrade%20membership%20saya.`
