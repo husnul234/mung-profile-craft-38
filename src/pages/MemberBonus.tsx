@@ -80,6 +80,41 @@ const MemberBonusPage = () => {
     toast({ title: 'Kode diskon disalin!', description: code });
   };
 
+  const copyText = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: 'Disalin!', description: label });
+  };
+
+  const renderBonusTexts = (bonusId: string, hasAccess: boolean) => {
+    const texts = textsByBonusId[bonusId];
+    if (!texts || texts.length === 0 || !hasAccess) return null;
+    const isExpanded = expandedTexts.has(bonusId);
+    return (
+      <div className="space-y-1.5 pt-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-full justify-between text-xs h-7 px-2"
+          onClick={() => toggleExpand(bonusId)}
+        >
+          <span className="flex items-center gap-1"><FileText className="w-3 h-3" /> {texts.length} Teks Bonus</span>
+          {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+        </Button>
+        {isExpanded && texts.map(t => (
+          <div key={t.id} className="border rounded-lg p-2.5 space-y-1 bg-muted/30">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-medium">{t.title}</p>
+              <Button variant="outline" size="sm" className="h-6 px-2 text-[10px] shrink-0" onClick={() => copyText(t.content, t.title)}>
+                <Copy className="w-3 h-3 mr-1" /> Copy
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground whitespace-pre-wrap line-clamp-4">{t.content}</p>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   const renderBonusCard = (bonus: MemberBonus) => {
     const hasAccess = tierGte(userTier, bonus.min_tier);
     const isFree = bonus.discount_percent === 100;
