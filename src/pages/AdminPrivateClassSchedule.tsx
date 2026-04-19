@@ -153,27 +153,36 @@ const AdminPrivateClassSchedule = () => {
                 </SelectContent>
               </Select>
             </div>
-            {dialog.data.status !== 'available' && (
-              <div>
-                <Label>Assign ke Enrollment (opsional)</Label>
-                <Select value={dialog.data.enrollment_id || 'none'} onValueChange={v => {
-                  if (v === 'none') {
-                    setDialog(p => ({ ...p, data: { ...p.data, enrollment_id: null, student_id: null } }));
-                  } else {
-                    const en = enrollments.find(e => e.id === v);
-                    setDialog(p => ({ ...p, data: { ...p.data, enrollment_id: v, student_id: en?.member_id ?? null } }));
-                  }
-                }}>
-                  <SelectTrigger><SelectValue placeholder="Pilih enrollment..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">— Tidak ada —</SelectItem>
-                    {enrollmentsForProgram(dialog.data.program_id).map(e => (
-                      <SelectItem key={e.id} value={e.id}>{e.member?.full_name} — {e.program?.title} (sisa {e.sessions_remaining})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            <div>
+              <Label>Assign Siswa (opsional)</Label>
+              <Select value={dialog.data.enrollment_id || 'none'} onValueChange={v => {
+                if (v === 'none') {
+                  setDialog(p => ({ ...p, data: { ...p.data, enrollment_id: null, student_id: null, status: 'available' } }));
+                } else {
+                  const en = enrollments.find(e => e.id === v);
+                  setDialog(p => ({
+                    ...p,
+                    data: {
+                      ...p.data,
+                      enrollment_id: v,
+                      student_id: en?.member_id ?? null,
+                      // auto isi program dari enrollment & set status booked
+                      program_id: p.data.program_id ?? en?.program_id ?? null,
+                      status: p.data.status === 'available' || !p.data.status ? 'booked' : p.data.status,
+                    },
+                  }));
+                }
+              }}>
+                <SelectTrigger><SelectValue placeholder="— Belum assign (slot kosong) —" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">— Belum assign (slot kosong) —</SelectItem>
+                  {enrollmentsForProgram(dialog.data.program_id).map(e => (
+                    <SelectItem key={e.id} value={e.id}>{e.member?.full_name} — {e.program?.title} (sisa {e.sessions_remaining})</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">Pilih siswa untuk langsung jadwalkan sesi. Status otomatis "booked".</p>
+            </div>
             <div><Label>Nomor Sesi (opsional)</Label><Input type="number" value={dialog.data.session_number ?? ''} onChange={e => setDialog(p => ({ ...p, data: { ...p.data, session_number: e.target.value ? parseInt(e.target.value) : null } }))} /></div>
             <div><Label>Link Google Meet</Label><Input value={dialog.data.meet_link || ''} onChange={e => setDialog(p => ({ ...p, data: { ...p.data, meet_link: e.target.value } }))} placeholder="https://meet.google.com/..." /></div>
             <div><Label>Link Materi</Label><Input value={dialog.data.materials_url || ''} onChange={e => setDialog(p => ({ ...p, data: { ...p.data, materials_url: e.target.value } }))} placeholder="https://..." /></div>
