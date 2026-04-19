@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy, CalendarDays, UserCheck } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const sidebarGroups = [
@@ -39,6 +39,9 @@ const sidebarGroups = [
       { label: 'Members', path: '/admin/members', icon: Users },
       { label: 'LMS / Kursus', path: '/admin/lms', icon: GraduationCap },
       { label: 'Siswa LMS', path: '/admin/lms-students', icon: Users },
+      { label: 'Sesi Privat - Program', path: '/admin/private-classes', icon: GraduationCap },
+      { label: 'Sesi Privat - Jadwal', path: '/admin/private-class-schedule', icon: CalendarDays },
+      { label: 'Sesi Privat - Siswa', path: '/admin/private-class-students', icon: UserCheck },
       { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
       { label: 'Bonus Member', path: '/admin/bonuses', icon: Gift },
     ],

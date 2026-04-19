@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2, Gift, Menu } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift, Menu, GraduationCap } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -12,6 +12,7 @@ const navItems = [
   { label: 'Member Area', icon: LayoutDashboard, path: '/member/dashboard' },
   { label: 'Affiliate', icon: Share2, path: '/member/affiliate' },
   { label: 'Bonus', icon: Gift, path: '/member/bonus' },
+  { label: 'Sesi Privat', icon: GraduationCap, path: '/member/private-class' },
 ];
 
 export function MemberLayout({ children }: { children: React.ReactNode }) {

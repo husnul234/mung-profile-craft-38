@@ -1010,6 +1010,166 @@ export type Database = {
         }
         Relationships: []
       }
+      private_class_enrollments: {
+        Row: {
+          enrolled_at: string
+          id: string
+          member_id: string
+          notes: string | null
+          program_id: string
+          sessions_remaining: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          enrolled_at?: string
+          id?: string
+          member_id: string
+          notes?: string | null
+          program_id: string
+          sessions_remaining?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          enrolled_at?: string
+          id?: string
+          member_id?: string
+          notes?: string | null
+          program_id?: string
+          sessions_remaining?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_class_enrollments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_class_enrollments_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      private_class_programs: {
+        Row: {
+          created_at: string
+          description: string | null
+          duration_minutes: number
+          id: string
+          image_url: string | null
+          is_active: boolean
+          order_index: number
+          price: number | null
+          title: string
+          total_sessions: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          order_index?: number
+          price?: number | null
+          title: string
+          total_sessions?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          duration_minutes?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          order_index?: number
+          price?: number | null
+          title?: string
+          total_sessions?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      private_class_slots: {
+        Row: {
+          created_at: string
+          end_time: string
+          enrollment_id: string | null
+          id: string
+          materials_url: string | null
+          meet_link: string | null
+          notes: string | null
+          program_id: string | null
+          session_number: number | null
+          start_time: string
+          status: string
+          student_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          end_time: string
+          enrollment_id?: string | null
+          id?: string
+          materials_url?: string | null
+          meet_link?: string | null
+          notes?: string | null
+          program_id?: string | null
+          session_number?: number | null
+          start_time: string
+          status?: string
+          student_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          enrollment_id?: string | null
+          id?: string
+          materials_url?: string | null
+          meet_link?: string | null
+          notes?: string | null
+          program_id?: string | null
+          session_number?: number | null
+          start_time?: string
+          status?: string
+          student_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_class_slots_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_class_slots_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_class_slots_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "member_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_commissions: {
         Row: {
           commission_percent: number
