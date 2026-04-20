@@ -1,133 +1,64 @@
 
 
-# Fitur Sesi Privat 1-on-1
+# Upgrade Sesi Privat: Konsolidasi Menu, Kalender, UX Member, Sidebar
 
-## Brainstorm & Keputusan Arsitektur
+## 1. Konsolidasi Menu Admin Sesi Privat (3 → 1)
+Gabungkan **Sesi Privat - Program / Jadwal / Siswa** menjadi **satu menu "Sesi Privat"** dengan 3 tab di dalam satu halaman.
 
-### Apakah perlu menu baru atau gabung dengan LMS?
-**Jawaban: Menu baru, terpisah dari LMS.**
+- Hapus 3 entry menu di `AdminSidebar.tsx` → ganti 1 entry "Sesi Privat" → `/admin/private-classes`
+- Halaman baru `AdminPrivateClasses.tsx` (refactor) berisi `<Tabs>`:
+  - Tab **Jadwal** (default — yang paling sering dipakai) → kalender
+  - Tab **Program** → CRUD program
+  - Tab **Siswa** → enrollment manager
+- Hapus route `/admin/private-class-schedule` dan `/admin/private-class-students` dari `App.tsx`, redirect ke `/admin/private-classes`
 
-Alasan:
-- **LMS** = self-paced learning (kursus, pelajaran teks/video) — untuk **siswa LMS** (tabel `lms_students`, terpisah dari member promosi)
-- **Sesi Privat** = jadwal 1-on-1 dengan guru (booking, Google Meet, materi per sesi) — untuk **member promosi** (tabel `member_profiles`)
-- Audience berbeda, model data berbeda (waktu/jadwal vs konten statis), alur berbeda (booking vs browsing). Menggabungkan akan membingungkan UI dan menyulitkan RLS.
+## 2. Upgrade Schedule ke UI Kalender
+Ganti list view di tab **Jadwal** dengan kalender bulanan visual.
 
-Naming: **"Sesi Privat"** (atau "Kelas Privat") dengan menu di sidebar admin & member.
+- Library: **`react-day-picker`** (sudah terpasang via shadcn `Calendar`) — render mode `multiple` dengan custom `DayContent` untuk dot indicator per status
+- Layout:
+  - **Kiri**: Calendar grid bulanan. Tiap tanggal punya dot warna: hijau (available), biru (booked), abu (completed), merah (cancelled). Klik tanggal → highlight
+  - **Kanan**: Panel "Slot tanggal X" — list slot di hari yg dipilih + tombol "+ Tambah Slot di tanggal ini"
+- Mobile: stack vertikal (kalender atas, panel bawah)
+- Tombol global "+ Tambah Slot" tetap ada di header
+- Reuse dialog form yang sudah ada
 
----
+## 3. Perbaiki UX Member (`MemberPrivateClass.tsx`)
+Masalah saat ini: tab membingungkan, "Belum ada slot kosong" muncul tanpa konteks, tidak jelas alur booking.
 
-## Model Data (3 tabel baru)
+Redesign:
+- **Header**: judul + ringkasan ("Anda terdaftar di N program, total sisa M sesi")
+- **Section 1 — "Sesi Saya Mendatang"** (paling penting, di atas):
+  - Card per sesi booked/upcoming: tanggal & jam besar, nama program, tombol **"Join Google Meet"** (primary, disabled jika link belum ada), link materi, badge status
+  - Empty state: "Belum ada sesi terjadwal. Pilih slot di bawah untuk booking."
+- **Section 2 — "Booking Slot Baru"**:
+  - Mini-kalender dengan dot pada tanggal yg ada slot available
+  - Klik tanggal → list slot kosong tanggal itu → tombol "Book sesi ini" (jika punya sisa sesi)
+  - Filter program (chip)
+  - Empty state jelas: "Guru belum membuka slot. Cek lagi nanti."
+- **Section 3 — Riwayat** (collapsible, di bawah): sesi yang `completed`
+- Hapus struktur Tabs yang membingungkan, pakai sections vertikal
 
-### 1. `private_class_programs` — Jenis kelas/materi (CRUD admin)
-```
-id, title, description, image_url, duration_minutes (default 60),
-total_sessions (jumlah sesi termasuk dalam paket, default 1),
-price (opsional, info), is_active, order_index, created_at, updated_at
-```
-Contoh: "Belajar Bikin Aplikasi dengan AI", "Kelas Canva Pro", dll.
+## 4. Pindah Nav Member ke Sidebar (Desktop)
+Saat ini `MemberLayout` pakai top-nav horizontal (Member Area / Affiliate / Bonus / Sesi Privat) yang sempit di desktop.
 
-### 2. `private_class_slots` — Slot waktu yang guru sediakan
-```
-id, program_id (FK ke programs, nullable jika slot generic),
-start_time (timestamptz), end_time (timestamptz),
-status ('available' | 'booked' | 'completed' | 'cancelled'),
-student_id (FK ke member_profiles, nullable saat available),
-meet_link, materials_url (link download materi),
-notes (catatan guru/siswa), session_number (sesi ke-berapa),
-created_at, updated_at
-```
-Slot inilah yang menentukan "jam kosong vs terisi".
+- Refactor `MemberLayout.tsx` pakai shadcn `Sidebar` (`SidebarProvider`, `Sidebar`, `SidebarTrigger`)
+- **Desktop (md+)**: sidebar kiri permanen `collapsible="icon"`, header tipis dengan SidebarTrigger + nama user + logout
+- **Mobile (<md)**: sidebar offcanvas, trigger di header (tetap bisa diakses); top-nav lama dihapus
+- Nav items pindah ke `SidebarMenu` dengan `NavLink` + active state highlight
+- Group sidebar: "Menu Utama" (Member Area, Sesi Privat), "Promosi" (Affiliate, Bonus)
 
-### 3. `private_class_enrollments` — Pendaftaran siswa ke program
-```
-id, member_id (FK member_profiles), program_id (FK programs),
-sessions_remaining (sisa sesi yang bisa di-book),
-status ('active' | 'completed' | 'cancelled'),
-enrolled_at, notes
-```
-Admin mendaftarkan member ke program → member bisa booking slot sampai jatah habis.
+## File yang Diubah
+- `src/components/admin/AdminSidebar.tsx` — gabung 3 menu jadi 1
+- `src/App.tsx` — hapus 2 route lama, redirect
+- `src/pages/AdminPrivateClasses.tsx` — refactor jadi tabbed page (Jadwal/Program/Siswa)
+- `src/pages/AdminPrivateClassSchedule.tsx` — convert ke calendar view (atau jadi komponen `<ScheduleCalendar />` dipakai di tab)
+- Hapus/arsipkan `AdminPrivateClassStudents.tsx` (logic pindah ke tab)
+- `src/pages/MemberPrivateClass.tsx` — redesign sections-based
+- `src/components/member/MemberLayout.tsx` — refactor ke shadcn Sidebar
 
----
-
-## Alur Penggunaan
-
-### Admin (guru):
-1. **CRUD Program**: buat program "Belajar Aplikasi AI" (misal 4 sesi @60menit)
-2. **Kelola Siswa**: pilih dari daftar member yang sudah ada → enroll ke program tertentu
-3. **Atur Jadwal Slot**: 
-   - Buat slot kosong (e.g. Senin 19:00–20:00) → status `available`
-   - Atau langsung assign slot ke siswa tertentu
-4. **Kelola sesi aktif**: isi link Google Meet, upload/link materi per slot
-5. **Lihat kalender**: semua slot tampak, mana available/booked
-
-### Siswa (member):
-1. Login member → menu baru **"Sesi Privat"**
-2. Lihat program yang sudah di-enroll + sisa sesi
-3. **Lihat slot kosong** dari guru → klik untuk booking
-4. **Lihat jadwal sesi sendiri**: tanggal, jam, link Google Meet, link materi
-5. Riwayat sesi yang sudah selesai
-
----
-
-## UI Components Baru
-
-### Admin
-- `/admin/private-classes` — CRUD programs
-- `/admin/private-class-schedule` — kalender slot (list view + form tambah slot bulk)
-- `/admin/private-class-students` — daftar enrollment (assign member ke program)
-
-### Member
-- `/member/private-class` — dashboard sesi: 
-  - Tab "Jadwal Saya" (sesi yang sudah di-book, lengkap dengan link Meet & materi)
-  - Tab "Booking Slot" (slot available dari guru, filter per program)
-  - Tab "Riwayat" (sesi selesai)
-
-Tambah link **"Sesi Privat"** di MemberLayout navItems & AdminSidebar (group MEMBER & PROMOSI).
-
----
-
-## Pilihan UI Kalender vs List
-**Rekomendasi: List view dulu (MVP)** — slot ditampilkan sebagai kartu dikelompokkan per tanggal. Lebih cepat dibangun, mobile-friendly. Kalender visual bisa ditambah later jika perlu.
-
----
-
-## RLS Policies
-- `private_class_programs`: admin full, member SELECT yang `is_active`
-- `private_class_slots`: 
-  - admin full
-  - member SELECT slot `available` (untuk lihat jam kosong) + slot miliknya sendiri
-  - member UPDATE hanya untuk booking slot available (set `student_id` = dirinya, status → `booked`)
-- `private_class_enrollments`: admin full, member SELECT miliknya sendiri
-
----
-
-## File yang akan dibuat
-
-**Database**: 1 migration — 3 tabel + RLS policies + trigger untuk auto-decrement `sessions_remaining` saat booking.
-
-**Hooks**: 
-- `src/hooks/usePrivateClassPrograms.ts`
-- `src/hooks/usePrivateClassSlots.ts`
-- `src/hooks/usePrivateClassEnrollments.ts`
-
-**Pages Admin**:
-- `src/pages/AdminPrivateClasses.tsx` (CRUD program)
-- `src/pages/AdminPrivateClassSchedule.tsx` (kalender slot)
-- `src/pages/AdminPrivateClassStudents.tsx` (enrollment manager)
-
-**Pages Member**:
-- `src/pages/MemberPrivateClass.tsx` (3 tab: jadwal/booking/riwayat)
-
-**Edits**:
-- `src/App.tsx` — 4 route baru
-- `src/components/admin/AdminSidebar.tsx` — menu "Sesi Privat" 
-- `src/components/member/MemberLayout.tsx` — nav "Sesi Privat"
-
----
-
-## Pertanyaan untuk dikonfirmasi sebelum eksekusi
-1. **Booking flow**: siswa book sendiri slot kosong, atau hanya admin yang assign slot ke siswa?
-2. **Sistem kuota**: pakai `sessions_remaining` per enrollment (paket berbayar), atau bebas booking selama enrolled?
-3. **Notifikasi**: perlu reminder otomatis (email/WA) sebelum sesi? (Bisa skip dulu untuk MVP)
-4. **Materi per sesi**: cukup link URL, atau perlu upload file ke storage?
+## Catatan Teknis
+- Calendar pakai `Calendar` dari `@/components/ui/calendar` (sudah ada) dengan `modifiers` untuk warna per status
+- Sidebar member pakai `defaultOpen` true di desktop, false di mobile
+- Active route detection pakai `useLocation`
 
