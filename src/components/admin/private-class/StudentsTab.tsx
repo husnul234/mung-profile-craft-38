@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react';
-import { AdminLayout } from '@/components/admin/AdminLayout';
 import { usePrivateClassEnrollments, type EnrollmentRow } from '@/hooks/usePrivateClassEnrollments';
 import { usePrivateClassPrograms } from '@/hooks/usePrivateClassPrograms';
 import { useQuery } from '@tanstack/react-query';
@@ -13,9 +12,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, Users, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search } from 'lucide-react';
 
-const AdminPrivateClassStudents = () => {
+export const StudentsTab = () => {
   const { enrollments, isLoading, upsert, remove } = usePrivateClassEnrollments();
   const { programs } = usePrivateClassPrograms();
   const { data: members = [] } = useQuery({
@@ -44,53 +43,47 @@ const AdminPrivateClassStudents = () => {
   }, [enrollments, search]);
 
   return (
-    <AdminLayout title="Sesi Privat - Siswa">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-3">
-            <Users className="w-6 h-6" />
-            <h1 className="text-2xl font-bold">Pendaftaran Siswa</h1>
-            {enrollments && <Badge variant="secondary">{enrollments.length}</Badge>}
-          </div>
-          <Button onClick={openNew}><Plus className="w-4 h-4 mr-1" /> Daftarkan Siswa</Button>
-        </div>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <p className="text-sm text-muted-foreground">{enrollments.length} pendaftaran</p>
+        <Button onClick={openNew} size="sm"><Plus className="w-4 h-4 mr-1" /> Daftarkan Siswa</Button>
+      </div>
 
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Cari siswa atau program..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
-        </div>
+      <div className="relative">
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Input placeholder="Cari siswa atau program..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
+      </div>
 
-        {isLoading ? (
-          <div className="space-y-2">{[1,2,3].map(i => <Skeleton key={i} className="h-16 w-full" />)}</div>
-        ) : filtered.length === 0 ? (
-          <p className="text-center py-12 text-muted-foreground">Belum ada pendaftaran.</p>
-        ) : (
-          <div className="space-y-2">
-            {filtered.map(e => (
-              <div key={e.id} className="border rounded-lg p-3 flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium truncate">{e.member?.full_name || '-'}</p>
-                  <p className="text-xs text-muted-foreground truncate">{e.program?.title || '-'}</p>
-                  <div className="flex gap-2 mt-1">
-                    <Badge variant="outline" className="text-xs">Sisa: {e.sessions_remaining}</Badge>
-                    <Badge variant={e.status === 'active' ? 'default' : 'secondary'} className="text-xs">{e.status}</Badge>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(e)}><Pencil className="w-4 h-4" /></Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="w-4 h-4" /></Button></AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader><AlertDialogTitle>Hapus pendaftaran?</AlertDialogTitle><AlertDialogDescription>Pendaftaran ini akan dihapus permanen.</AlertDialogDescription></AlertDialogHeader>
-                      <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(e.id)}>Hapus</AlertDialogAction></AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+      {isLoading ? (
+        <div className="space-y-2">{[1,2,3].map(i => <Skeleton key={i} className="h-16 w-full" />)}</div>
+      ) : filtered.length === 0 ? (
+        <p className="text-center py-12 text-muted-foreground">Belum ada pendaftaran.</p>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map(e => (
+            <div key={e.id} className="border rounded-lg p-3 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium truncate">{e.member?.full_name || '-'}</p>
+                <p className="text-xs text-muted-foreground truncate">{e.program?.title || '-'}</p>
+                <div className="flex gap-2 mt-1">
+                  <Badge variant="outline" className="text-xs">Sisa: {e.sessions_remaining}</Badge>
+                  <Badge variant={e.status === 'active' ? 'default' : 'secondary'} className="text-xs">{e.status}</Badge>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <Button variant="ghost" size="icon" onClick={() => openEdit(e)}><Pencil className="w-4 h-4" /></Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="w-4 h-4" /></Button></AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader><AlertDialogTitle>Hapus pendaftaran?</AlertDialogTitle><AlertDialogDescription>Pendaftaran ini akan dihapus permanen.</AlertDialogDescription></AlertDialogHeader>
+                    <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(e.id)}>Hapus</AlertDialogAction></AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <Dialog open={dialog.open} onOpenChange={o => { if (!o) setDialog({ open: false, data: {} }); }}>
         <DialogContent>
@@ -130,8 +123,6 @@ const AdminPrivateClassStudents = () => {
           <DialogFooter><Button onClick={save}>Simpan</Button></DialogFooter>
         </DialogContent>
       </Dialog>
-    </AdminLayout>
+    </div>
   );
 };
-
-export default AdminPrivateClassStudents;

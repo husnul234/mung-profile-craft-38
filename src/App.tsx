@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import AdminLogin from "./pages/AdminLogin";
@@ -52,8 +52,6 @@ import AllProducts from "./pages/AllProducts";
 import MemberBonus from "./pages/MemberBonus";
 import AdminBonuses from "./pages/AdminBonuses";
 import AdminPrivateClasses from "./pages/AdminPrivateClasses";
-import AdminPrivateClassSchedule from "./pages/AdminPrivateClassSchedule";
-import AdminPrivateClassStudents from "./pages/AdminPrivateClassStudents";
 import MemberPrivateClass from "./pages/MemberPrivateClass";
 
 const queryClient = new QueryClient();
@@ -106,8 +104,8 @@ const App = () => (
           <Route path="/member/bonus" element={<MemberBonus />} />
           <Route path="/admin/bonuses" element={<AdminBonuses />} />
           <Route path="/admin/private-classes" element={<AdminPrivateClasses />} />
-          <Route path="/admin/private-class-schedule" element={<AdminPrivateClassSchedule />} />
-          <Route path="/admin/private-class-students" element={<AdminPrivateClassStudents />} />
+          <Route path="/admin/private-class-schedule" element={<Navigate to="/admin/private-classes" replace />} />
+          <Route path="/admin/private-class-students" element={<Navigate to="/admin/private-classes" replace />} />
           <Route path="/member/private-class" element={<MemberPrivateClass />} />
           <Route path="/admin/lms" element={<AdminLmsCourses />} />
           <Route path="/admin/lms-students" element={<AdminLmsStudents />} />
