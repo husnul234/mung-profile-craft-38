@@ -104,7 +104,7 @@ const MemberMaterialDetail = () => {
       <MemberLayout>
         <div className="text-center py-12">
           <p className="text-muted-foreground">Materi tidak ditemukan</p>
-          <Button variant="link" onClick={() => navigate('/member/dashboard')}>Kembali</Button>
+          <Button variant="link" onClick={() => navigate('/member/promo-materials')}>Kembali</Button>
         </div>
       </MemberLayout>
     );
@@ -114,7 +114,7 @@ const MemberMaterialDetail = () => {
     return (
       <MemberLayout>
         <div className="space-y-6">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/member/dashboard')}>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/member/promo-materials')}>
             <ArrowLeft className="w-4 h-4 mr-1" /> Kembali
           </Button>
           <div className="text-center py-12 space-y-4">
@@ -140,7 +140,7 @@ const MemberMaterialDetail = () => {
   return (
     <MemberLayout>
       <div className="space-y-6">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/member/dashboard')}>
+        <Button variant="ghost" size="sm" onClick={() => navigate('/member/promo-materials')}>
           <ArrowLeft className="w-4 h-4 mr-1" /> Kembali
         </Button>
 

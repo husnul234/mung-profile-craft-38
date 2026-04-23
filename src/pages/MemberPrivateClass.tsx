@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Calendar as CalendarIcon, Clock, Video, FileText, GraduationCap, ChevronDown, History, Sparkles } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Video, FileText, GraduationCap, ChevronDown, History, Sparkles, MessageCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -21,10 +21,11 @@ const MemberPrivateClass = () => {
   const { profile } = useMemberAuth();
   const memberId = profile?.id;
   const { data: enrollments = [], isLoading: loadingEn } = useMyEnrollments(memberId);
-  const { myUpcoming, available, book } = useMemberSlots(memberId);
+  const { myUpcoming, available, publicSchedule, book } = useMemberSlots(memberId);
   const [filterProgram, setFilterProgram] = useState<string | null>(null);
   const [bookingDate, setBookingDate] = useState<Date>(new Date());
   const [historyOpen, setHistoryOpen] = useState(false);
+  const waInquiryLink = 'https://wa.me/6288228511309?text=Assalamu%E2%80%99alaikum%20Pak%20Husnul,%20saya%20ingin%20tanya%20slot%20kosong%20dan%20materi%20sesi%20privat.';
 
   const now = new Date();
   const upcoming = useMemo(
@@ -54,22 +55,42 @@ const MemberPrivateClass = () => {
     });
   }, [available.data, filterProgram]);
 
+  const publicScheduleFiltered = useMemo(() => {
+    const list = publicSchedule.data ?? [];
+    return list.filter((slot) => !filterProgram || slot.program_id === filterProgram);
+  }, [publicSchedule.data, filterProgram]);
+
   const availDatesModifier = useMemo(
-    () => filteredAvail.map(s => new Date(s.start_time)),
-    [filteredAvail]
+    () => publicScheduleFiltered.filter(s => s.status === 'available').map(s => new Date(s.start_time)),
+    [publicScheduleFiltered]
+  );
+
+  const bookedDatesModifier = useMemo(
+    () => publicScheduleFiltered.filter(s => s.status === 'booked').map(s => new Date(s.start_time)),
+    [publicScheduleFiltered]
+  );
+
+  const completedDatesModifier = useMemo(
+    () => publicScheduleFiltered.filter(s => s.status === 'completed').map(s => new Date(s.start_time)),
+    [publicScheduleFiltered]
+  );
+
+  const cancelledDatesModifier = useMemo(
+    () => publicScheduleFiltered.filter(s => s.status === 'cancelled').map(s => new Date(s.start_time)),
+    [publicScheduleFiltered]
   );
 
   const slotsOnPickedDate = useMemo(
-    () => filteredAvail.filter(s => sameDay(new Date(s.start_time), bookingDate))
+    () => publicScheduleFiltered.filter(s => sameDay(new Date(s.start_time), bookingDate))
       .sort((a, b) => a.start_time.localeCompare(b.start_time)),
-    [filteredAvail, bookingDate]
+    [publicScheduleFiltered, bookingDate]
   );
 
   return (
     <MemberLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="space-y-1">
+          <div className="space-y-1">
           <div className="flex items-center gap-3">
             <GraduationCap className="w-6 h-6 text-primary" />
             <h1 className="text-xl md:text-2xl font-bold">Sesi Privat 1-on-1</h1>
@@ -139,7 +160,12 @@ const MemberPrivateClass = () => {
                           <a href={s.materials_url} target="_blank" rel="noreferrer"><FileText className="w-3.5 h-3.5 mr-1.5" />Materi</a>
                         </Button>
                       )}
-                    </div>
+          </div>
+          <Button asChild>
+            <a href={waInquiryLink} target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="w-4 h-4 mr-2" /> Pesan / Hubungi Admin
+            </a>
+          </Button>
                   </div>
                 </Card>
               ))}
@@ -165,9 +191,9 @@ const MemberPrivateClass = () => {
             </div>
           )}
 
-          {available.isLoading ? (
+          {available.isLoading || publicSchedule.isLoading ? (
             <Skeleton className="h-48 w-full" />
-          ) : (available.data ?? []).length === 0 ? (
+          ) : (publicSchedule.data ?? []).length === 0 ? (
             <Card className="p-6 text-center border-dashed">
               <p className="text-sm text-muted-foreground">Guru belum membuka slot baru.</p>
               <p className="text-xs text-muted-foreground mt-1">Cek lagi nanti ya.</p>
@@ -179,38 +205,58 @@ const MemberPrivateClass = () => {
                   mode="single"
                   selected={bookingDate}
                   onSelect={d => d && setBookingDate(d)}
-                  modifiers={{ hasSlot: availDatesModifier }}
+                  modifiers={{ available: availDatesModifier, booked: bookedDatesModifier, completed: completedDatesModifier, cancelled: cancelledDatesModifier }}
                   modifiersClassNames={{
-                    hasSlot: 'relative after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1.5 after:h-1.5 after:rounded-full after:bg-emerald-500',
+                    available: 'relative after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1.5 after:h-1.5 after:rounded-full after:bg-emerald-500',
+                    booked: 'relative after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1.5 after:h-1.5 after:rounded-full after:bg-primary',
+                    completed: 'relative after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1.5 after:h-1.5 after:rounded-full after:bg-muted-foreground',
+                    cancelled: 'relative after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:w-1.5 after:h-1.5 after:rounded-full after:bg-destructive',
                   }}
                   className="pointer-events-auto"
                 />
-                <p className="text-xs text-muted-foreground mt-2 px-2 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Tanggal dengan slot tersedia
-                </p>
+                <div className="text-xs text-muted-foreground mt-2 px-2 grid gap-1.5">
+                  <p className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Slot kosong</p>
+                  <p className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-primary" /> Sudah terisi</p>
+                  <p className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-muted-foreground" /> Selesai</p>
+                  <p className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-destructive" /> Dibatalkan</p>
+                </div>
               </Card>
 
               <div className="space-y-2 min-w-0">
                 <p className="text-sm font-medium">
-                  Slot pada {bookingDate.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  Slot guru pada {bookingDate.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}
                 </p>
                 {slotsOnPickedDate.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-6 text-center border border-dashed rounded-lg">
-                    Tidak ada slot kosong di tanggal ini.
+                    Tidak ada slot guru di tanggal ini.
                   </p>
                 ) : (
                   slotsOnPickedDate.map(s => {
                     const en = activeEnrollment(s.program_id);
-                    const canBook = !s.program_id || !!en;
+                    const isAvailable = s.status === 'available';
+                    const canBook = isAvailable && (!s.program_id || !!en);
+                    const statusLabel = s.status === 'available' ? 'Kosong' : s.status === 'booked' ? 'Sudah terisi' : s.status === 'completed' ? 'Selesai' : 'Dibatalkan';
+                    const slotAny = s as any;
+                    const programLabel = slotAny.program_title ?? slotAny.program?.title ?? null;
                     return (
                       <Card key={s.id} className={cn('p-3 flex items-center justify-between gap-2 flex-wrap', !canBook && 'opacity-70')}>
                         <div className="min-w-0">
                           <p className="font-semibold text-sm flex items-center gap-1"><Clock className="w-3.5 h-3.5" />{formatTime(s.start_time)} – {formatTime(s.end_time)}</p>
-                          {s.program?.title && <Badge variant="outline" className="text-xs mt-1">{s.program.title}</Badge>}
+                          {programLabel && <Badge variant="outline" className="text-xs mt-1">{programLabel}</Badge>}
+                          <p className="text-xs text-muted-foreground mt-1">Status: {statusLabel}</p>
                         </div>
-                        <Button size="sm" disabled={!canBook || book.isPending} onClick={() => book.mutate({ slotId: s.id, enrollmentId: en?.id })}>
-                          {canBook ? 'Book Sesi' : 'Belum terdaftar'}
-                        </Button>
+                        <div className="flex gap-2 flex-wrap">
+                          {isAvailable ? (
+                            <Button size="sm" disabled={!canBook || book.isPending} onClick={() => book.mutate({ slotId: s.id, enrollmentId: en?.id })}>
+                              {canBook ? 'Book Sesi' : 'Belum terdaftar'}
+                            </Button>
+                          ) : (
+                            <Badge variant="secondary" className="text-xs self-center">{statusLabel}</Badge>
+                          )}
+                          <Button size="sm" variant="outline" asChild>
+                            <a href={waInquiryLink} target="_blank" rel="noopener noreferrer">Hubungi Admin</a>
+                          </Button>
+                        </div>
                       </Card>
                     );
                   })

@@ -1780,7 +1780,35 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      member_private_class_schedule: {
+        Row: {
+          end_time: string | null
+          id: string | null
+          program_id: string | null
+          program_title: string | null
+          start_time: string | null
+          status: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_class_slots_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_private_class_summary: {
+        Row: {
+          active_programs: number | null
+          completed_sessions: number | null
+          sessions_remaining: number | null
+          upcoming_sessions: number | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       generate_referral_code: { Args: never; Returns: string }

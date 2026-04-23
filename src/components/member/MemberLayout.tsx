@@ -3,7 +3,7 @@ import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
 import {
@@ -16,7 +16,8 @@ const groups = [
   {
     label: 'Menu Utama',
     items: [
-      { label: 'Member Area', icon: LayoutDashboard, path: '/member/dashboard' },
+      { label: 'Dashboard', icon: LayoutDashboard, path: '/member/dashboard' },
+      { label: 'Materi Promosi', icon: Package, path: '/member/promo-materials' },
       { label: 'Sesi Privat', icon: GraduationCap, path: '/member/private-class' },
     ],
   },

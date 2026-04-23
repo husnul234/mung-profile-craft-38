@@ -72,6 +72,24 @@ export const ScheduleCalendarTab = () => {
 
   return (
     <div className="space-y-4">
+      <Card className="p-4">
+        <div className="space-y-3">
+          <div>
+            <h3 className="font-semibold">Panduan isi jadwal guru</h3>
+            <p className="text-sm text-muted-foreground">Gunakan alur ini supaya slot terlihat jelas untuk member dan mudah Anda kelola.</p>
+          </div>
+          <ol className="space-y-2 text-sm text-muted-foreground list-decimal pl-5">
+            <li>Buat atau pilih program terlebih dulu, misalnya “Membuat Aplikasi tanpa Ngoding”.</li>
+            <li>Klik tanggal di kalender, lalu pilih <span className="text-foreground font-medium">Tambah Slot</span>.</li>
+            <li>Isi jam mulai dan selesai sesuai jadwal mengajar Anda.</li>
+            <li>Biarkan status <span className="text-foreground font-medium">Available</span> jika slot masih kosong.</li>
+            <li>Jika slot sudah untuk siswa tertentu, pilih siswa di kolom <span className="text-foreground font-medium">Assign Siswa</span> agar status menjadi booked.</li>
+            <li>Tambahkan link Google Meet dan link materi jika sesi sudah siap.</li>
+            <li>Contoh Pak Herman jam 20.00 WIB: pilih tanggal hari ini, isi 20.00–21.00, pilih program, assign Pak Herman, lalu simpan.</li>
+          </ol>
+        </div>
+      </Card>
+
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
           {Object.entries(STATUS_LABEL).map(([k, v]) => (

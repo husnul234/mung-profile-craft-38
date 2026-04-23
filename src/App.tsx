@@ -34,6 +34,7 @@ import OtherResources from "./pages/OtherResources";
 import MemberRegister from "./pages/MemberRegister";
 import MemberLogin from "./pages/MemberLogin";
 import MemberDashboard from "./pages/MemberDashboard";
+import MemberPromoMaterials from "./pages/MemberPromoMaterials";
 import MemberMaterialDetail from "./pages/MemberMaterialDetail";
 import AdminLmsCourses from "./pages/AdminLmsCourses";
 import AdminLmsStudents from "./pages/AdminLmsStudents";
@@ -94,6 +95,7 @@ const App = () => (
           <Route path="/member/register" element={<MemberRegister />} />
           <Route path="/member/login" element={<MemberLogin />} />
           <Route path="/member/dashboard" element={<MemberDashboard />} />
+          <Route path="/member/promo-materials" element={<MemberPromoMaterials />} />
           <Route path="/member/material/:id" element={<MemberMaterialDetail />} />
           <Route path="/admin/affiliate-settings" element={<AdminAffiliateSettings />} />
           <Route path="/admin/affiliates" element={<AdminAffiliateMembers />} />

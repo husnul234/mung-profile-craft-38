@@ -20,6 +20,15 @@ export type SlotRow = {
   student?: { id: string; full_name: string } | null;
 };
 
+export type PublicSlotRow = {
+  id: string;
+  program_id: string | null;
+  program_title: string | null;
+  start_time: string;
+  end_time: string;
+  status: 'available' | 'booked' | 'completed' | 'cancelled';
+};
+
 export const usePrivateClassSlots = () => {
   const qc = useQueryClient();
 
@@ -102,6 +111,19 @@ export const useMemberSlots = (memberId?: string) => {
     },
   });
 
+  const publicSchedule = useQuery({
+    queryKey: ['member_slots', 'public-schedule'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('member_private_class_schedule')
+        .select('*')
+        .gte('start_time', new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString())
+        .order('start_time', { ascending: true });
+      if (error) throw error;
+      return data as PublicSlotRow[];
+    },
+  });
+
   const book = useMutation({
     mutationFn: async ({ slotId, enrollmentId }: { slotId: string; enrollmentId?: string }) => {
       if (!memberId) throw new Error('Member tidak ditemukan');
@@ -122,5 +144,5 @@ export const useMemberSlots = (memberId?: string) => {
     onError: (e: any) => toast.error(e.message),
   });
 
-  return { myUpcoming, available, book };
+  return { myUpcoming, available, publicSchedule, book };
 };
