@@ -236,7 +236,8 @@ const MemberPrivateClass = () => {
                     const isAvailable = s.status === 'available';
                     const canBook = isAvailable && (!s.program_id || !!en);
                     const statusLabel = s.status === 'available' ? 'Kosong' : s.status === 'booked' ? 'Sudah terisi' : s.status === 'completed' ? 'Selesai' : 'Dibatalkan';
-                    const programLabel = 'program_title' in s ? s.program_title : ('program' in s ? (s.program as { title?: string } | null)?.title : null);
+                    const slotAny = s as any;
+                    const programLabel = slotAny.program_title ?? slotAny.program?.title ?? null;
                     return (
                       <Card key={s.id} className={cn('p-3 flex items-center justify-between gap-2 flex-wrap', !canBook && 'opacity-70')}>
                         <div className="min-w-0">
