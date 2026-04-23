@@ -169,7 +169,7 @@ const MemberDashboard = () => {
                 </CardContent>
               </Card>
             </div>
-          </div>
+          </>
         )}
       </div>
     </MemberLayout>
