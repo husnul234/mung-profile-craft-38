@@ -236,12 +236,12 @@ const MemberPrivateClass = () => {
                     const isAvailable = s.status === 'available';
                     const canBook = isAvailable && (!s.program_id || !!en);
                     const statusLabel = s.status === 'available' ? 'Kosong' : s.status === 'booked' ? 'Sudah terisi' : s.status === 'completed' ? 'Selesai' : 'Dibatalkan';
+                    const programLabel = 'program_title' in s ? s.program_title : ('program' in s ? (s.program as { title?: string } | null)?.title : null);
                     return (
                       <Card key={s.id} className={cn('p-3 flex items-center justify-between gap-2 flex-wrap', !canBook && 'opacity-70')}>
                         <div className="min-w-0">
                           <p className="font-semibold text-sm flex items-center gap-1"><Clock className="w-3.5 h-3.5" />{formatTime(s.start_time)} – {formatTime(s.end_time)}</p>
-                          {'program' in s && s.program?.title && <Badge variant="outline" className="text-xs mt-1">{s.program.title}</Badge>}
-                          {'program_title' in s && s.program_title && <Badge variant="outline" className="text-xs mt-1">{s.program_title}</Badge>}
+                          {programLabel && <Badge variant="outline" className="text-xs mt-1">{programLabel}</Badge>}
                           <p className="text-xs text-muted-foreground mt-1">Status: {statusLabel}</p>
                         </div>
                         <div className="flex gap-2 flex-wrap">
