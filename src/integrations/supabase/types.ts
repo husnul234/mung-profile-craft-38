@@ -1010,6 +1010,115 @@ export type Database = {
         }
         Relationships: []
       }
+      private_class_assignment_reviews: {
+        Row: {
+          assignment_id: string
+          decision: string
+          feedback: string | null
+          id: string
+          reviewed_at: string
+          score: number | null
+          submission_id: string | null
+        }
+        Insert: {
+          assignment_id: string
+          decision: string
+          feedback?: string | null
+          id?: string
+          reviewed_at?: string
+          score?: number | null
+          submission_id?: string | null
+        }
+        Update: {
+          assignment_id?: string
+          decision?: string
+          feedback?: string | null
+          id?: string
+          reviewed_at?: string
+          score?: number | null
+          submission_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_class_assignment_reviews_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_class_assignment_reviews_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      private_class_assignments: {
+        Row: {
+          created_at: string
+          deadline: string | null
+          description: string | null
+          enrollment_id: string
+          id: string
+          instructions_url: string | null
+          max_score: number
+          slot_id: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deadline?: string | null
+          description?: string | null
+          enrollment_id: string
+          id?: string
+          instructions_url?: string | null
+          max_score?: number
+          slot_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deadline?: string | null
+          description?: string | null
+          enrollment_id?: string
+          id?: string
+          instructions_url?: string | null
+          max_score?: number
+          slot_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_class_assignments_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_class_assignments_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: false
+            referencedRelation: "member_private_class_schedule"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_class_assignments_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       private_class_enrollments: {
         Row: {
           enrolled_at: string
@@ -1058,6 +1167,59 @@ export type Database = {
           },
         ]
       }
+      private_class_program_materials: {
+        Row: {
+          content: string | null
+          created_at: string
+          description: string | null
+          external_url: string | null
+          file_url: string | null
+          id: string
+          is_active: boolean
+          material_type: string
+          order_index: number
+          program_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          description?: string | null
+          external_url?: string | null
+          file_url?: string | null
+          id?: string
+          is_active?: boolean
+          material_type?: string
+          order_index?: number
+          program_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          description?: string | null
+          external_url?: string | null
+          file_url?: string | null
+          id?: string
+          is_active?: boolean
+          material_type?: string
+          order_index?: number
+          program_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_class_program_materials_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       private_class_programs: {
         Row: {
           created_at: string
@@ -1099,6 +1261,60 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      private_class_slot_materials: {
+        Row: {
+          content: string | null
+          created_at: string
+          external_url: string | null
+          file_url: string | null
+          id: string
+          material_type: string
+          order_index: number
+          slot_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          external_url?: string | null
+          file_url?: string | null
+          id?: string
+          material_type?: string
+          order_index?: number
+          slot_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          external_url?: string | null
+          file_url?: string | null
+          id?: string
+          material_type?: string
+          order_index?: number
+          slot_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_class_slot_materials_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: false
+            referencedRelation: "member_private_class_schedule"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_class_slot_materials_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_slots"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       private_class_slots: {
         Row: {
@@ -1166,6 +1382,47 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "member_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      private_class_submissions: {
+        Row: {
+          assignment_id: string
+          content: string | null
+          external_url: string | null
+          file_url: string | null
+          id: string
+          submission_type: string
+          submitted_at: string
+          version: number
+        }
+        Insert: {
+          assignment_id: string
+          content?: string | null
+          external_url?: string | null
+          file_url?: string | null
+          id?: string
+          submission_type?: string
+          submitted_at?: string
+          version?: number
+        }
+        Update: {
+          assignment_id?: string
+          content?: string | null
+          external_url?: string | null
+          file_url?: string | null
+          id?: string
+          submission_type?: string
+          submitted_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_class_submissions_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "private_class_assignments"
             referencedColumns: ["id"]
           },
         ]
@@ -1819,6 +2076,14 @@ export type Database = {
           name: string
           rank: number
           total_points: number
+        }[]
+      }
+      get_enrollment_progress: {
+        Args: { _enrollment_id: string }
+        Returns: {
+          accepted: number
+          percent: number
+          total: number
         }[]
       }
       get_member_tier: {
