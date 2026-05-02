@@ -28,6 +28,7 @@ export const StudentsTab = () => {
   });
 
   const [dialog, setDialog] = useState<{ open: boolean; data: Partial<EnrollmentRow> }>({ open: false, data: {} });
+  const [detailSheet, setDetailSheet] = useState<{ open: boolean; enrollment: EnrollmentRow | null }>({ open: false, enrollment: null });
   const [search, setSearch] = useState('');
 
   const openNew = () => setDialog({ open: true, data: { sessions_remaining: 1, status: 'active' } });
