@@ -173,16 +173,6 @@ const MemberDashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardDescription>Bantuan cepat</CardDescription>
-                  <CardTitle>Butuh bantuan?</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">Tanyakan slot kosong, materi privat, atau alur booking langsung ke WhatsApp admin.</p>
-                  <Button asChild className="w-full"><a href={waInquiryLink} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4 mr-2" />Hubungi Admin</a></Button>
-                </CardContent>
-              </Card>
             </div>
           </>
         )}
