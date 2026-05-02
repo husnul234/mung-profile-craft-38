@@ -128,6 +128,12 @@ export const StudentsTab = () => {
           <DialogFooter><Button onClick={save}>Simpan</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EnrollmentDetailSheet
+        open={detailSheet.open}
+        onOpenChange={o => setDetailSheet({ open: o, enrollment: o ? detailSheet.enrollment : null })}
+        enrollment={detailSheet.enrollment}
+      />
     </div>
   );
 };
