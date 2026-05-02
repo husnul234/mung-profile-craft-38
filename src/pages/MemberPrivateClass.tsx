@@ -11,6 +11,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Calendar as CalendarIcon, Clock, Video, FileText, GraduationCap, ChevronDown, History, Sparkles, MessageCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PrivateClassMaterialsAndTasks } from '@/components/member/PrivateClassMaterialsAndTasks';
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
