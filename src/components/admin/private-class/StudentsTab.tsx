@@ -12,7 +12,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, ClipboardList } from 'lucide-react';
+import { EnrollmentDetailSheet } from './EnrollmentDetailSheet';
 
 export const StudentsTab = () => {
   const { enrollments, isLoading, upsert, remove } = usePrivateClassEnrollments();
@@ -27,6 +28,7 @@ export const StudentsTab = () => {
   });
 
   const [dialog, setDialog] = useState<{ open: boolean; data: Partial<EnrollmentRow> }>({ open: false, data: {} });
+  const [detailSheet, setDetailSheet] = useState<{ open: boolean; enrollment: EnrollmentRow | null }>({ open: false, enrollment: null });
   const [search, setSearch] = useState('');
 
   const openNew = () => setDialog({ open: true, data: { sessions_remaining: 1, status: 'active' } });
@@ -71,6 +73,9 @@ export const StudentsTab = () => {
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
+                <Button variant="outline" size="sm" onClick={() => setDetailSheet({ open: true, enrollment: e })}>
+                  <ClipboardList className="w-3.5 h-3.5 mr-1" /> Tugas
+                </Button>
                 <Button variant="ghost" size="icon" onClick={() => openEdit(e)}><Pencil className="w-4 h-4" /></Button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="w-4 h-4" /></Button></AlertDialogTrigger>
@@ -123,6 +128,12 @@ export const StudentsTab = () => {
           <DialogFooter><Button onClick={save}>Simpan</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EnrollmentDetailSheet
+        open={detailSheet.open}
+        onOpenChange={o => setDetailSheet({ open: o, enrollment: o ? detailSheet.enrollment : null })}
+        enrollment={detailSheet.enrollment}
+      />
     </div>
   );
 };
