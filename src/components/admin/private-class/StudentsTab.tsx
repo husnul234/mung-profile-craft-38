@@ -73,6 +73,9 @@ export const StudentsTab = () => {
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
+                <Button variant="outline" size="sm" onClick={() => setDetailSheet({ open: true, enrollment: e })}>
+                  <ClipboardList className="w-3.5 h-3.5 mr-1" /> Tugas
+                </Button>
                 <Button variant="ghost" size="icon" onClick={() => openEdit(e)}><Pencil className="w-4 h-4" /></Button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="w-4 h-4" /></Button></AlertDialogTrigger>
