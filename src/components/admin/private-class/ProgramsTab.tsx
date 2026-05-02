@@ -43,30 +43,40 @@ export const ProgramsTab = () => {
       ) : (
         <div className="space-y-3">
           {programs.map(p => (
-            <div key={p.id} className="border rounded-lg p-4 flex items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-semibold">{p.title}</p>
-                  {!p.is_active && <Badge variant="secondary">Nonaktif</Badge>}
+            <Collapsible key={p.id} className="border rounded-lg">
+              <div className="p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-semibold">{p.title}</p>
+                    {!p.is_active && <Badge variant="secondary">Nonaktif</Badge>}
+                  </div>
+                  {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
+                  <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{p.duration_minutes} menit</span>
+                    <span>{p.total_sessions} sesi</span>
+                    {p.price && <span>Rp{p.price.toLocaleString('id-ID')}</span>}
+                  </div>
                 </div>
-                {p.description && <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>}
-                <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{p.duration_minutes} menit</span>
-                  <span>{p.total_sessions} sesi</span>
-                  {p.price && <span>Rp{p.price.toLocaleString('id-ID')}</span>}
+                <div className="flex items-center gap-1 shrink-0">
+                  <CollapsibleTrigger asChild>
+                    <Button variant="ghost" size="icon" className="group/trigger">
+                      <ChevronDown className="w-4 h-4 transition-transform group-data-[state=open]/trigger:rotate-180" />
+                    </Button>
+                  </CollapsibleTrigger>
+                  <Button variant="ghost" size="icon" onClick={() => openEdit(p)}><Pencil className="w-4 h-4" /></Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="w-4 h-4" /></Button></AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader><AlertDialogTitle>Hapus program?</AlertDialogTitle><AlertDialogDescription>"{p.title}" akan dihapus permanen.</AlertDialogDescription></AlertDialogHeader>
+                      <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(p.id)}>Hapus</AlertDialogAction></AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <Button variant="ghost" size="icon" onClick={() => openEdit(p)}><Pencil className="w-4 h-4" /></Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="w-4 h-4" /></Button></AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader><AlertDialogTitle>Hapus program?</AlertDialogTitle><AlertDialogDescription>"{p.title}" akan dihapus permanen.</AlertDialogDescription></AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => remove.mutate(p.id)}>Hapus</AlertDialogAction></AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </div>
+              <CollapsibleContent className="px-4 pb-4">
+                <ProgramMaterialsList programId={p.id} />
+              </CollapsibleContent>
+            </Collapsible>
           ))}
         </div>
       )}
