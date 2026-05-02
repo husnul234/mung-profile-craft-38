@@ -12,6 +12,7 @@ import { ArrowRight, BookOpen, CalendarClock, Gift, MessageCircle, Package, Shar
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from '@/components/member/TierBadge';
+import { PrivateClassProgressCard } from '@/components/member/PrivateClassProgressCard';
 import { Link } from 'react-router-dom';
 
 const MemberDashboard = () => {
