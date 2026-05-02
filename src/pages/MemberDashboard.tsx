@@ -159,7 +159,7 @@ const MemberDashboard = () => {
               </Card>
             </div>
 
-            <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+            <div className="grid gap-4">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between gap-4">
                   <div>
