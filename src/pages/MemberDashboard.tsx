@@ -145,6 +145,20 @@ const MemberDashboard = () => {
               </Card>
             </div>
 
+            <div className="grid gap-4 md:grid-cols-2">
+              <PrivateClassProgressCard memberId={profile?.id} />
+              <Card>
+                <CardHeader>
+                  <CardDescription>Bantuan cepat</CardDescription>
+                  <CardTitle>Butuh bantuan?</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-muted-foreground">Tanyakan slot kosong, materi privat, atau alur booking langsung ke WhatsApp admin.</p>
+                  <Button asChild className="w-full"><a href={waInquiryLink} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4 mr-2" />Hubungi Admin</a></Button>
+                </CardContent>
+              </Card>
+            </div>
+
             <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between gap-4">
