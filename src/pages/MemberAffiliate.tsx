@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { AffiliateExternalLinksCard } from '@/components/member/AffiliateExternalLinksCard';
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-500/20 text-yellow-700',
