@@ -159,7 +159,7 @@ export default function MemberAffiliate() {
         </CardContent>
       </Card>
 
-      {/* Active + Recent Contests */}
+      <AffiliateExternalLinksCard />
       {allContests.length > 0 && (
         <div className="mb-6 space-y-4">
           {allContests.map(contest => (
