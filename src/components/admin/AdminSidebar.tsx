@@ -52,6 +52,7 @@ const sidebarGroups = [
       { label: 'Konversi', path: '/admin/affiliate-conversions', icon: ArrowRightLeft },
       { label: 'Kontes', path: '/admin/affiliate-contests', icon: Trophy },
       { label: 'Pembayaran', path: '/admin/affiliate-payouts', icon: Banknote },
+      { label: 'Link Eksternal', path: '/admin/affiliate-external-links', icon: ExternalLink },
     ],
   },
   {
