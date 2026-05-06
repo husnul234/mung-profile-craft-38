@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy, CalendarDays, UserCheck } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy, CalendarDays, UserCheck, ExternalLink } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const sidebarGroups = [
@@ -52,6 +52,7 @@ const sidebarGroups = [
       { label: 'Konversi', path: '/admin/affiliate-conversions', icon: ArrowRightLeft },
       { label: 'Kontes', path: '/admin/affiliate-contests', icon: Trophy },
       { label: 'Pembayaran', path: '/admin/affiliate-payouts', icon: Banknote },
+      { label: 'Link Eksternal', path: '/admin/affiliate-external-links', icon: ExternalLink },
     ],
   },
   {

@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { AffiliateExternalLinksCard } from '@/components/member/AffiliateExternalLinksCard';
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-500/20 text-yellow-700',
@@ -158,7 +159,7 @@ export default function MemberAffiliate() {
         </CardContent>
       </Card>
 
-      {/* Active + Recent Contests */}
+      <AffiliateExternalLinksCard />
       {allContests.length > 0 && (
         <div className="mb-6 space-y-4">
           {allContests.map(contest => (
