@@ -168,14 +168,7 @@ export default function MemberAffiliate() {
         </div>
       )}
 
-      {/* Link Referral - Disabled */}
-      <Card className="mb-6 opacity-60">
-        <CardHeader><CardTitle className="text-base flex items-center gap-2"><AlertCircle className="w-4 h-4 text-yellow-500" /> Link Referral</CardTitle></CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">Fitur link referral sedang dalam proses integrasi payment gateway. Saat ini pencatatan konversi dilakukan secara manual oleh admin.</p>
-          <p className="text-sm text-muted-foreground mt-1">Kode referral kamu: <span className="font-mono font-bold text-foreground">{refCode}</span></p>
-        </CardContent>
-      </Card>
+      {/* Link Referral card removed */}
 
       {/* Bank Info */}
       <Card className="mb-6">
