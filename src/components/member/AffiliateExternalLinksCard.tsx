@@ -21,12 +21,12 @@ export function AffiliateExternalLinksCard() {
             href={l.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-start gap-3 p-3 rounded-md border bg-card hover:bg-accent/40 transition-colors"
+            className="flex items-start gap-3 p-3 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
           >
-            <ExternalLink className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
+            <ExternalLink className="w-4 h-4 mt-0.5 shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm break-words">{l.label}</p>
-              {l.description && <p className="text-xs text-muted-foreground mt-0.5 break-words">{l.description}</p>}
+              <p className="font-semibold text-sm break-words">{l.label}</p>
+              {l.description && <p className="text-xs opacity-90 mt-0.5 break-words">{l.description}</p>}
             </div>
           </a>
         ))}
