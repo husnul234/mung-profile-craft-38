@@ -54,6 +54,7 @@ import MemberBonus from "./pages/MemberBonus";
 import AdminBonuses from "./pages/AdminBonuses";
 import AdminPrivateClasses from "./pages/AdminPrivateClasses";
 import MemberPrivateClass from "./pages/MemberPrivateClass";
+import AdminAffiliateExternalLinks from "./pages/AdminAffiliateExternalLinks";
 
 const queryClient = new QueryClient();
 
