@@ -55,6 +55,7 @@ import AdminBonuses from "./pages/AdminBonuses";
 import AdminPrivateClasses from "./pages/AdminPrivateClasses";
 import MemberPrivateClass from "./pages/MemberPrivateClass";
 import AdminAffiliateExternalLinks from "./pages/AdminAffiliateExternalLinks";
+import AdminGeminiApiKeys from "./pages/AdminGeminiApiKeys";
 
 const queryClient = new QueryClient();
 
