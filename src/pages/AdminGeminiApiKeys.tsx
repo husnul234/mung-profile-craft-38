@@ -87,14 +87,12 @@ const AdminGeminiApiKeys = () => {
   };
 
   return (
-    <AdminLayout>
+    <AdminLayout title="Gemini API Keys">
       <div className="space-y-4 max-w-3xl mx-auto px-2 py-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold flex items-center gap-2">
-              <KeyRound className="w-5 h-5" /> Gemini API Keys
-            </h1>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground flex items-center gap-2">
+              <KeyRound className="w-4 h-4" />
               Kelola API Key Gemini untuk auto-generate prompt. Sistem akan merotasi key & model otomatis untuk menghindari rate limit.
             </p>
           </div>
