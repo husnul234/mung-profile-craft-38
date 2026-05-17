@@ -1,59 +1,93 @@
-# Plan: External Affiliate Links (Admin CRUD + Tampil di Member)
-
 ## Tujuan
-Anda punya web manajemen afiliasi sendiri di luar Lovable. Kebutuhan:
-- Admin bisa CRUD daftar link (label + URL + deskripsi opsional) dari halaman admin.
-- Member melihat link-link itu di halaman `/member/affiliate` sebagai tombol/card yang bisa diklik (membuka URL eksternal di tab baru).
+Membangun sistem auto-generate prompt 3×/hari (pagi, siang, sore) di halaman Bank Prompt menggunakan **Gemini API langsung (BYOK)** dengan rotasi multi-key × multi-model untuk menghindari rate limit. Hasil prompt langsung tersimpan ke tabel `prompts` yang sudah ada dan tampil publik di `/bank-prompt`.
 
-## Arsitektur
+Karena kredit harian terbatas (5/hari), pengerjaan dibagi **5 tahap** — kita kerjakan 1 tahap per hari.
 
-### 1. Database (1 migration baru)
-Tabel baru `affiliate_external_links`:
-- `id` uuid PK
-- `label` text NOT NULL — teks tombol (mis. "Dashboard Afiliasi Eksternal")
-- `url` text NOT NULL — link tujuan
-- `description` text nullable — keterangan singkat di bawah label
-- `icon` text nullable — nama lucide icon opsional (default "ExternalLink")
-- `order_index` int default 0
-- `is_active` bool default true
-- `created_at`, `updated_at` timestamptz
+---
 
-RLS:
-- SELECT untuk semua authenticated (member perlu lihat) — `USING (is_active = true)` untuk non-admin, full untuk admin
-- INSERT/UPDATE/DELETE hanya admin via `is_admin(auth.uid())`
+## Arsitektur Singkat
 
-Trigger: `update_updated_at_column` untuk `updated_at`.
+```text
+[pg_cron 3x/hari]
+      ↓
+[Edge Function: auto-generate-prompt]
+      ↓ ambil
+  ├─ Gemini API Keys aktif (rotasi)
+  ├─ Topic Pool (guru / kreator / digital product)
+  └─ Time slot (pagi/siang/sore)
+      ↓ panggil Gemini dengan fallback Key×Model
+      ↓
+[INSERT ke tabel prompts] → tampil di /bank-prompt (publik)
+```
 
-### 2. Hook baru `src/hooks/useAffiliateExternalLinks.ts`
-- `useAffiliateExternalLinks()` — list aktif untuk member (order by order_index)
-- `useAffiliateExternalLinksAdmin()` — list semua untuk admin + mutations: create, update, remove, reorder
+---
 
-### 3. Admin UI
-Tambah halaman baru `src/pages/AdminAffiliateExternalLinks.tsx`:
-- List card dengan label, url (truncate), badge aktif/non-aktif, tombol edit & hapus
-- Tombol "+ Tambah Link" → dialog form (label, url, description, icon opsional, is_active, order_index)
-- Tampilkan di sidebar admin di grup "Affiliate" sebagai menu baru "Link Eksternal"
-- Route baru di `App.tsx`: `/admin/affiliate-external-links`
+## Pembagian Tahap (per hari)
 
-### 4. Member UI
-Di `src/pages/MemberAffiliate.tsx`, tambah Card baru **"Link Eksternal"** tepat di bawah card "Grup WhatsApp Affiliate":
-- Render daftar link sebagai tombol/anchor yang membuka di tab baru (`target="_blank" rel="noopener noreferrer"`)
-- Empty state hidden — kalau tidak ada link aktif, card tidak ditampilkan sama sekali
-- Setiap item: icon + label besar, description kecil di bawahnya
+### **Tahap 1 — Database & Admin CRUD Gemini API Keys** (hari ini)
+- Migration: tabel `gemini_api_keys` (label, api_key, is_active, last_used_at, last_error, order_index)
+- Migration: tabel `auto_prompt_topics` (segment: `guru`|`content_creator`|`digital_product_creator`, topic, time_slot nullable, is_active)
+- Migration: tabel `auto_prompt_logs` (run_at, time_slot, segment, used_key_label, used_model, status, error, prompt_id)
+- RLS: admin-only untuk semua tabel di atas
+- Hook `useGeminiApiKeys` + page `AdminGeminiApiKeys.tsx` (CRUD penuh)
+- Tambah menu di `AdminSidebar` → grup "Otomatisasi"
+- Route `/admin/gemini-api-keys` di `App.tsx`
 
-## File yang akan dibuat/diubah
-**Baru:**
-- `supabase/migrations/<timestamp>_affiliate_external_links.sql`
-- `src/hooks/useAffiliateExternalLinks.ts`
-- `src/pages/AdminAffiliateExternalLinks.tsx`
-- `src/components/member/AffiliateExternalLinksCard.tsx`
+### **Tahap 2 — Admin CRUD Topic Pool + Settings**
+- Hook `useAutoPromptTopics` + page `AdminAutoPromptTopics.tsx`
+- Seed default ±30 topik (10 guru, 10 kreator, 10 digital product)
+- Settings sederhana: aktif/nonaktif fitur, kategori target default per segment, status default (`published`/`draft`)
+- Tab "Log Eksekusi" yang baca dari `auto_prompt_logs`
 
-**Diubah:**
-- `src/App.tsx` — tambah route admin
-- `src/components/admin/AdminSidebar.tsx` — tambah menu
-- `src/pages/MemberAffiliate.tsx` — sisipkan komponen card
+### **Tahap 3 — Edge Function `auto-generate-prompt` (logic inti)**
+- Implementasi `callGeminiWithFallback` dari file referensi (Key × Model nested rotation)
+- MODEL_CHAIN: `gemini-2.5-flash` → `gemini-3.1-flash-lite` → `gemini-2.5-flash-lite` → `gemini-3-flash`
+- Sticky state disimpan di tabel `gemini_api_keys` (last_used_key_idx, last_used_model_idx, last_used_date)
+- Meta-prompt builder: minta Gemini hasilkan struktur JSON `{title, content, description, tags[], sections[]}` sesuai schema tabel `prompts`
+- Pilih topik random dari segment yang sesuai time_slot, insert hasil ke `prompts` (status=published, kategori sesuai segment), tulis ke `auto_prompt_logs`
+- Bisa dipanggil manual dari admin (tombol "Run Now") untuk test
+
+### **Tahap 4 — Scheduler (pg_cron) + Manual Trigger**
+- Enable `pg_cron` + `pg_net` extension
+- Schedule 3 cron jobs (UTC): pagi (02:00 = 09:00 WIB), siang (05:00 = 12:00 WIB), sore (09:00 = 16:00 WIB)
+- Setiap job HTTP POST ke edge function dengan body `{time_slot: 'pagi'|'siang'|'sore'}`
+- Tombol "Generate Sekarang" di admin (test tanpa nunggu cron)
+
+### **Tahap 5 — Polish & Monitoring**
+- Badge "✨ AI Generated" di kartu prompt yang di-generate otomatis (kolom `is_auto_generated` di `prompts`)
+- Dashboard mini di admin: total auto-generated, success rate, key usage chart, error terakhir
+- Notifikasi error (toast di admin) jika semua key×model gagal
+- Dokumentasi cara dapat Gemini API Key gratis di halaman admin
+
+---
+
+## Detail Teknis Tahap 1 (yang dikerjakan hari ini)
+
+**Schema `gemini_api_keys`:**
+```sql
+- id, label (text), api_key (text, encrypted secara konvensional via RLS admin-only)
+- is_active (bool), order_index (int)
+- last_used_at, last_error, last_used_model
+- sticky_key_idx, sticky_model_idx, sticky_date (untuk fallback state global)
+- created_at, updated_at
+```
+
+**RLS:** hanya admin yang bisa SELECT/INSERT/UPDATE/DELETE. Public/member TIDAK boleh baca.
+
+**UI Admin (`AdminGeminiApiKeys.tsx`):**
+- Card list vertikal (mobile-first, sesuai memory)
+- Form dialog: label, API key (input password), is_active toggle, order
+- Mask API key di list (`AIza****1234`)
+- Tombol "Test Key" → ping Gemini `gemini-2.5-flash` 1× untuk validasi
+- Status badge: aktif / error terakhir
+- Link bantuan: "Cara dapat Gemini API Key gratis" → aistudio.google.com/apikey
+
+---
 
 ## Catatan
-- Tidak ada tracking klik (kalau perlu bisa ditambah belakangan).
-- Link bisa berupa apa saja: dashboard afiliasi eksternal, tutorial, materi promo, dll.
-- URL divalidasi di form (harus diawali `http://` atau `https://`).
+
+- API Key Gemini disimpan di tabel DB (bukan secrets) karena perlu multiple & CRUD-able. RLS admin-only sudah cukup aman; service role di edge function yang membacanya saat eksekusi.
+- Tidak menggunakan Lovable AI Gateway karena user explicit minta pakai Gemini API key sendiri (BYOK) untuk hemat kredit Lovable.
+- Cron 3×/hari di-set di Tahap 4 supaya logic-nya stabil dulu.
+
+**Hari ini selesai Tahap 1 saja.** Setuju lanjut?
