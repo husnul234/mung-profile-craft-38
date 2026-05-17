@@ -56,6 +56,12 @@ const sidebarGroups = [
     ],
   },
   {
+    label: 'OTOMATISASI',
+    items: [
+      { label: 'Gemini API Keys', path: '/admin/gemini-api-keys', icon: KeyRound },
+    ],
+  },
+  {
     label: 'ANALYTICS',
     items: [
       { label: 'Analytics Details', path: '/admin/analytics', icon: BarChart3 },
