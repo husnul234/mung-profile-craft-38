@@ -469,6 +469,89 @@ export type Database = {
         }
         Relationships: []
       }
+      auto_prompt_logs: {
+        Row: {
+          attempts: Json | null
+          error: string | null
+          id: string
+          prompt_id: string | null
+          run_at: string
+          segment: Database["public"]["Enums"]["auto_prompt_segment"] | null
+          status: string
+          time_slot: Database["public"]["Enums"]["auto_prompt_time_slot"] | null
+          topic: string | null
+          used_key_label: string | null
+          used_model: string | null
+        }
+        Insert: {
+          attempts?: Json | null
+          error?: string | null
+          id?: string
+          prompt_id?: string | null
+          run_at?: string
+          segment?: Database["public"]["Enums"]["auto_prompt_segment"] | null
+          status: string
+          time_slot?:
+            | Database["public"]["Enums"]["auto_prompt_time_slot"]
+            | null
+          topic?: string | null
+          used_key_label?: string | null
+          used_model?: string | null
+        }
+        Update: {
+          attempts?: Json | null
+          error?: string | null
+          id?: string
+          prompt_id?: string | null
+          run_at?: string
+          segment?: Database["public"]["Enums"]["auto_prompt_segment"] | null
+          status?: string
+          time_slot?:
+            | Database["public"]["Enums"]["auto_prompt_time_slot"]
+            | null
+          topic?: string | null
+          used_key_label?: string | null
+          used_model?: string | null
+        }
+        Relationships: []
+      }
+      auto_prompt_topics: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          last_used_at: string | null
+          segment: Database["public"]["Enums"]["auto_prompt_segment"]
+          time_slot: Database["public"]["Enums"]["auto_prompt_time_slot"] | null
+          topic: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_used_at?: string | null
+          segment: Database["public"]["Enums"]["auto_prompt_segment"]
+          time_slot?:
+            | Database["public"]["Enums"]["auto_prompt_time_slot"]
+            | null
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_used_at?: string | null
+          segment?: Database["public"]["Enums"]["auto_prompt_segment"]
+          time_slot?:
+            | Database["public"]["Enums"]["auto_prompt_time_slot"]
+            | null
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       bonus_bundle_items: {
         Row: {
           bundle_id: string
@@ -753,6 +836,54 @@ export type Database = {
           order_index?: number
           title?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      gemini_api_keys: {
+        Row: {
+          api_key: string
+          created_at: string
+          id: string
+          is_active: boolean
+          label: string
+          last_error: string | null
+          last_used_at: string | null
+          last_used_model: string | null
+          order_index: number
+          sticky_date: string | null
+          sticky_key_idx: number | null
+          sticky_model_idx: number | null
+          updated_at: string
+        }
+        Insert: {
+          api_key: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label: string
+          last_error?: string | null
+          last_used_at?: string | null
+          last_used_model?: string | null
+          order_index?: number
+          sticky_date?: string | null
+          sticky_key_idx?: number | null
+          sticky_model_idx?: number | null
+          updated_at?: string
+        }
+        Update: {
+          api_key?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label?: string
+          last_error?: string | null
+          last_used_at?: string | null
+          last_used_model?: string | null
+          order_index?: number
+          sticky_date?: string | null
+          sticky_key_idx?: number | null
+          sticky_model_idx?: number | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1712,6 +1843,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean
+          is_auto_generated: boolean
           order_index: number
           preview_type: string
           preview_url: string | null
@@ -1729,6 +1861,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_auto_generated?: boolean
           order_index?: number
           preview_type?: string
           preview_url?: string | null
@@ -1746,6 +1879,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_auto_generated?: boolean
           order_index?: number
           preview_type?: string
           preview_url?: string | null
@@ -2141,6 +2275,11 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
+      auto_prompt_segment:
+        | "guru"
+        | "content_creator"
+        | "digital_product_creator"
+      auto_prompt_time_slot: "pagi" | "siang" | "sore"
       member_tier: "free" | "premium" | "vip"
     }
     CompositeTypes: {
@@ -2270,6 +2409,12 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
+      auto_prompt_segment: [
+        "guru",
+        "content_creator",
+        "digital_product_creator",
+      ],
+      auto_prompt_time_slot: ["pagi", "siang", "sore"],
       member_tier: ["free", "premium", "vip"],
     },
   },
