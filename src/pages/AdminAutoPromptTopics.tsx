@@ -9,7 +9,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, ListChecks, ScrollText, CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { Plus, Pencil, Trash2, ListChecks, ScrollText, CheckCircle2, XCircle, Clock, Sparkles, Loader2 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   useAutoPromptTopics,
   useCreateAutoPromptTopic,
@@ -130,11 +132,14 @@ const AdminAutoPromptTopics = () => {
           <TabsContent value="topics" className="space-y-3 mt-3">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <p className="text-xs text-muted-foreground">
-                Pool topik untuk auto-generate prompt. Sistem akan memilih random dari topik aktif sesuai segment & time slot.
+                Pool topik untuk auto-generate prompt. Sistem akan memilih topik aktif sesuai segment & time slot (least-recently-used).
               </p>
-              <Button size="sm" onClick={openCreate} className="shrink-0">
-                <Plus className="w-4 h-4 mr-1" /> Tambah Topik
-              </Button>
+              <div className="flex gap-2 shrink-0">
+                <RunNowButton />
+                <Button size="sm" onClick={openCreate}>
+                  <Plus className="w-4 h-4 mr-1" /> Tambah Topik
+                </Button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
@@ -337,6 +342,46 @@ const AdminAutoPromptTopics = () => {
         </AlertDialog>
       </div>
     </AdminLayout>
+  );
+};
+
+const RunNowButton = () => {
+  const qc = useQueryClient();
+  const [loading, setLoading] = useState(false);
+  const [slot, setSlot] = useState<AutoPromptTimeSlot | 'auto'>('auto');
+  const run = async () => {
+    setLoading(true);
+    try {
+      const body: any = {};
+      if (slot !== 'auto') body.time_slot = slot;
+      const { data, error } = await supabase.functions.invoke('auto-generate-prompt', { body });
+      if (error) throw error;
+      if (!data?.ok) throw new Error(data?.error || 'Gagal generate');
+      toast.success(`Prompt dibuat: ${data.title}`);
+      qc.invalidateQueries({ queryKey: ['auto_prompt_logs'] });
+      qc.invalidateQueries({ queryKey: ['prompts'] });
+    } catch (e: any) {
+      toast.error(e?.message || 'Gagal');
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <div className="flex gap-1">
+      <Select value={slot} onValueChange={(v) => setSlot(v as any)}>
+        <SelectTrigger className="h-9 w-24 text-xs"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="auto">Auto</SelectItem>
+          <SelectItem value="pagi">Pagi</SelectItem>
+          <SelectItem value="siang">Siang</SelectItem>
+          <SelectItem value="sore">Sore</SelectItem>
+        </SelectContent>
+      </Select>
+      <Button size="sm" variant="default" onClick={run} disabled={loading} className="bg-primary">
+        {loading ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1" />}
+        Generate Sekarang
+      </Button>
+    </div>
   );
 };
 
