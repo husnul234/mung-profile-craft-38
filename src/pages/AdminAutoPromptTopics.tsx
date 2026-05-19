@@ -132,11 +132,14 @@ const AdminAutoPromptTopics = () => {
           <TabsContent value="topics" className="space-y-3 mt-3">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <p className="text-xs text-muted-foreground">
-                Pool topik untuk auto-generate prompt. Sistem akan memilih random dari topik aktif sesuai segment & time slot.
+                Pool topik untuk auto-generate prompt. Sistem akan memilih topik aktif sesuai segment & time slot (least-recently-used).
               </p>
-              <Button size="sm" onClick={openCreate} className="shrink-0">
-                <Plus className="w-4 h-4 mr-1" /> Tambah Topik
-              </Button>
+              <div className="flex gap-2 shrink-0">
+                <RunNowButton />
+                <Button size="sm" onClick={openCreate}>
+                  <Plus className="w-4 h-4 mr-1" /> Tambah Topik
+                </Button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
