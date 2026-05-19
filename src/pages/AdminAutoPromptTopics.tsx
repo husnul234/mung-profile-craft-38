@@ -345,4 +345,44 @@ const AdminAutoPromptTopics = () => {
   );
 };
 
+const RunNowButton = () => {
+  const qc = useQueryClient();
+  const [loading, setLoading] = useState(false);
+  const [slot, setSlot] = useState<AutoPromptTimeSlot | 'auto'>('auto');
+  const run = async () => {
+    setLoading(true);
+    try {
+      const body: any = {};
+      if (slot !== 'auto') body.time_slot = slot;
+      const { data, error } = await supabase.functions.invoke('auto-generate-prompt', { body });
+      if (error) throw error;
+      if (!data?.ok) throw new Error(data?.error || 'Gagal generate');
+      toast.success(`Prompt dibuat: ${data.title}`);
+      qc.invalidateQueries({ queryKey: ['auto_prompt_logs'] });
+      qc.invalidateQueries({ queryKey: ['prompts'] });
+    } catch (e: any) {
+      toast.error(e?.message || 'Gagal');
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <div className="flex gap-1">
+      <Select value={slot} onValueChange={(v) => setSlot(v as any)}>
+        <SelectTrigger className="h-9 w-24 text-xs"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="auto">Auto</SelectItem>
+          <SelectItem value="pagi">Pagi</SelectItem>
+          <SelectItem value="siang">Siang</SelectItem>
+          <SelectItem value="sore">Sore</SelectItem>
+        </SelectContent>
+      </Select>
+      <Button size="sm" variant="default" onClick={run} disabled={loading} className="bg-primary">
+        {loading ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1" />}
+        Generate Sekarang
+      </Button>
+    </div>
+  );
+};
+
 export default AdminAutoPromptTopics;
