@@ -84,15 +84,31 @@ Deno.serve(async (req) => {
     })();
     const forcedSegment: Segment | undefined = body.segment;
 
-    // Pick topic: prefer matching slot, fallback to any-slot, prefer least-recently-used
-    let q = supabase.from('auto_prompt_topics').select('*').eq('is_active', true);
-    if (forcedSegment) q = q.eq('segment', forcedSegment);
-    const { data: allTopics, error: tErr } = await q;
-    if (tErr) throw tErr;
-    if (!allTopics?.length) throw new Error('No active topics');
+    // Deterministic segment rotation per day × slot so each slot gets a different segment daily.
+    // Cycle: [guru, content_creator, digital_product_creator]
+    const SEGMENT_CYCLE: Segment[] = ['guru', 'content_creator', 'digital_product_creator'];
+    const SLOT_IDX: Record<TimeSlot, number> = { pagi: 0, siang: 1, sore: 2 };
+    const wibNow = new Date(Date.now() + 7 * 3600_000);
+    const dayOfYear = Math.floor((wibNow.getTime() - Date.UTC(wibNow.getUTCFullYear(), 0, 0)) / 86400000);
+    const rotatedSegment: Segment = SEGMENT_CYCLE[(dayOfYear + SLOT_IDX[slot]) % 3];
+    const targetSegment: Segment = forcedSegment || rotatedSegment;
 
-    const pool = allTopics.filter((t: any) => t.time_slot === slot || t.time_slot === null);
-    const candidates = pool.length ? pool : allTopics;
+    // Pick topic within target segment: prefer matching slot, fallback to any-slot, prefer LRU
+    const { data: allTopics, error: tErr } = await supabase
+      .from('auto_prompt_topics').select('*')
+      .eq('is_active', true).eq('segment', targetSegment);
+    if (tErr) throw tErr;
+    let topics = allTopics || [];
+    // Fallback: if no topics for the rotated segment, use any active topic
+    if (!topics.length && !forcedSegment) {
+      const { data: anySeg } = await supabase
+        .from('auto_prompt_topics').select('*').eq('is_active', true);
+      topics = anySeg || [];
+    }
+    if (!topics.length) throw new Error('No active topics');
+
+    const pool = topics.filter((t: any) => t.time_slot === slot || t.time_slot === null);
+    const candidates = pool.length ? pool : topics;
     candidates.sort((a: any, b: any) => {
       const av = a.last_used_at ? new Date(a.last_used_at).getTime() : 0;
       const bv = b.last_used_at ? new Date(b.last_used_at).getTime() : 0;
