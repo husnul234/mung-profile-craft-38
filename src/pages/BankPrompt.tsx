@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePrompts, usePromptCategories } from '@/hooks/usePrompts';
+import { getPromptThumbnail } from '@/lib/promptThumbnail';
 
 const BankPrompt = () => {
   const [search, setSearch] = useState('');
@@ -91,11 +92,14 @@ const BankPrompt = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map(prompt => (
               <div key={prompt.id} className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow">
-                {prompt.image_url ? (
-                  <img src={prompt.image_url} alt={prompt.title} className="w-full h-44 object-cover" />
-                ) : (
-                  <div className="w-full h-44 bg-muted flex items-center justify-center text-4xl">🧠</div>
-                )}
+                {(() => {
+                  const thumb = getPromptThumbnail(prompt.image_url, prompt.prompt_categories?.name);
+                  return thumb ? (
+                    <img src={thumb} alt={prompt.title} loading="lazy" className="w-full h-44 object-cover" />
+                  ) : (
+                    <div className="w-full h-44 bg-muted flex items-center justify-center text-4xl">🧠</div>
+                  );
+                })()}
                 <div className="p-4 flex flex-col flex-1 gap-2">
                   {prompt.prompt_categories && (
                     <Badge variant="secondary" className="w-fit bg-purple-600/20 text-purple-400 border-purple-500/30">

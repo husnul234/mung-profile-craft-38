@@ -27,7 +27,7 @@ import {
 } from '@/hooks/useAutoPromptTopics';
 import { toast } from 'sonner';
 
-const SEGMENTS: AutoPromptSegment[] = ['guru', 'content_creator', 'digital_product_creator'];
+const SEGMENTS: AutoPromptSegment[] = ['guru', 'content_creator', 'digital_product_creator', 'image_creator'];
 const TIME_SLOTS: AutoPromptTimeSlot[] = ['pagi', 'siang', 'sore'];
 
 const AdminAutoPromptTopics = () => {

@@ -1,0 +1,1 @@
+ALTER TYPE public.auto_prompt_segment ADD VALUE IF NOT EXISTS 'image_creator';

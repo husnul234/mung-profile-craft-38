@@ -1,93 +1,37 @@
-## Tujuan
-Membangun sistem auto-generate prompt 3×/hari (pagi, siang, sore) di halaman Bank Prompt menggunakan **Gemini API langsung (BYOK)** dengan rotasi multi-key × multi-model untuk menghindari rate limit. Hasil prompt langsung tersimpan ke tabel `prompts` yang sudah ada dan tampil publik di `/bank-prompt`.
+## Perbaikan Auto-Prompt System
 
-Karena kredit harian terbatas (5/hari), pengerjaan dibagi **5 tahap** — kita kerjakan 1 tahap per hari.
+### 1. Buang "Slot Pagi/Siang/Sore" dari judul
+- Update meta-prompt di `supabase/functions/auto-generate-prompt/index.ts`: tambah instruksi eksplisit **"DILARANG sebut slot/waktu (pagi/siang/sore) di title/description"**.
+- Tambah sanitizer post-parse: regex strip `(slot pagi|slot siang|slot sore|pagi|siang|sore)` dari `title` (hanya yang di dalam tanda kurung di akhir, dan kata "slot ...") agar tetap aman.
 
----
+### 2. Thumbnail default per kategori (bukan ikon otak)
+Tambah 4 gambar default di `src/assets/auto-prompt/`:
+- `thumb-guru.jpg` — papan tulis / kelas
+- `thumb-content.jpg` — kamera / sosmed
+- `thumb-product.jpg` — laptop / digital product
+- `thumb-image.jpg` — kanvas desain / poster
 
-## Arsitektur Singkat
+Update `src/pages/BankPrompt.tsx` & `src/pages/BankPromptDetail.tsx`:
+- Fallback ketika `image_url` kosong: pakai mapping dari `prompt_categories.name` → gambar default (Guru/Pendidikan → guru, Copywriting/Marketing → content, Digital Product → product, Poster/Image/Foto → image). Default akhir tetap ikon kalau tidak match.
 
-```text
-[pg_cron 3x/hari]
-      ↓
-[Edge Function: auto-generate-prompt]
-      ↓ ambil
-  ├─ Gemini API Keys aktif (rotasi)
-  ├─ Topic Pool (guru / kreator / digital product)
-  └─ Time slot (pagi/siang/sore)
-      ↓ panggil Gemini dengan fallback Key×Model
-      ↓
-[INSERT ke tabel prompts] → tampil di /bank-prompt (publik)
-```
+### 3. Tambah segment baru: Image/Visual Creator
+- Migration: tambah value `image_creator` ke enum `auto_prompt_segment`.
+- Update rotasi di edge function: `SEGMENT_CYCLE = [guru, content_creator, digital_product_creator, image_creator]`, modulo 4. Tetap deterministic per `dayOfYear + slot`.
+- Update label & UI di `src/hooks/useAutoPromptTopics.ts` (`SEGMENT_LABELS`) + `src/pages/AdminAutoPromptTopics.tsx` (`SEGMENTS` array, counts grid).
+- Seed beberapa topik default segmen baru (poster edukasi, flyer promosi produk digital, photo manipulation thumbnail YouTube, dll).
 
----
+### 4. Auto-generated prompt wajib punya kategori
+- Mapping segment → `category_id` di edge function (hardcoded UUID dari tabel `prompt_categories`):
+  - `guru` → MPI (atau buat kategori "Pendidikan" baru jika diinginkan)
+  - `content_creator` → Copywriting
+  - `digital_product_creator` → Marketing
+  - `image_creator` → Poster
+- Saat insert ke `prompts`, isi `category_id` sesuai segment.
+- Backfill: update existing rows `is_auto_generated = true AND category_id IS NULL` dengan mapping yg sama (via migration).
 
-## Pembagian Tahap (per hari)
+### Pertanyaan kecil (opsional)
+Untuk segment `guru`, kategori mana yang dipakai? Opsi:
+- (A) MPI (sudah ada)
+- (B) Buat kategori baru "Pendidikan"
 
-### **Tahap 1 — Database & Admin CRUD Gemini API Keys** (hari ini)
-- Migration: tabel `gemini_api_keys` (label, api_key, is_active, last_used_at, last_error, order_index)
-- Migration: tabel `auto_prompt_topics` (segment: `guru`|`content_creator`|`digital_product_creator`, topic, time_slot nullable, is_active)
-- Migration: tabel `auto_prompt_logs` (run_at, time_slot, segment, used_key_label, used_model, status, error, prompt_id)
-- RLS: admin-only untuk semua tabel di atas
-- Hook `useGeminiApiKeys` + page `AdminGeminiApiKeys.tsx` (CRUD penuh)
-- Tambah menu di `AdminSidebar` → grup "Otomatisasi"
-- Route `/admin/gemini-api-keys` di `App.tsx`
-
-### **Tahap 2 — Admin CRUD Topic Pool + Settings**
-- Hook `useAutoPromptTopics` + page `AdminAutoPromptTopics.tsx`
-- Seed default ±30 topik (10 guru, 10 kreator, 10 digital product)
-- Settings sederhana: aktif/nonaktif fitur, kategori target default per segment, status default (`published`/`draft`)
-- Tab "Log Eksekusi" yang baca dari `auto_prompt_logs`
-
-### **Tahap 3 — Edge Function `auto-generate-prompt` (logic inti)**
-- Implementasi `callGeminiWithFallback` dari file referensi (Key × Model nested rotation)
-- MODEL_CHAIN: `gemini-2.5-flash` → `gemini-3.1-flash-lite` → `gemini-2.5-flash-lite` → `gemini-3-flash`
-- Sticky state disimpan di tabel `gemini_api_keys` (last_used_key_idx, last_used_model_idx, last_used_date)
-- Meta-prompt builder: minta Gemini hasilkan struktur JSON `{title, content, description, tags[], sections[]}` sesuai schema tabel `prompts`
-- Pilih topik random dari segment yang sesuai time_slot, insert hasil ke `prompts` (status=published, kategori sesuai segment), tulis ke `auto_prompt_logs`
-- Bisa dipanggil manual dari admin (tombol "Run Now") untuk test
-
-### **Tahap 4 — Scheduler (pg_cron) + Manual Trigger**
-- Enable `pg_cron` + `pg_net` extension
-- Schedule 3 cron jobs (UTC): pagi (02:00 = 09:00 WIB), siang (05:00 = 12:00 WIB), sore (09:00 = 16:00 WIB)
-- Setiap job HTTP POST ke edge function dengan body `{time_slot: 'pagi'|'siang'|'sore'}`
-- Tombol "Generate Sekarang" di admin (test tanpa nunggu cron)
-
-### **Tahap 5 — Polish & Monitoring**
-- Badge "✨ AI Generated" di kartu prompt yang di-generate otomatis (kolom `is_auto_generated` di `prompts`)
-- Dashboard mini di admin: total auto-generated, success rate, key usage chart, error terakhir
-- Notifikasi error (toast di admin) jika semua key×model gagal
-- Dokumentasi cara dapat Gemini API Key gratis di halaman admin
-
----
-
-## Detail Teknis Tahap 1 (yang dikerjakan hari ini)
-
-**Schema `gemini_api_keys`:**
-```sql
-- id, label (text), api_key (text, encrypted secara konvensional via RLS admin-only)
-- is_active (bool), order_index (int)
-- last_used_at, last_error, last_used_model
-- sticky_key_idx, sticky_model_idx, sticky_date (untuk fallback state global)
-- created_at, updated_at
-```
-
-**RLS:** hanya admin yang bisa SELECT/INSERT/UPDATE/DELETE. Public/member TIDAK boleh baca.
-
-**UI Admin (`AdminGeminiApiKeys.tsx`):**
-- Card list vertikal (mobile-first, sesuai memory)
-- Form dialog: label, API key (input password), is_active toggle, order
-- Mask API key di list (`AIza****1234`)
-- Tombol "Test Key" → ping Gemini `gemini-2.5-flash` 1× untuk validasi
-- Status badge: aktif / error terakhir
-- Link bantuan: "Cara dapat Gemini API Key gratis" → aistudio.google.com/apikey
-
----
-
-## Catatan
-
-- API Key Gemini disimpan di tabel DB (bukan secrets) karena perlu multiple & CRUD-able. RLS admin-only sudah cukup aman; service role di edge function yang membacanya saat eksekusi.
-- Tidak menggunakan Lovable AI Gateway karena user explicit minta pakai Gemini API key sendiri (BYOK) untuk hemat kredit Lovable.
-- Cron 3×/hari di-set di Tahap 4 supaya logic-nya stabil dulu.
-
-**Hari ini selesai Tahap 1 saja.** Setuju lanjut?
+Default plan: pakai MPI agar tidak menambah kategori baru. Konfirmasi jika ingin (B).

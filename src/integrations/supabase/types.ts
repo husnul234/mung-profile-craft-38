@@ -2279,6 +2279,7 @@ export type Database = {
         | "guru"
         | "content_creator"
         | "digital_product_creator"
+        | "image_creator"
       auto_prompt_time_slot: "pagi" | "siang" | "sore"
       member_tier: "free" | "premium" | "vip"
     }
@@ -2413,6 +2414,7 @@ export const Constants = {
         "guru",
         "content_creator",
         "digital_product_creator",
+        "image_creator",
       ],
       auto_prompt_time_slot: ["pagi", "siang", "sore"],
       member_tier: ["free", "premium", "vip"],
