@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePrompts, usePromptCategories } from '@/hooks/usePrompts';
+import { getPromptThumbnail } from '@/lib/promptThumbnail';
 
 const BankPrompt = () => {
   const [search, setSearch] = useState('');

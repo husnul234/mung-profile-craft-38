@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { usePromptDetail } from '@/hooks/usePrompts';
 import { useToast } from '@/hooks/use-toast';
+import { getPromptThumbnail } from '@/lib/promptThumbnail';
 
 const getYouTubeEmbedUrl = (url: string) => {
   const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/);
@@ -71,14 +72,16 @@ const BankPromptDetail = () => {
     }
 
     if (previewType === 'website' && previewUrl) {
+      const thumb = getPromptThumbnail(prompt.image_url, prompt.prompt_categories?.name);
       return (
         <>
-          {prompt.image_url ? (
+          {thumb ? (
             <img
-              src={prompt.image_url}
+              src={thumb}
               alt={prompt.title}
+              loading="lazy"
               className="w-full rounded-lg object-cover aspect-video cursor-pointer hover:opacity-90 transition-opacity"
-              onClick={() => setLightboxOpen(true)}
+              onClick={() => prompt.image_url && setLightboxOpen(true)}
             />
           ) : (
             <div className="w-full aspect-video bg-muted rounded-lg flex items-center justify-center text-5xl">🧠</div>
@@ -93,13 +96,15 @@ const BankPromptDetail = () => {
     }
 
     // Default: image with lightbox
-    if (prompt.image_url) {
+    const fallbackThumb = getPromptThumbnail(prompt.image_url, prompt.prompt_categories?.name);
+    if (fallbackThumb) {
       return (
         <img
-          src={prompt.image_url}
+          src={fallbackThumb}
           alt={prompt.title}
+          loading="lazy"
           className="w-full rounded-lg object-cover aspect-video cursor-pointer hover:opacity-90 transition-opacity"
-          onClick={() => setLightboxOpen(true)}
+          onClick={() => prompt.image_url && setLightboxOpen(true)}
         />
       );
     }
