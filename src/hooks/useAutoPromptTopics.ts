@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
-export type AutoPromptSegment = 'guru' | 'content_creator' | 'digital_product_creator';
+export type AutoPromptSegment = 'guru' | 'content_creator' | 'digital_product_creator' | 'image_creator';
 export type AutoPromptTimeSlot = 'pagi' | 'siang' | 'sore';
 
 export interface AutoPromptTopic {
@@ -33,6 +33,7 @@ export const SEGMENT_LABELS: Record<AutoPromptSegment, string> = {
   guru: 'Guru',
   content_creator: 'Content Creator',
   digital_product_creator: 'Digital Product Creator',
+  image_creator: 'Image / Visual Creator',
 };
 
 export const TIME_SLOT_LABELS: Record<AutoPromptTimeSlot, string> = {

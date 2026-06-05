@@ -9,31 +9,64 @@ const MODEL_CHAIN = [
   'gemini-2.0-flash-lite',
 ];
 
-type Segment = 'guru' | 'content_creator' | 'digital_product_creator';
+type Segment = 'guru' | 'content_creator' | 'digital_product_creator' | 'image_creator';
 type TimeSlot = 'pagi' | 'siang' | 'sore';
 
 const SEGMENT_LABEL: Record<Segment, string> = {
   guru: 'guru / pendidik',
   content_creator: 'content creator',
   digital_product_creator: 'digital product creator',
+  image_creator: 'desainer visual / image creator (poster, flyer, thumbnail, photo manipulation)',
+};
+
+// Map segment → prompt_categories.id (from existing rows)
+const SEGMENT_CATEGORY_ID: Record<Segment, string> = {
+  guru: '9a4ee3b4-9117-411d-8ea1-2a19ac4f94e8',                 // MPI
+  content_creator: 'a7680de0-b876-4feb-bdfc-b51beac63db6',      // Copywriting
+  digital_product_creator: '224a6b48-e66b-411d-ad59-271c659ba99f', // Marketing
+  image_creator: 'b30b5830-9cb1-4b1a-98fc-664668000ecc',        // Poster
 };
 
 function buildMetaPrompt(segment: Segment, topic: string, slot: TimeSlot): string {
-  return `Kamu adalah pakar prompt engineering Bahasa Indonesia. Buat 1 prompt SIAP PAKAI berkualitas tinggi untuk ${SEGMENT_LABEL[segment]} dengan topik: "${topic}" (slot ${slot}).
+  return `Kamu adalah pakar prompt engineering Bahasa Indonesia. Buat 1 prompt SIAP PAKAI berkualitas tinggi untuk ${SEGMENT_LABEL[segment]} dengan topik: "${topic}".
+
+ATURAN PENTING UNTUK JUDUL:
+- DILARANG menyebut "slot", "pagi", "siang", "sore", atau waktu apapun di dalam "title" maupun "description".
+- Judul harus tentang isi/manfaat prompt saja, bukan kapan dipublikasikan.
 
 Output WAJIB JSON valid (tanpa markdown fence), schema:
 {
-  "title": "judul singkat menarik (maks 80 char)",
-  "description": "1-2 kalimat manfaat prompt ini bagi user",
+  "title": "judul singkat menarik (maks 80 char) — TANPA kata pagi/siang/sore/slot",
+  "description": "1-2 kalimat manfaat prompt ini bagi user — TANPA menyebut waktu",
   "content": "isi prompt utama yang siap di-copy paste ke ChatGPT/Gemini, gunakan placeholder [DALAM KURUNG SIKU] untuk variabel yang harus diisi user. Minimal 400 karakter, terstruktur, jelas role/task/format/constraint.",
-  "tags": ["3-5 tag pendek lowercase relevan"],
+  "tags": ["3-5 tag pendek lowercase relevan — TANPA kata pagi/siang/sore"],
   "sections": [
     { "label": "Cara Pakai", "text": "instruksi singkat 2-4 langkah pemakaian" },
     { "label": "Contoh Output", "text": "contoh singkat hasil yang diharapkan" }
   ]
 }
 
-Bahasa: Indonesia. Hindari basa-basi. Hanya JSON.`;
+Bahasa: Indonesia. Hindari basa-basi. Hanya JSON. (Konteks internal untuk variasi: slot=${slot})`;
+}
+
+// Hapus kata "slot", "pagi/siang/sore", dan trailing parens "(Slot Pagi)" / "(Sore)" dari judul/teks
+function sanitizeTitle(s: string): string {
+  if (!s) return s;
+  let out = s;
+  // Buang trailing "(... pagi/siang/sore ...)" atau "- Slot Pagi" di akhir
+  out = out.replace(/[\s\-–—]*\((?:[^)]*\b(?:slot|pagi|siang|sore)\b[^)]*)\)\s*$/gi, '');
+  out = out.replace(/[\s\-–—]+(?:slot\s+)?(?:pagi|siang|sore)\s*$/gi, '');
+  // Buang "Slot Pagi/Siang/Sore" di mana saja
+  out = out.replace(/\bslot\s+(?:pagi|siang|sore)\b/gi, '');
+  // Sisa kata "(Pagi)" / "(Siang)" / "(Sore)" tanpa konteks lain di akhir
+  out = out.replace(/\((?:pagi|siang|sore)\)\s*$/gi, '');
+  return out.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').trim();
+}
+
+function sanitizeTags(tags: string[]): string[] {
+  return tags
+    .map((t) => String(t).toLowerCase())
+    .filter((t) => !/^(slot\s+)?(pagi|siang|sore)$/i.test(t) && !/\bslot\b/i.test(t));
 }
 
 async function callGemini(apiKey: string, model: string, prompt: string): Promise<{ ok: boolean; text?: string; error?: string; status?: number }> {
@@ -84,13 +117,13 @@ Deno.serve(async (req) => {
     })();
     const forcedSegment: Segment | undefined = body.segment;
 
-    // Deterministic segment rotation per day × slot so each slot gets a different segment daily.
-    // Cycle: [guru, content_creator, digital_product_creator]
-    const SEGMENT_CYCLE: Segment[] = ['guru', 'content_creator', 'digital_product_creator'];
+    // Deterministic rotation per day × slot. Cycle 4 segments so each slot
+    // gets a different segment daily; full cycle repeats every 4 days.
+    const SEGMENT_CYCLE: Segment[] = ['guru', 'content_creator', 'digital_product_creator', 'image_creator'];
     const SLOT_IDX: Record<TimeSlot, number> = { pagi: 0, siang: 1, sore: 2 };
     const wibNow = new Date(Date.now() + 7 * 3600_000);
     const dayOfYear = Math.floor((wibNow.getTime() - Date.UTC(wibNow.getUTCFullYear(), 0, 0)) / 86400000);
-    const rotatedSegment: Segment = SEGMENT_CYCLE[(dayOfYear + SLOT_IDX[slot]) % 3];
+    const rotatedSegment: Segment = SEGMENT_CYCLE[(dayOfYear * 3 + SLOT_IDX[slot]) % SEGMENT_CYCLE.length];
     const targetSegment: Segment = forcedSegment || rotatedSegment;
 
     // Pick topic within target segment: prefer matching slot, fallback to any-slot, prefer LRU
@@ -174,13 +207,19 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Insert prompt
+    const cleanTitle = sanitizeTitle(String(parsed.title || topic)).slice(0, 200);
+    const cleanDesc = parsed.description ? sanitizeTitle(String(parsed.description)) : null;
+    const rawTags = Array.isArray(parsed.tags) ? parsed.tags.map(String).slice(0, 8) : [segment];
+    const cleanTags = sanitizeTags(rawTags);
+
+    // Insert prompt with category
     const { data: inserted, error: insErr } = await supabase.from('prompts').insert({
-      title: String(parsed.title || topic).slice(0, 200),
+      title: cleanTitle,
       content: String(parsed.content || ''),
-      description: parsed.description ? String(parsed.description) : null,
-      tags: Array.isArray(parsed.tags) ? parsed.tags.map(String).slice(0, 8) : [segment],
+      description: cleanDesc,
+      tags: cleanTags.length ? cleanTags : [segment],
       sections: Array.isArray(parsed.sections) ? parsed.sections : null,
+      category_id: SEGMENT_CATEGORY_ID[segment] ?? null,
       status: 'published',
       is_active: true,
       is_auto_generated: true,
