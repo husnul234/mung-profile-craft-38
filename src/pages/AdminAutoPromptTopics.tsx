@@ -24,6 +24,7 @@ import {
   type AutoPromptTopic,
   type AutoPromptSegment,
   type AutoPromptTimeSlot,
+  type AutoPromptContentType,
 } from '@/hooks/useAutoPromptTopics';
 import { toast } from 'sonner';
 
@@ -41,11 +42,12 @@ const AdminAutoPromptTopics = () => {
 
   const [filterSegment, setFilterSegment] = useState<AutoPromptSegment | 'all'>('all');
   const [filterSlot, setFilterSlot] = useState<AutoPromptTimeSlot | 'all' | 'none'>('all');
+  const [filterContentType, setFilterContentType] = useState<AutoPromptContentType | 'all'>('all');
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<AutoPromptTopic | null>(null);
-  const [form, setForm] = useState<{ segment: AutoPromptSegment; topic: string; time_slot: AutoPromptTimeSlot | 'none'; is_active: boolean }>({
-    segment: 'guru', topic: '', time_slot: 'none', is_active: true,
+  const [form, setForm] = useState<{ segment: AutoPromptSegment; topic: string; time_slot: AutoPromptTimeSlot | 'none'; is_active: boolean; content_type: AutoPromptContentType }>({
+    segment: 'guru', topic: '', time_slot: 'none', is_active: true, content_type: 'prompt',
   });
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -55,23 +57,25 @@ const AdminAutoPromptTopics = () => {
       if (filterSegment !== 'all' && t.segment !== filterSegment) return false;
       if (filterSlot === 'none' && t.time_slot !== null) return false;
       if (filterSlot !== 'all' && filterSlot !== 'none' && t.time_slot !== filterSlot) return false;
+      if (filterContentType !== 'all' && (t.content_type ?? 'prompt') !== filterContentType) return false;
       return true;
     });
-  }, [topics, filterSegment, filterSlot]);
+  }, [topics, filterSegment, filterSlot, filterContentType]);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { total: topics?.length ?? 0, active: 0 };
+    const c: Record<string, number> = { total: topics?.length ?? 0, active: 0, skills: 0 };
     SEGMENTS.forEach(s => { c[s] = 0; });
     topics?.forEach(t => {
       c[t.segment] = (c[t.segment] || 0) + 1;
       if (t.is_active) c.active++;
+      if ((t.content_type ?? 'prompt') === 'skill') c.skills++;
     });
     return c;
   }, [topics]);
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ segment: 'guru', topic: '', time_slot: 'none', is_active: true });
+    setForm({ segment: 'guru', topic: '', time_slot: 'none', is_active: true, content_type: 'prompt' });
     setDialogOpen(true);
   };
 
@@ -79,6 +83,7 @@ const AdminAutoPromptTopics = () => {
     setEditing(t);
     setForm({
       segment: t.segment, topic: t.topic, time_slot: t.time_slot ?? 'none', is_active: t.is_active,
+      content_type: (t.content_type ?? 'prompt') as AutoPromptContentType,
     });
     setDialogOpen(true);
   };
@@ -93,6 +98,7 @@ const AdminAutoPromptTopics = () => {
       topic: form.topic.trim(),
       time_slot: form.time_slot === 'none' ? null : form.time_slot,
       is_active: form.is_active,
+      content_type: form.content_type,
     };
     try {
       if (editing) {
