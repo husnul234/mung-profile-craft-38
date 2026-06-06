@@ -320,6 +320,16 @@ const AdminAutoPromptTopics = () => {
                 </Select>
               </div>
               <div>
+                <Label className="text-xs">Tipe Konten</Label>
+                <Select value={form.content_type} onValueChange={(v) => setForm({ ...form, content_type: v as AutoPromptContentType })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="prompt">Prompt Biasa</SelectItem>
+                    <SelectItem value="skill">Claude Skill</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label className="text-xs">Topik</Label>
                 <Input
                   value={form.topic}
