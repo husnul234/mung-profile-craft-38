@@ -4,6 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 export type AutoPromptSegment = 'guru' | 'content_creator' | 'digital_product_creator' | 'image_creator';
 export type AutoPromptTimeSlot = 'pagi' | 'siang' | 'sore';
 
+export type AutoPromptContentType = 'prompt' | 'skill';
+
 export interface AutoPromptTopic {
   id: string;
   segment: AutoPromptSegment;
@@ -13,6 +15,7 @@ export interface AutoPromptTopic {
   last_used_at: string | null;
   created_at: string;
   updated_at: string;
+  content_type: AutoPromptContentType;
 }
 
 export interface AutoPromptLog {
@@ -26,6 +29,8 @@ export interface AutoPromptLog {
   status: string;
   error: string | null;
   prompt_id: string | null;
+  skill_id: string | null;
+  content_type: string | null;
   attempts: any;
 }
 
@@ -59,7 +64,7 @@ export const useAutoPromptTopics = (filters?: { segment?: AutoPromptSegment; tim
 export const useCreateAutoPromptTopic = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: { segment: AutoPromptSegment; topic: string; time_slot?: AutoPromptTimeSlot | null; is_active?: boolean }) => {
+    mutationFn: async (payload: { segment: AutoPromptSegment; topic: string; time_slot?: AutoPromptTimeSlot | null; is_active?: boolean; content_type?: AutoPromptContentType }) => {
       const { data, error } = await supabase.from('auto_prompt_topics').insert(payload).select().single();
       if (error) throw error;
       return data;

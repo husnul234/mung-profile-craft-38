@@ -57,6 +57,9 @@ import MemberPrivateClass from "./pages/MemberPrivateClass";
 import AdminAffiliateExternalLinks from "./pages/AdminAffiliateExternalLinks";
 import AdminGeminiApiKeys from "./pages/AdminGeminiApiKeys";
 import AdminAutoPromptTopics from "./pages/AdminAutoPromptTopics";
+import AdminClaudeSkills from "./pages/AdminClaudeSkills";
+import ClaudeSkills from "./pages/ClaudeSkills";
+import ClaudeSkillDetail from "./pages/ClaudeSkillDetail";
 
 const queryClient = new QueryClient();
 
@@ -87,6 +90,9 @@ const App = () => (
           <Route path="/admin/other-resources" element={<AdminOtherResources />} />
           <Route path="/bank-prompt" element={<BankPrompt />} />
           <Route path="/bank-prompt/:id" element={<BankPromptDetail />} />
+          <Route path="/claude-skills" element={<ClaudeSkills />} />
+          <Route path="/claude-skill/:id" element={<ClaudeSkillDetail />} />
+          <Route path="/admin/claude-skills" element={<AdminClaudeSkills />} />
           <Route path="/tutorials" element={<Tutorials />} />
           <Route path="/free-apps" element={<FreeApps />} />
           <Route path="/custom-gpts" element={<CustomGpts />} />

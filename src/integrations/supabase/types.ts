@@ -472,11 +472,13 @@ export type Database = {
       auto_prompt_logs: {
         Row: {
           attempts: Json | null
+          content_type: string | null
           error: string | null
           id: string
           prompt_id: string | null
           run_at: string
           segment: Database["public"]["Enums"]["auto_prompt_segment"] | null
+          skill_id: string | null
           status: string
           time_slot: Database["public"]["Enums"]["auto_prompt_time_slot"] | null
           topic: string | null
@@ -485,11 +487,13 @@ export type Database = {
         }
         Insert: {
           attempts?: Json | null
+          content_type?: string | null
           error?: string | null
           id?: string
           prompt_id?: string | null
           run_at?: string
           segment?: Database["public"]["Enums"]["auto_prompt_segment"] | null
+          skill_id?: string | null
           status: string
           time_slot?:
             | Database["public"]["Enums"]["auto_prompt_time_slot"]
@@ -500,11 +504,13 @@ export type Database = {
         }
         Update: {
           attempts?: Json | null
+          content_type?: string | null
           error?: string | null
           id?: string
           prompt_id?: string | null
           run_at?: string
           segment?: Database["public"]["Enums"]["auto_prompt_segment"] | null
+          skill_id?: string | null
           status?: string
           time_slot?:
             | Database["public"]["Enums"]["auto_prompt_time_slot"]
@@ -513,10 +519,19 @@ export type Database = {
           used_key_label?: string | null
           used_model?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "auto_prompt_logs_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "claude_skills"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       auto_prompt_topics: {
         Row: {
+          content_type: string
           created_at: string
           id: string
           is_active: boolean
@@ -527,6 +542,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          content_type?: string
           created_at?: string
           id?: string
           is_active?: boolean
@@ -539,6 +555,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          content_type?: string
           created_at?: string
           id?: string
           is_active?: boolean
@@ -685,6 +702,68 @@ export type Database = {
           title?: string
         }
         Relationships: []
+      }
+      claude_skills: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          is_auto_generated: boolean
+          order_index: number
+          segment: string | null
+          skill_content: string
+          status: string
+          tags: string[]
+          title: string
+          updated_at: string
+          use_case: string | null
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_auto_generated?: boolean
+          order_index?: number
+          segment?: string | null
+          skill_content: string
+          status?: string
+          tags?: string[]
+          title: string
+          updated_at?: string
+          use_case?: string | null
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_auto_generated?: boolean
+          order_index?: number
+          segment?: string | null
+          skill_content?: string
+          status?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          use_case?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_skills_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "prompt_categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       content_blocks: {
         Row: {

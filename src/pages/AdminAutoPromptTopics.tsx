@@ -24,6 +24,7 @@ import {
   type AutoPromptTopic,
   type AutoPromptSegment,
   type AutoPromptTimeSlot,
+  type AutoPromptContentType,
 } from '@/hooks/useAutoPromptTopics';
 import { toast } from 'sonner';
 
@@ -41,11 +42,12 @@ const AdminAutoPromptTopics = () => {
 
   const [filterSegment, setFilterSegment] = useState<AutoPromptSegment | 'all'>('all');
   const [filterSlot, setFilterSlot] = useState<AutoPromptTimeSlot | 'all' | 'none'>('all');
+  const [filterContentType, setFilterContentType] = useState<AutoPromptContentType | 'all'>('all');
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<AutoPromptTopic | null>(null);
-  const [form, setForm] = useState<{ segment: AutoPromptSegment; topic: string; time_slot: AutoPromptTimeSlot | 'none'; is_active: boolean }>({
-    segment: 'guru', topic: '', time_slot: 'none', is_active: true,
+  const [form, setForm] = useState<{ segment: AutoPromptSegment; topic: string; time_slot: AutoPromptTimeSlot | 'none'; is_active: boolean; content_type: AutoPromptContentType }>({
+    segment: 'guru', topic: '', time_slot: 'none', is_active: true, content_type: 'prompt',
   });
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -55,23 +57,25 @@ const AdminAutoPromptTopics = () => {
       if (filterSegment !== 'all' && t.segment !== filterSegment) return false;
       if (filterSlot === 'none' && t.time_slot !== null) return false;
       if (filterSlot !== 'all' && filterSlot !== 'none' && t.time_slot !== filterSlot) return false;
+      if (filterContentType !== 'all' && (t.content_type ?? 'prompt') !== filterContentType) return false;
       return true;
     });
-  }, [topics, filterSegment, filterSlot]);
+  }, [topics, filterSegment, filterSlot, filterContentType]);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { total: topics?.length ?? 0, active: 0 };
+    const c: Record<string, number> = { total: topics?.length ?? 0, active: 0, skills: 0 };
     SEGMENTS.forEach(s => { c[s] = 0; });
     topics?.forEach(t => {
       c[t.segment] = (c[t.segment] || 0) + 1;
       if (t.is_active) c.active++;
+      if ((t.content_type ?? 'prompt') === 'skill') c.skills++;
     });
     return c;
   }, [topics]);
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ segment: 'guru', topic: '', time_slot: 'none', is_active: true });
+    setForm({ segment: 'guru', topic: '', time_slot: 'none', is_active: true, content_type: 'prompt' });
     setDialogOpen(true);
   };
 
@@ -79,6 +83,7 @@ const AdminAutoPromptTopics = () => {
     setEditing(t);
     setForm({
       segment: t.segment, topic: t.topic, time_slot: t.time_slot ?? 'none', is_active: t.is_active,
+      content_type: (t.content_type ?? 'prompt') as AutoPromptContentType,
     });
     setDialogOpen(true);
   };
@@ -93,6 +98,7 @@ const AdminAutoPromptTopics = () => {
       topic: form.topic.trim(),
       time_slot: form.time_slot === 'none' ? null : form.time_slot,
       is_active: form.is_active,
+      content_type: form.content_type,
     };
     try {
       if (editing) {
@@ -142,7 +148,7 @@ const AdminAutoPromptTopics = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
               <div className="border rounded-md p-2 bg-card">
                 <p className="text-[10px] text-muted-foreground uppercase">Total</p>
                 <p className="text-lg font-semibold">{counts.total}</p>
@@ -159,9 +165,13 @@ const AdminAutoPromptTopics = () => {
                 <p className="text-[10px] text-muted-foreground uppercase">Kreator</p>
                 <p className="text-lg font-semibold">{(counts.content_creator || 0) + (counts.digital_product_creator || 0)}</p>
               </div>
+              <div className="border rounded-md p-2 bg-card">
+                <p className="text-[10px] text-muted-foreground uppercase">Skills</p>
+                <p className="text-lg font-semibold text-purple-400">{counts.skills}</p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <Select value={filterSegment} onValueChange={(v) => setFilterSegment(v as any)}>
                 <SelectTrigger><SelectValue placeholder="Segment" /></SelectTrigger>
                 <SelectContent>
@@ -175,6 +185,14 @@ const AdminAutoPromptTopics = () => {
                   <SelectItem value="all">Semua Slot</SelectItem>
                   <SelectItem value="none">Tanpa Slot (Any)</SelectItem>
                   {TIME_SLOTS.map(s => <SelectItem key={s} value={s}>{TIME_SLOT_LABELS[s]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={filterContentType} onValueChange={(v) => setFilterContentType(v as any)}>
+                <SelectTrigger><SelectValue placeholder="Tipe" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Tipe</SelectItem>
+                  <SelectItem value="prompt">Prompt Biasa</SelectItem>
+                  <SelectItem value="skill">Claude Skill</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -194,6 +212,11 @@ const AdminAutoPromptTopics = () => {
                         <p className="text-sm font-medium break-words">{t.topic}</p>
                         <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                           <Badge variant="outline" className="text-[10px]">{SEGMENT_LABELS[t.segment]}</Badge>
+                          {(t.content_type ?? 'prompt') === 'skill' ? (
+                            <Badge className="text-[10px] bg-purple-600 hover:bg-purple-600">Claude Skill</Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[10px]">Prompt</Badge>
+                          )}
                           {t.time_slot ? (
                             <Badge variant="secondary" className="text-[10px]">{TIME_SLOT_LABELS[t.time_slot]}</Badge>
                           ) : (
@@ -293,6 +316,16 @@ const AdminAutoPromptTopics = () => {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {SEGMENTS.map(s => <SelectItem key={s} value={s}>{SEGMENT_LABELS[s]}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs">Tipe Konten</Label>
+                <Select value={form.content_type} onValueChange={(v) => setForm({ ...form, content_type: v as AutoPromptContentType })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="prompt">Prompt Biasa</SelectItem>
+                    <SelectItem value="skill">Claude Skill</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

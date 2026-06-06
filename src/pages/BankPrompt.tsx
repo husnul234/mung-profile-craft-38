@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Eye, ArrowLeft } from 'lucide-react';
+import { Search, Eye, ArrowLeft, Bot } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -33,11 +33,18 @@ const BankPrompt = () => {
       {/* Header */}
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
-          <Link to="/">
-            <Button variant="ghost" className="gap-2 mb-3">
-              <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
-            </Button>
-          </Link>
+          <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+            <Link to="/">
+              <Button variant="ghost" className="gap-2">
+                <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
+              </Button>
+            </Link>
+            <Link to="/claude-skills">
+              <Button variant="outline" size="sm" className="gap-2">
+                <Bot className="w-4 h-4" /> Claude Skills
+              </Button>
+            </Link>
+          </div>
           <h1 className="text-2xl font-bold text-foreground">🧠 Bank Prompt <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span></h1>
           <p className="text-muted-foreground mt-1 text-sm">Koleksi prompt siap pakai untuk berbagai kebutuhan</p>
         </div>
