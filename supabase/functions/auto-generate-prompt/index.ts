@@ -49,6 +49,51 @@ Output WAJIB JSON valid (tanpa markdown fence), schema:
 Bahasa: Indonesia. Hindari basa-basi. Hanya JSON. (Konteks internal untuk variasi: slot=${slot})`;
 }
 
+function buildSkillMetaPrompt(segment: Segment, topic: string): string {
+  return `Kamu adalah ahli dalam merancang instruksi sistem (system prompt) untuk AI. Buat sebuah Claude Skill lengkap dalam Bahasa Indonesia dengan topik: "${topic}".
+
+Target pengguna: ${SEGMENT_LABEL[segment]}.
+
+Format output HARUS persis seperti ini (gunakan markdown murni, TANPA fence \`\`\`):
+
+# [Judul Skill yang Menarik — TANPA kata pagi/siang/sore/slot]
+
+## 🎯 Tujuan
+[1-2 kalimat: apa yang skill ini bantu Claude lakukan]
+
+## 📋 Cara Pakai
+[Instruksi singkat cara memasang skill ini sebagai system prompt di Claude/Gemini/ChatGPT]
+
+## 🤖 Instruksi Sistem untuk Claude
+[Tulis instruksi sistem yang komprehensif, spesifik, dan actionable. Minimal 200 kata. Ini adalah inti dari skill. Sertakan role, tugas, constraint, format output, dan tone of voice.]
+
+## 💡 Contoh Penggunaan
+Input contoh: [contoh pertanyaan/tugas yang diberikan user]
+Output yang diharapkan: [gambaran respons Claude setelah skill dipasang]
+
+## ⚠️ Catatan
+[Batasan atau tips penggunaan]
+
+Jangan tambahkan penjelasan, basa-basi, atau code fence di luar format di atas. Output langsung mulai dari "# ".`;
+}
+
+function parseSkillMarkdown(md: string): { title: string; description: string; use_case: string; sections: Record<string, string> } {
+  const text = md.replace(/^```(?:markdown)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  const titleMatch = text.match(/^#\s+(.+?)\s*$/m);
+  const title = titleMatch ? titleMatch[1].trim() : '';
+  const sections: Record<string, string> = {};
+  const regex = /^##\s+(.+?)\s*$([\s\S]*?)(?=^##\s|\Z)/gm;
+  let m: RegExpExecArray | null;
+  while ((m = regex.exec(text)) !== null) {
+    const key = m[1].trim().toLowerCase().replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    sections[key] = m[2].trim();
+  }
+  const tujuan = Object.entries(sections).find(([k]) => k.includes('tujuan'))?.[1] ?? '';
+  const description = tujuan.split(/(?<=[.!?])\s+/)[0]?.trim() || '';
+  const use_case = tujuan.replace(/\s+/g, ' ').slice(0, 140).trim();
+  return { title, description, use_case, sections };
+}
+
 // Hapus kata "slot", "pagi/siang/sore", dan trailing parens "(Slot Pagi)" / "(Sore)" dari judul/teks
 function sanitizeTitle(s: string): string {
   if (!s) return s;
