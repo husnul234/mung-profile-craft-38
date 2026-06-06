@@ -1,0 +1,135 @@
+import { useParams, Link } from 'react-router-dom';
+import { ArrowLeft, Copy, Check, Calendar, Tag, Lightbulb } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useClaudeSkillDetail } from '@/hooks/useClaudeSkills';
+import { useToast } from '@/hooks/use-toast';
+
+const ClaudeSkillDetail = () => {
+  const { id } = useParams<{ id: string }>();
+  const { data: skill, isLoading } = useClaudeSkillDetail(id!);
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+
+  const copyContent = async () => {
+    if (!skill) return;
+    await navigator.clipboard.writeText(skill.skill_content);
+    setCopied(true);
+    toast({ title: 'Copied!', description: 'Claude Skill berhasil disalin.' });
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background p-6 max-w-7xl mx-auto space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid md:grid-cols-[360px_1fr] gap-6">
+          <Skeleton className="h-96 rounded-xl" />
+          <Skeleton className="h-96 rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!skill) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <p className="text-muted-foreground">Claude Skill tidak ditemukan.</p>
+          <Link to="/claude-skills"><Button variant="outline">Kembali</Button></Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+        <Link to="/claude-skills">
+          <Button variant="ghost" className="gap-2">
+            <ArrowLeft className="w-4 h-4" /> Back to Claude Skills
+          </Button>
+        </Link>
+
+        <div className="grid md:grid-cols-[360px_1fr] gap-6">
+          {/* Left: Info card */}
+          <div className="rounded-xl border bg-card p-5 space-y-4 h-fit">
+            {skill.image_url ? (
+              <img
+                src={skill.image_url}
+                alt={skill.title}
+                loading="lazy"
+                className="w-full rounded-lg object-cover aspect-video"
+              />
+            ) : (
+              <div className="w-full aspect-video rounded-lg bg-gradient-to-br from-blue-600/40 via-purple-600/40 to-fuchsia-600/40 flex items-center justify-center text-6xl">
+                🤖
+              </div>
+            )}
+            <h1 className="text-xl font-bold text-foreground">{skill.title}</h1>
+            {skill.use_case && (
+              <p className="text-sm text-purple-400 font-medium">{skill.use_case}</p>
+            )}
+            {skill.description && <p className="text-sm text-muted-foreground">{skill.description}</p>}
+
+            <div className="space-y-2 text-sm">
+              {skill.prompt_categories && (
+                <div className="flex items-center gap-2">
+                  <Tag className="w-4 h-4 text-muted-foreground" />
+                  <Badge variant="secondary" className="bg-purple-600/20 text-purple-400 border-purple-500/30">
+                    {skill.prompt_categories.name}
+                  </Badge>
+                </div>
+              )}
+              {(skill.tags ?? []).length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {skill.tags.map(tag => (
+                    <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Calendar className="w-4 h-4" />
+                <span>{new Date(skill.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Skill content */}
+          <div className="space-y-4">
+            <div className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
+                <span className="text-sm font-medium text-purple-400">
+                  🤖 {skill.title} — Claude Skill Siap Pakai
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700"
+                  onClick={copyContent}
+                >
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  {copied ? 'Copied!' : 'Copy Skill'}
+                </Button>
+              </div>
+              <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-[70vh]">
+                {skill.skill_content}
+              </pre>
+            </div>
+
+            <div className="rounded-lg border border-purple-500/30 bg-purple-600/10 p-4 flex items-start gap-3">
+              <Lightbulb className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
+              <p className="text-sm text-foreground/90">
+                <strong>Cara pakai:</strong> Tempel konten ini sebagai <em>System Prompt</em> di Claude, Gemini, ChatGPT, atau AI tool favoritmu. Kemudian beri instruksi/pertanyaan sesuai kebutuhan.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ClaudeSkillDetail;
