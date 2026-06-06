@@ -148,7 +148,7 @@ const AdminAutoPromptTopics = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
               <div className="border rounded-md p-2 bg-card">
                 <p className="text-[10px] text-muted-foreground uppercase">Total</p>
                 <p className="text-lg font-semibold">{counts.total}</p>
@@ -165,9 +165,13 @@ const AdminAutoPromptTopics = () => {
                 <p className="text-[10px] text-muted-foreground uppercase">Kreator</p>
                 <p className="text-lg font-semibold">{(counts.content_creator || 0) + (counts.digital_product_creator || 0)}</p>
               </div>
+              <div className="border rounded-md p-2 bg-card">
+                <p className="text-[10px] text-muted-foreground uppercase">Skills</p>
+                <p className="text-lg font-semibold text-purple-400">{counts.skills}</p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <Select value={filterSegment} onValueChange={(v) => setFilterSegment(v as any)}>
                 <SelectTrigger><SelectValue placeholder="Segment" /></SelectTrigger>
                 <SelectContent>
@@ -181,6 +185,14 @@ const AdminAutoPromptTopics = () => {
                   <SelectItem value="all">Semua Slot</SelectItem>
                   <SelectItem value="none">Tanpa Slot (Any)</SelectItem>
                   {TIME_SLOTS.map(s => <SelectItem key={s} value={s}>{TIME_SLOT_LABELS[s]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={filterContentType} onValueChange={(v) => setFilterContentType(v as any)}>
+                <SelectTrigger><SelectValue placeholder="Tipe" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Tipe</SelectItem>
+                  <SelectItem value="prompt">Prompt Biasa</SelectItem>
+                  <SelectItem value="skill">Claude Skill</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -200,6 +212,11 @@ const AdminAutoPromptTopics = () => {
                         <p className="text-sm font-medium break-words">{t.topic}</p>
                         <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                           <Badge variant="outline" className="text-[10px]">{SEGMENT_LABELS[t.segment]}</Badge>
+                          {(t.content_type ?? 'prompt') === 'skill' ? (
+                            <Badge className="text-[10px] bg-purple-600 hover:bg-purple-600">Claude Skill</Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[10px]">Prompt</Badge>
+                          )}
                           {t.time_slot ? (
                             <Badge variant="secondary" className="text-[10px]">{TIME_SLOT_LABELS[t.time_slot]}</Badge>
                           ) : (
