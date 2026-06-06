@@ -114,15 +114,17 @@ function sanitizeTags(tags: string[]): string[] {
     .filter((t) => !/^(slot\s+)?(pagi|siang|sore)$/i.test(t) && !/\bslot\b/i.test(t));
 }
 
-async function callGemini(apiKey: string, model: string, prompt: string): Promise<{ ok: boolean; text?: string; error?: string; status?: number }> {
+async function callGemini(apiKey: string, model: string, prompt: string, asJson = true): Promise<{ ok: boolean; text?: string; error?: string; status?: number }> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   try {
+    const genCfg: any = { temperature: 0.9, maxOutputTokens: 8192 };
+    if (asJson) genCfg.responseMimeType = 'application/json';
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.9, maxOutputTokens: 8192, responseMimeType: 'application/json' },
+        generationConfig: genCfg,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -195,6 +197,7 @@ Deno.serve(async (req) => {
     const picked = candidates[0];
     const segment: Segment = picked.segment;
     const topic: string = picked.topic;
+    const contentType: 'prompt' | 'skill' = (picked.content_type === 'skill') ? 'skill' : 'prompt';
 
     // Load active keys
     const { data: keys, error: kErr } = await supabase
@@ -208,7 +211,9 @@ Deno.serve(async (req) => {
     const startKeyIdx = (sticky.sticky_date === today && typeof sticky.sticky_key_idx === 'number') ? sticky.sticky_key_idx : 0;
     const startModelIdx = (sticky.sticky_date === today && typeof sticky.sticky_model_idx === 'number') ? sticky.sticky_model_idx : 0;
 
-    const metaPrompt = buildMetaPrompt(segment, topic, slot);
+    const metaPrompt = contentType === 'skill'
+      ? buildSkillMetaPrompt(segment, topic)
+      : buildMetaPrompt(segment, topic, slot);
     const attempts: any[] = [];
     let success: { keyIdx: number; modelIdx: number; key: any; model: string; text: string } | null = null;
 
@@ -218,7 +223,7 @@ Deno.serve(async (req) => {
       for (let j = 0; j < MODEL_CHAIN.length; j++) {
         const modelIdx = (startModelIdx + j) % MODEL_CHAIN.length;
         const model = MODEL_CHAIN[modelIdx];
-        const r = await callGemini(key.api_key, model, metaPrompt);
+        const r = await callGemini(key.api_key, model, metaPrompt, contentType !== 'skill');
         attempts.push({ key: key.label, model, ok: r.ok, error: r.error?.slice(0, 200), status: r.status });
         if (r.ok) {
           success = { keyIdx, modelIdx, key, model, text: r.text! };
@@ -231,7 +236,7 @@ Deno.serve(async (req) => {
 
     if (!success) {
       await supabase.from('auto_prompt_logs').insert({
-        time_slot: slot, segment, topic, status: 'failed',
+        time_slot: slot, segment, topic, status: 'failed', content_type: contentType,
         error: 'All key×model combinations failed', attempts,
       });
       return new Response(JSON.stringify({ ok: false, error: 'All key×model failed', attempts }), {
@@ -239,37 +244,80 @@ Deno.serve(async (req) => {
       });
     }
 
-    let parsed: any;
-    try { parsed = parseJsonLoose(success.text); }
-    catch (e: any) {
+    let insertedId = '';
+    let insertedTitle = '';
+
+    if (contentType === 'skill') {
+      // Parse markdown
+      const parsed = parseSkillMarkdown(success.text);
+      const cleanTitle = sanitizeTitle(parsed.title || topic).slice(0, 200);
+      const description = parsed.description ? sanitizeTitle(parsed.description) : null;
+      const useCase = parsed.use_case ? sanitizeTitle(parsed.use_case) : null;
+      // Generate simple tags from segment + topic words
+      const topicWords = topic.toLowerCase().split(/\s+/).filter(w => w.length > 3).slice(0, 3);
+      const tags = sanitizeTags(['claude skill', 'system prompt', segment.replace(/_/g, ' '), ...topicWords]);
+
+      const { data: skillRow, error: sErr } = await supabase.from('claude_skills').insert({
+        title: cleanTitle,
+        skill_content: success.text.trim(),
+        description,
+        use_case: useCase,
+        segment,
+        category_id: SEGMENT_CATEGORY_ID[segment] ?? null,
+        tags,
+        status: 'published',
+        is_active: true,
+        is_auto_generated: true,
+      }).select().single();
+      if (sErr) throw sErr;
+      insertedId = skillRow.id;
+      insertedTitle = skillRow.title;
+
       await supabase.from('auto_prompt_logs').insert({
-        time_slot: slot, segment, topic, status: 'parse_error',
+        time_slot: slot, segment, topic, status: 'success', content_type: 'skill',
         used_key_label: success.key.label, used_model: success.model,
-        error: `Parse fail: ${e.message}. Raw: ${success.text.slice(0, 300)}`, attempts,
+        skill_id: skillRow.id, attempts,
       });
-      return new Response(JSON.stringify({ ok: false, error: 'Parse error', raw: success.text }), {
-        status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    } else {
+      let parsed: any;
+      try { parsed = parseJsonLoose(success.text); }
+      catch (e: any) {
+        await supabase.from('auto_prompt_logs').insert({
+          time_slot: slot, segment, topic, status: 'parse_error', content_type: 'prompt',
+          used_key_label: success.key.label, used_model: success.model,
+          error: `Parse fail: ${e.message}. Raw: ${success.text.slice(0, 300)}`, attempts,
+        });
+        return new Response(JSON.stringify({ ok: false, error: 'Parse error', raw: success.text }), {
+          status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      const cleanTitle = sanitizeTitle(String(parsed.title || topic)).slice(0, 200);
+      const cleanDesc = parsed.description ? sanitizeTitle(String(parsed.description)) : null;
+      const rawTags = Array.isArray(parsed.tags) ? parsed.tags.map(String).slice(0, 8) : [segment];
+      const cleanTags = sanitizeTags(rawTags);
+
+      const { data: inserted, error: insErr } = await supabase.from('prompts').insert({
+        title: cleanTitle,
+        content: String(parsed.content || ''),
+        description: cleanDesc,
+        tags: cleanTags.length ? cleanTags : [segment],
+        sections: Array.isArray(parsed.sections) ? parsed.sections : null,
+        category_id: SEGMENT_CATEGORY_ID[segment] ?? null,
+        status: 'published',
+        is_active: true,
+        is_auto_generated: true,
+      }).select().single();
+      if (insErr) throw insErr;
+      insertedId = inserted.id;
+      insertedTitle = inserted.title;
+
+      await supabase.from('auto_prompt_logs').insert({
+        time_slot: slot, segment, topic, status: 'success', content_type: 'prompt',
+        used_key_label: success.key.label, used_model: success.model,
+        prompt_id: inserted.id, attempts,
       });
     }
-
-    const cleanTitle = sanitizeTitle(String(parsed.title || topic)).slice(0, 200);
-    const cleanDesc = parsed.description ? sanitizeTitle(String(parsed.description)) : null;
-    const rawTags = Array.isArray(parsed.tags) ? parsed.tags.map(String).slice(0, 8) : [segment];
-    const cleanTags = sanitizeTags(rawTags);
-
-    // Insert prompt with category
-    const { data: inserted, error: insErr } = await supabase.from('prompts').insert({
-      title: cleanTitle,
-      content: String(parsed.content || ''),
-      description: cleanDesc,
-      tags: cleanTags.length ? cleanTags : [segment],
-      sections: Array.isArray(parsed.sections) ? parsed.sections : null,
-      category_id: SEGMENT_CATEGORY_ID[segment] ?? null,
-      status: 'published',
-      is_active: true,
-      is_auto_generated: true,
-    }).select().single();
-    if (insErr) throw insErr;
 
     // Update sticky + last_used on key
     const nextModelIdx = (success.modelIdx + 1) % MODEL_CHAIN.length;
@@ -279,22 +327,13 @@ Deno.serve(async (req) => {
       last_used_model: success.model,
       last_error: null,
     }).eq('id', success.key.id);
-    // Sticky stored on the first key row (global pointer)
     await supabase.from('gemini_api_keys').update({
       sticky_key_idx: nextKeyIdx, sticky_model_idx: nextModelIdx, sticky_date: today,
     }).eq('id', keys[0].id);
 
-    // Update topic last_used
     await supabase.from('auto_prompt_topics').update({ last_used_at: new Date().toISOString() }).eq('id', picked.id);
 
-    // Log success
-    await supabase.from('auto_prompt_logs').insert({
-      time_slot: slot, segment, topic, status: 'success',
-      used_key_label: success.key.label, used_model: success.model,
-      prompt_id: inserted.id, attempts,
-    });
-
-    return new Response(JSON.stringify({ ok: true, prompt_id: inserted.id, title: inserted.title, segment, topic, slot }), {
+    return new Response(JSON.stringify({ ok: true, id: insertedId, title: insertedTitle, segment, topic, slot, content_type: contentType }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e: any) {
