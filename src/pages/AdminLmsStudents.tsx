@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { GraduationCap, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2 } from 'lucide-react';
+import { GraduationCap, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2, BookOpen } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface LmsStudent {
   id: string;
