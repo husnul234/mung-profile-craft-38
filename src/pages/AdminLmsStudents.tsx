@@ -232,6 +232,9 @@ const AdminLmsStudents = () => {
                       {student.is_approved ? <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</> : <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>}
                     </Button>
                     <Button variant="ghost" size="sm" className="h-8" onClick={() => openEditDialog(student)}><Pencil className="w-4 h-4 mr-1" /> Edit</Button>
+                    <Button variant="outline" size="sm" className="h-8" onClick={() => openEnrollDialog(student)}>
+                      <BookOpen className="w-4 h-4 mr-1" /> Akses Kursus ({courseCountFor(student.id)})
+                    </Button>
                     <Button variant="outline" size="sm" className="h-8" onClick={() => handleResetPassword(student)}><KeyRound className="w-4 h-4 mr-1" /> Reset Password</Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-8 text-destructive"><Trash2 className="w-4 h-4 mr-1" /> Hapus</Button></AlertDialogTrigger>
