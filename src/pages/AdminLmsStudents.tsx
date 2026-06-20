@@ -60,6 +60,71 @@ const AdminLmsStudents = () => {
 
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
 
+  const [enrollDialog, setEnrollDialog] = useState<{ open: boolean; student: LmsStudent | null }>({ open: false, student: null });
+  const [enrollSelected, setEnrollSelected] = useState<Set<string>>(new Set());
+  const [enrollSaving, setEnrollSaving] = useState(false);
+
+  const { data: allCourses } = useQuery({
+    queryKey: ['admin-all-lms-courses'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('lms_courses').select('id, title, is_active').order('order_index');
+      if (error) throw error;
+      return data as { id: string; title: string; is_active: boolean }[];
+    },
+  });
+
+  const { data: allEnrollments } = useQuery({
+    queryKey: ['admin-lms-enrollments'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('lms_enrollments').select('student_id, course_id');
+      if (error) throw error;
+      return data as { student_id: string; course_id: string }[];
+    },
+  });
+
+  const openEnrollDialog = (s: LmsStudent) => {
+    const existing = new Set((allEnrollments ?? []).filter(e => e.student_id === s.id).map(e => e.course_id));
+    setEnrollSelected(existing);
+    setEnrollDialog({ open: true, student: s });
+  };
+
+  const toggleEnroll = (courseId: string) => {
+    setEnrollSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(courseId)) next.delete(courseId); else next.add(courseId);
+      return next;
+    });
+  };
+
+  const submitEnrollments = async () => {
+    if (!enrollDialog.student) return;
+    setEnrollSaving(true);
+    try {
+      const studentId = enrollDialog.student.id;
+      const current = new Set((allEnrollments ?? []).filter(e => e.student_id === studentId).map(e => e.course_id));
+      const toAdd = [...enrollSelected].filter(c => !current.has(c));
+      const toRemove = [...current].filter(c => !enrollSelected.has(c));
+      if (toAdd.length) {
+        const { error } = await supabase.from('lms_enrollments').insert(toAdd.map(course_id => ({ student_id: studentId, course_id })));
+        if (error) throw error;
+      }
+      if (toRemove.length) {
+        const { error } = await supabase.from('lms_enrollments').delete().eq('student_id', studentId).in('course_id', toRemove);
+        if (error) throw error;
+      }
+      toast({ title: 'Akses kursus diperbarui' });
+      queryClient.invalidateQueries({ queryKey: ['admin-lms-enrollments'] });
+      setEnrollDialog({ open: false, student: null });
+    } catch (e: any) {
+      toast({ title: 'Gagal', description: e.message, variant: 'destructive' });
+    } finally {
+      setEnrollSaving(false);
+    }
+  };
+
+  const courseCountFor = (studentId: string) =>
+    (allEnrollments ?? []).filter(e => e.student_id === studentId).length;
+
   const { data: students, isLoading } = useQuery({
     queryKey: ['admin-lms-students'],
     queryFn: async () => {
