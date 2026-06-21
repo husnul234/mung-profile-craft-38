@@ -37,11 +37,8 @@ import MemberDashboard from "./pages/MemberDashboard";
 import MemberPromoMaterials from "./pages/MemberPromoMaterials";
 import MemberMaterialDetail from "./pages/MemberMaterialDetail";
 import AdminLmsCourses from "./pages/AdminLmsCourses";
-import AdminLmsStudents from "./pages/AdminLmsStudents";
 import MemberLms from "./pages/MemberLms";
 import MemberLmsLesson from "./pages/MemberLmsLesson";
-import LmsLogin from "./pages/LmsLogin";
-import LmsRegister from "./pages/LmsRegister";
 import MemberAffiliate from "./pages/MemberAffiliate";
 import AdminAffiliateSettings from "./pages/AdminAffiliateSettings";
 import AdminAffiliateMembers from "./pages/AdminAffiliateMembers";
@@ -122,12 +119,13 @@ const App = () => (
           <Route path="/admin/private-class-students" element={<Navigate to="/admin/private-classes" replace />} />
           <Route path="/member/private-class" element={<MemberPrivateClass />} />
           <Route path="/admin/lms" element={<AdminLmsCourses />} />
-          <Route path="/admin/lms-students" element={<AdminLmsStudents />} />
-          <Route path="/lms/login" element={<LmsLogin />} />
-          <Route path="/lms/register" element={<LmsRegister />} />
-          <Route path="/lms" element={<MemberLms />} />
-          <Route path="/lms/:courseId" element={<MemberLmsLesson />} />
-          <Route path="/lms/:courseId/:lessonId" element={<MemberLmsLesson />} />
+          <Route path="/admin/lms-students" element={<Navigate to="/admin/members" replace />} />
+          <Route path="/lms" element={<Navigate to="/member/lms" replace />} />
+          <Route path="/lms/login" element={<Navigate to="/member/login" replace />} />
+          <Route path="/lms/register" element={<Navigate to="/member/register" replace />} />
+          <Route path="/member/lms" element={<MemberLms />} />
+          <Route path="/member/lms/:courseId" element={<MemberLmsLesson />} />
+          <Route path="/member/lms/:courseId/:lessonId" element={<MemberLmsLesson />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

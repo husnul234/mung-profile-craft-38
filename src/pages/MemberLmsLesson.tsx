@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { LmsLayout } from '@/components/lms/LmsLayout';
+import { MemberLayout } from '@/components/member/MemberLayout';
 import { useLmsCourses, useLmsLessons } from '@/hooks/useLms';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
