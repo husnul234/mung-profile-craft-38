@@ -270,6 +270,9 @@ const AdminMembers = () => {
                         {member.is_approved ? <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</> : <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>}
                       </Button>
                       <Button variant="ghost" size="sm" className="h-8" onClick={() => openEditDialog(member)}><Pencil className="w-4 h-4 mr-1" /> Edit</Button>
+                      <Button variant="outline" size="sm" className="h-8" onClick={() => openEnrollDialog(member)}>
+                        <BookOpen className="w-4 h-4 mr-1" /> Akses Kursus ({courseCountFor(member.user_id)})
+                      </Button>
                       <Button variant="outline" size="sm" className="h-8" onClick={() => handleResetPassword(member)}><KeyRound className="w-4 h-4 mr-1" /> Reset Password</Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-8 text-destructive"><Trash2 className="w-4 h-4 mr-1" /> Hapus</Button></AlertDialogTrigger>
