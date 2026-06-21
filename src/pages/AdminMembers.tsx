@@ -366,6 +366,37 @@ const AdminMembers = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Enroll Courses Dialog */}
+      <Dialog open={enrollDialog.open} onOpenChange={o => { if (!o) setEnrollDialog({ open: false, member: null }); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Atur Akses Kursus LMS</DialogTitle>
+            <DialogDescription>
+              Pilih kursus yang boleh diakses oleh <strong>{enrollDialog.member?.full_name}</strong> di menu "Kursus Saya".
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 max-h-[50vh] overflow-y-auto">
+            {(allCourses ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground py-4 text-center">Belum ada kursus. Tambahkan dulu di menu LMS / Kursus.</p>
+            ) : (
+              (allCourses ?? []).map(c => (
+                <label key={c.id} className="flex items-center gap-3 border rounded-md p-2 cursor-pointer hover:bg-muted/40">
+                  <Checkbox checked={enrollSelected.has(c.id)} onCheckedChange={() => toggleEnroll(c.id)} />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{c.title}</p>
+                    {!c.is_active && <p className="text-xs text-muted-foreground">(nonaktif)</p>}
+                  </div>
+                </label>
+              ))
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEnrollDialog({ open: false, member: null })}>Batal</Button>
+            <Button onClick={submitEnrollments} disabled={enrollSaving}>{enrollSaving ? 'Menyimpan...' : 'Simpan'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 };
