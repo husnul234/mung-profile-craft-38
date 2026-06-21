@@ -1025,19 +1025,19 @@ export type Database = {
           course_id: string
           created_at: string
           id: string
-          student_id: string
+          user_id: string
         }
         Insert: {
           course_id: string
           created_at?: string
           id?: string
-          student_id: string
+          user_id: string
         }
         Update: {
           course_id?: string
           created_at?: string
           id?: string
-          student_id?: string
+          user_id?: string
         }
         Relationships: [
           {
@@ -1045,13 +1045,6 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "lms_courses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "lms_enrollments_student_id_fkey"
-            columns: ["student_id"]
-            isOneToOne: false
-            referencedRelation: "lms_students"
             referencedColumns: ["id"]
           },
         ]
@@ -1102,36 +1095,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      lms_students: {
-        Row: {
-          created_at: string
-          full_name: string
-          id: string
-          is_approved: boolean
-          updated_at: string
-          user_id: string
-          whatsapp: string | null
-        }
-        Insert: {
-          created_at?: string
-          full_name: string
-          id?: string
-          is_approved?: boolean
-          updated_at?: string
-          user_id: string
-          whatsapp?: string | null
-        }
-        Update: {
-          created_at?: string
-          full_name?: string
-          id?: string
-          is_approved?: boolean
-          updated_at?: string
-          user_id?: string
-          whatsapp?: string | null
-        }
-        Relationships: []
       }
       member_bonuses: {
         Row: {
