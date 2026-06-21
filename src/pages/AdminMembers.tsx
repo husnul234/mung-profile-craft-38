@@ -9,9 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2, Search } from 'lucide-react';
+import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2, Search, BookOpen } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, PaginationEllipsis } from '@/components/ui/pagination';
 
 const ITEMS_PER_PAGE = 10;
@@ -69,10 +70,76 @@ const AdminMembers = () => {
   const [editDialog, setEditDialog] = useState<{ open: boolean; member: MemberProfile | null }>({ open: false, member: null });
   const [editForm, setEditForm] = useState({ full_name: '', whatsapp: '' });
 
+  // Enrollment dialog
+  const [enrollDialog, setEnrollDialog] = useState<{ open: boolean; member: MemberProfile | null }>({ open: false, member: null });
+  const [enrollSelected, setEnrollSelected] = useState<Set<string>>(new Set());
+  const [enrollSaving, setEnrollSaving] = useState(false);
+
   const { data: members, isLoading } = useQuery({
     queryKey: ['admin-members'],
     queryFn: () => callEdgeFunction('GET') as Promise<MemberProfile[]>,
   });
+
+  const { data: allCourses } = useQuery({
+    queryKey: ['admin-all-lms-courses'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('lms_courses').select('id, title, is_active').order('order_index');
+      if (error) throw error;
+      return data as { id: string; title: string; is_active: boolean }[];
+    },
+  });
+
+  const { data: allEnrollments } = useQuery({
+    queryKey: ['admin-lms-enrollments'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('lms_enrollments').select('user_id, course_id');
+      if (error) throw error;
+      return data as { user_id: string; course_id: string }[];
+    },
+  });
+
+  const courseCountFor = (userId: string) =>
+    (allEnrollments ?? []).filter(e => e.user_id === userId).length;
+
+  const openEnrollDialog = (m: MemberProfile) => {
+    const existing = new Set((allEnrollments ?? []).filter(e => e.user_id === m.user_id).map(e => e.course_id));
+    setEnrollSelected(existing);
+    setEnrollDialog({ open: true, member: m });
+  };
+
+  const toggleEnroll = (courseId: string) => {
+    setEnrollSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(courseId)) next.delete(courseId); else next.add(courseId);
+      return next;
+    });
+  };
+
+  const submitEnrollments = async () => {
+    if (!enrollDialog.member) return;
+    setEnrollSaving(true);
+    try {
+      const userId = enrollDialog.member.user_id;
+      const current = new Set((allEnrollments ?? []).filter(e => e.user_id === userId).map(e => e.course_id));
+      const toAdd = [...enrollSelected].filter(c => !current.has(c));
+      const toRemove = [...current].filter(c => !enrollSelected.has(c));
+      if (toAdd.length) {
+        const { error } = await supabase.from('lms_enrollments').insert(toAdd.map(course_id => ({ user_id: userId, course_id })) as any);
+        if (error) throw error;
+      }
+      if (toRemove.length) {
+        const { error } = await supabase.from('lms_enrollments').delete().eq('user_id', userId).in('course_id', toRemove);
+        if (error) throw error;
+      }
+      toast({ title: 'Akses kursus diperbarui' });
+      queryClient.invalidateQueries({ queryKey: ['admin-lms-enrollments'] });
+      setEnrollDialog({ open: false, member: null });
+    } catch (e: any) {
+      toast({ title: 'Gagal', description: e.message, variant: 'destructive' });
+    } finally {
+      setEnrollSaving(false);
+    }
+  };
 
   // Filter & pagination
   const filteredMembers = (members || []).filter(m => {
