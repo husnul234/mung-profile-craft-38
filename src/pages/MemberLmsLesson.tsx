@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { LmsLayout } from '@/components/lms/LmsLayout';
+import { MemberLayout } from '@/components/member/MemberLayout';
 import { useLmsCourses, useLmsLessons } from '@/hooks/useLms';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -40,7 +40,7 @@ const MemberLmsLesson = () => {
 
   if (!lessonId) {
     return (
-      <LmsLayout>
+      <MemberLayout>
         <div className="space-y-4">
           <Button variant="ghost" size="sm" onClick={() => navigate('/lms')}>
             <ArrowLeft className="w-4 h-4 mr-1" /> Kembali
@@ -68,7 +68,7 @@ const MemberLmsLesson = () => {
             <p className="text-center py-8 text-muted-foreground">Belum ada pelajaran di kursus ini.</p>
           )}
         </div>
-      </LmsLayout>
+      </MemberLayout>
     );
   }
 
@@ -87,17 +87,17 @@ const MemberLmsLesson = () => {
   };
 
   if (isLoading) {
-    return <LmsLayout><Skeleton className="h-64 w-full" /></LmsLayout>;
+    return <MemberLayout><Skeleton className="h-64 w-full" /></MemberLayout>;
   }
 
   if (!lesson) {
     return (
-      <LmsLayout>
+      <MemberLayout>
         <div className="text-center py-12">
           <p className="text-muted-foreground">Pelajaran tidak ditemukan.</p>
           <Button variant="link" onClick={() => navigate(`/lms/${courseId}`)}>Kembali ke daftar pelajaran</Button>
         </div>
-      </LmsLayout>
+      </MemberLayout>
     );
   }
 
@@ -105,7 +105,7 @@ const MemberLmsLesson = () => {
   const isHtml = lesson.content?.includes('<');
 
   return (
-    <LmsLayout>
+    <MemberLayout>
       <div className="space-y-4 max-w-3xl mx-auto">
         <Button variant="ghost" size="sm" onClick={() => navigate(`/lms/${courseId}`)}>
           <ArrowLeft className="w-4 h-4 mr-1" /> {course?.title || 'Daftar Pelajaran'}
@@ -159,7 +159,7 @@ const MemberLmsLesson = () => {
           ) : <div />}
         </div>
       </div>
-    </LmsLayout>
+    </MemberLayout>
   );
 };
 

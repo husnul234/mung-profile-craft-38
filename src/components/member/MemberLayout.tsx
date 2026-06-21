@@ -17,6 +17,7 @@ const groups = [
     label: 'Menu Utama',
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, path: '/member/dashboard' },
+      { label: 'Kursus Saya', icon: GraduationCap, path: '/member/lms' },
       { label: 'Materi Promosi', icon: Package, path: '/member/promo-materials' },
       { label: 'Sesi Privat', icon: GraduationCap, path: '/member/private-class' },
     ],

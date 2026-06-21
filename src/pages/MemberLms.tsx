@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LmsLayout } from '@/components/lms/LmsLayout';
+import { MemberLayout } from '@/components/member/MemberLayout';
 import { useLmsCourses } from '@/hooks/useLms';
 import { Skeleton } from '@/components/ui/skeleton';
 import { GraduationCap, BookOpen } from 'lucide-react';
@@ -12,11 +12,11 @@ const MemberLms = () => {
   const activeCourses = courses?.filter(c => c.is_active) || [];
 
   return (
-    <LmsLayout>
+    <MemberLayout>
       <div className="space-y-6">
         <div className="flex items-center gap-3">
           <GraduationCap className="w-6 h-6" />
-          <h1 className="text-2xl font-bold">Kursus</h1>
+          <h1 className="text-2xl font-bold">Kursus Saya</h1>
         </div>
 
         {isLoading ? (
@@ -29,7 +29,7 @@ const MemberLms = () => {
               <div
                 key={course.id}
                 className="border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition-shadow bg-card"
-                onClick={() => navigate(`/lms/${course.id}`)}
+                onClick={() => navigate(`/member/lms/${course.id}`)}
               >
                 {course.image_url ? (
                   <img src={course.image_url} alt={course.title} className="w-full h-36 object-cover" />
@@ -46,10 +46,14 @@ const MemberLms = () => {
             ))}
           </div>
         ) : (
-          <p className="text-center py-12 text-muted-foreground">Belum ada kursus tersedia.</p>
+          <div className="text-center py-12 space-y-2">
+            <BookOpen className="w-10 h-10 mx-auto text-muted-foreground" />
+            <p className="text-muted-foreground">Belum ada kursus yang dapat Anda akses.</p>
+            <p className="text-xs text-muted-foreground">Hubungi admin untuk mendapatkan akses kursus.</p>
+          </div>
         )}
       </div>
-    </LmsLayout>
+    </MemberLayout>
   );
 };
 

@@ -43,11 +43,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    // GET: List members or LMS students
+    // GET: List members
     if (req.method === "GET") {
-      const url = new URL(req.url);
-      const type = url.searchParams.get("type");
-
       const { data: authUsers, error: authError } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
       if (authError) throw authError;
 
@@ -56,24 +53,6 @@ Deno.serve(async (req) => {
         emailMap.set(u.id, u.email || "");
       }
 
-      if (type === "lms") {
-        const { data: students, error: studentsError } = await adminClient
-          .from("lms_students")
-          .select("*")
-          .order("created_at", { ascending: false });
-        if (studentsError) throw studentsError;
-
-        const studentsWithEmail = (students || []).map((s: any) => ({
-          ...s,
-          email: emailMap.get(s.user_id) || "",
-        }));
-
-        return new Response(JSON.stringify(studentsWithEmail), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-
-      // Default: member_profiles
       const { data: profiles, error: profilesError } = await adminClient
         .from("member_profiles")
         .select("*")
@@ -167,68 +146,6 @@ Deno.serve(async (req) => {
         await adminClient.from("member_profiles").delete().eq("user_id", targetUserId);
         const { error: deleteError } = await adminClient.auth.admin.deleteUser(targetUserId);
         if (deleteError) throw deleteError;
-
-        return new Response(JSON.stringify({ success: true }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-
-      // --- CREATE LMS STUDENT ---
-      if (action === "create-lms-student") {
-        const { email, password, full_name, whatsapp } = body;
-        if (!email || !password || !full_name) {
-          return new Response(JSON.stringify({ error: "Email, password, dan nama wajib diisi" }), {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
-        if (password.length < 6) {
-          return new Response(JSON.stringify({ error: "Password minimal 6 karakter" }), {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
-
-        const { data: newUser, error: createError } = await adminClient.auth.admin.createUser({
-          email,
-          password,
-          email_confirm: true,
-        });
-        if (createError) throw createError;
-
-        const { error: profileError } = await adminClient
-          .from("lms_students")
-          .insert({ user_id: newUser.user.id, full_name, whatsapp: whatsapp || null });
-        if (profileError) throw profileError;
-
-        return new Response(JSON.stringify({ success: true, user_id: newUser.user.id }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-
-      // --- DELETE LMS STUDENT ---
-      if (action === "delete-lms-student") {
-        const { user_id: targetUserId } = body;
-        if (!targetUserId) {
-          return new Response(JSON.stringify({ error: "user_id wajib diisi" }), {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
-
-        await adminClient.from("lms_students").delete().eq("user_id", targetUserId);
-
-        // Only delete auth user if they don't have a member_profiles row either
-        const { data: memberProfile } = await adminClient
-          .from("member_profiles")
-          .select("id")
-          .eq("user_id", targetUserId)
-          .maybeSingle();
-
-        if (!memberProfile) {
-          const { error: deleteError } = await adminClient.auth.admin.deleteUser(targetUserId);
-          if (deleteError) throw deleteError;
-        }
 
         return new Response(JSON.stringify({ success: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
