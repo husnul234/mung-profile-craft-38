@@ -1057,7 +1057,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          module_id: string | null
           order_index: number
+          parent_lesson_id: string | null
           title: string
           updated_at: string
           video_url: string | null
@@ -1069,7 +1071,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          module_id?: string | null
           order_index?: number
+          parent_lesson_id?: string | null
           title: string
           updated_at?: string
           video_url?: string | null
@@ -1081,7 +1085,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          module_id?: string | null
           order_index?: number
+          parent_lesson_id?: string | null
           title?: string
           updated_at?: string
           video_url?: string | null
@@ -1089,6 +1095,61 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "lms_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "lms_courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lms_lessons_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "lms_modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lms_lessons_parent_lesson_id_fkey"
+            columns: ["parent_lesson_id"]
+            isOneToOne: false
+            referencedRelation: "lms_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lms_modules: {
+        Row: {
+          course_id: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          order_index: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          order_index?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          order_index?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lms_modules_course_id_fkey"
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "lms_courses"
