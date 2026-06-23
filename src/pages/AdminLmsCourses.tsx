@@ -274,7 +274,7 @@ const AdminLmsCourses = () => {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const toggleExpand = (id: string) => setExpanded(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const openNew = () => setDialog({ open: true, course: { title: '', description: '', image_url: '', order_index: (courses?.length || 0) } });
+  const openNew = () => setDialog({ open: true, course: { title: '', description: '', image_url: '', sale_url: '', order_index: (courses?.length || 0) } });
   const openEdit = (c: LmsCourse) => setDialog({ open: true, course: { ...c } });
 
   const save = () => {
