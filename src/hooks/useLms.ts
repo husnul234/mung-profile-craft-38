@@ -7,11 +7,13 @@ export interface LmsCourse {
   title: string;
   description: string | null;
   image_url: string | null;
+  sale_url: string | null;
   order_index: number;
   is_active: boolean;
   created_at: string;
   updated_at: string;
 }
+
 
 export interface LmsModule {
   id: string;
