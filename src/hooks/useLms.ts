@@ -7,11 +7,13 @@ export interface LmsCourse {
   title: string;
   description: string | null;
   image_url: string | null;
+  sale_url: string | null;
   order_index: number;
   is_active: boolean;
   created_at: string;
   updated_at: string;
 }
+
 
 export interface LmsModule {
   id: string;
@@ -53,7 +55,25 @@ export function useLmsCourses() {
   });
 }
 
+export function useMyEnrollments() {
+  return useQuery({
+    queryKey: ['lms-my-enrollments'],
+    queryFn: async () => {
+      const { data: userRes } = await supabase.auth.getUser();
+      const uid = userRes.user?.id;
+      if (!uid) return [];
+      const { data, error } = await supabase
+        .from('lms_enrollments')
+        .select('course_id')
+        .eq('user_id', uid);
+      if (error) throw error;
+      return (data || []).map((r: any) => r.course_id as string);
+    },
+  });
+}
+
 export function useLmsModules(courseId: string | undefined) {
+
   return useQuery({
     queryKey: ['lms-modules', courseId],
     enabled: !!courseId,
