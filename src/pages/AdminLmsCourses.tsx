@@ -341,7 +341,9 @@ const AdminLmsCourses = () => {
           <div className="space-y-3">
             <div><Label>Judul</Label><Input value={dialog.course?.title || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, title: e.target.value } }))} /></div>
             <div><Label>Deskripsi</Label><Textarea value={dialog.course?.description || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, description: e.target.value } }))} /></div>
-            <div><Label>URL Gambar (opsional)</Label><Input value={dialog.course?.image_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, image_url: e.target.value } }))} /></div>
+            <div><Label>URL Gambar / Cover (opsional)</Label><Input value={dialog.course?.image_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, image_url: e.target.value } }))} placeholder="https://..." /></div>
+            <div><Label>URL Penjualan / Upgrade (untuk member yang belum punya akses)</Label><Input value={dialog.course?.sale_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, sale_url: e.target.value } }))} placeholder="https://..." /></div>
+
             <div><Label>Urutan</Label><Input type="number" value={dialog.course?.order_index ?? 0} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, order_index: parseInt(e.target.value) || 0 } }))} /></div>
             <div className="flex items-center gap-2"><Switch checked={dialog.course?.is_active !== false} onCheckedChange={v => setDialog(p => ({ ...p, course: { ...p.course!, is_active: v } }))} /><Label>Aktif</Label></div>
           </div>
