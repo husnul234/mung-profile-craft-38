@@ -1,93 +1,81 @@
-# Rencana: Hierarki Modul > Materi > Submateri + Fix 404 Lesson Member
+## Fitur: HTML Page Builder untuk Member
 
-## 1. Bug Fix — 404 saat klik pelajaran di member area
+Member bisa bikin halaman HTML custom (mirip yang di screenshot: editor kode + live preview + publish). Setiap halaman dapat URL public di bawah `pakhusnul.id`.
 
-**Penyebab:** `src/pages/MemberLmsLesson.tsx` masih memakai path lama `/lms/:courseId/:lessonId` di semua tombol navigasi (kembali, pilih lesson, prev/next), padahal route sekarang `/member/lms/...`. Klik lesson → URL `/lms/...` → 404.
+### 1. Batasan per Tier
+| Tier | Limit halaman |
+|------|---------------|
+| FREE | 1 |
+| PREMIUM | 5 |
+| VIP | Unlimited |
 
-**Fix:** Ganti semua `navigate('/lms/...')` di `MemberLmsLesson.tsx` menjadi `navigate('/member/lms/...')` (5 tempat: line 59, 98, 110, 151, 156).
+Enforcement di 2 lapis: UI (tombol "Buat baru" disabled + pesan upgrade) dan RLS/trigger database (anti-bypass).
 
-## 2. Hierarki Modul > Materi > Submateri
+### 2. Database (tabel baru `member_html_pages`)
+- `id` uuid
+- `user_id` uuid → auth.users
+- `slug` text unique (URL-safe, auto dari title, editable)
+- `title` text
+- `html_content` text (full HTML, max ~500KB)
+- `is_published` boolean
+- `published_at` timestamptz
+- `view_count` int
+- `created_at`, `updated_at`
 
-Saat ini struktur cuma: **Course → Lesson (flat)**. Akan jadi: **Course → Modul → Materi → Submateri**.
+RLS: owner CRUD sendiri; SELECT publik hanya untuk row `is_published = true` (buat halaman public bisa diakses tanpa login).
 
-### Skema database
+Trigger `BEFORE INSERT`: hitung jumlah halaman user, cek tier via `member_profiles`, tolak jika lewat limit (FREE>1, PREMIUM>5, VIP bebas).
 
-**Tabel baru `lms_modules`:**
-- `course_id` (FK lms_courses), `title`, `description`, `order_index`, `is_active`
+### 3. URL Publik
+Format: `pakhusnul.id/p/{username-atau-user-slug}/{page-slug}`
+Contoh: `pakhusnul.id/p/husnul/lynkidbuilder`
 
-**Tabel `lms_lessons` (existing) jadi dual-purpose untuk Materi & Submateri:**
-- Tambah `module_id` (FK lms_modules, nullable saat migrasi)
-- Tambah `parent_lesson_id` (FK lms_lessons, nullable)
-  - `parent_lesson_id IS NULL` → baris ini "Materi" (anak langsung modul)
-  - `parent_lesson_id` terisi → baris ini "Submateri" (anak materi)
-- Field konten (`content_type`, `content`, `video_url`) tetap, jadi materi maupun submateri sama-sama bisa punya konten
+Alternatif lebih pendek: `pakhusnul.id/@{username}/{slug}` — perlu tambahan field `username` di `member_profiles` (auto-generate saat migrate, editable member).
 
-**RLS:** `lms_modules` ikuti pola lms_lessons (admin full, member lihat jika enrolled course). Lesson policy tidak berubah (sudah berbasis course_id via module).
+Rekomendasi saya: pakai `/p/{username}/{slug}` — lebih aman dari konflik route.
 
-**Data lama:** Lesson existing dipindah ke modul default per course (auto-create "Modul 1" untuk tiap course yang punya lesson tanpa module_id) — supaya 3 kursus testing yang sudah ada tidak hilang.
+### 4. Halaman yang dibuat
 
-### Admin UI — `src/pages/AdminLmsCourses.tsx`
+**Member area:**
+- `/member/pages` — list halaman miliknya, badge published/draft, counter `2/5 pages`, tombol "Buat Halaman Baru" (disabled kalau full + CTA upgrade)
+- `/member/pages/:id/edit` — split view: editor HTML (Monaco/CodeMirror) di kiri + iframe live preview di kanan (mirip screenshot), toolbar: Simpan, Publish/Unpublish, Copy URL, Buka di tab baru, tombol viewport (desktop/tablet/mobile)
 
-Ubah jadi 3 level expand:
-```
-▼ Course
-   ▼ Modul 1                              [edit] [delete]
-       ▼ Materi 1 (📄/🎬)                 [edit] [delete]
-           • Submateri 1                  [edit] [delete]
-           • Submateri 2                  [edit] [delete]
-           [+ Tambah Submateri]
-       Materi 2                           [edit] [delete]
-       [+ Tambah Materi]
-   [+ Tambah Modul]
-[+ Tambah Kursus]
-```
+**Public:**
+- `/p/:username/:slug` — render HTML dalam iframe sandboxed (`sandbox="allow-scripts allow-forms allow-popups"`, no `allow-same-origin` untuk isolasi). Increment `view_count`.
 
-- Tombol "Tambah Modul" di level course
-- Tombol "Tambah Materi" di level modul (insert lesson dgn module_id, parent_lesson_id=null)
-- Tombol "Tambah Submateri" di level materi (insert lesson dgn module_id sama + parent_lesson_id = id materi)
-- Dialog edit modul (title/desc/urutan/aktif)
-- Dialog edit lesson dipakai ulang untuk materi & submateri (sudah ada `RichTextEditor` + video)
+**Admin:**
+- `/admin/member-pages` — list semua halaman member, filter by user/tier, tombol takedown (unpublish paksa), lihat statistik view.
 
-### Hooks
+### 5. Editor
+Pakai **CodeMirror 6** (`@uiw/react-codemirror` + `@codemirror/lang-html`) — ringan, HTML syntax highlighting, search Ctrl+F, line numbers. Tidak pakai Monaco (bundle terlalu besar).
 
-Tambah di `src/hooks/useLms.ts`:
-- `useLmsModules(courseId)`, `useLmsModuleMutations()` (create/update/remove)
-- Update `useLmsLessons` agar bisa filter per `module_id` dan per `parent_lesson_id`
-- Tambah field `module_id`, `parent_lesson_id` di interface `LmsLesson`
+Preview: `<iframe srcDoc={htmlContent} sandbox="..." />` — update dengan debounce 500ms biar smooth.
 
-### Member UI — `src/pages/MemberLmsLesson.tsx`
+### 6. Keamanan HTML Publik
+- iframe `sandbox` (no same-origin) → HTML member tidak bisa akses cookie/localStorage pakhusnul.id
+- Server-side sanitize opsional: strip `<script src="...">` external ke domain berbahaya? — Saya rekomen **tidak sanitize** (biar member bebas embed apa saja termasuk analytics, form, dsb), tapi iframe sandbox tetap wajib
+- Rate limit publish (opsional, bisa nanti)
 
-Daftar pelajaran sebelah kiri/atas jadi tree 3-level:
-```
-Modul 1
-  ▸ Materi 1
-      ◦ Submateri 1
-      ◦ Submateri 2
-  ▸ Materi 2
-Modul 2
-  ▸ ...
-```
-- Klik materi atau submateri → buka konten di panel kanan (URL `/member/lms/:courseId/:lessonId` tetap, karena keduanya row di `lms_lessons`)
-- Materi tanpa konten (cuma "folder") → klik = expand/collapse, tidak ganti URL
-- Prev/Next mengikuti urutan flat: Modul1>Materi1>Sub1>Sub2>Materi2>... → Modul2>...
+### 7. Tahapan (hemat kredit)
+Karena Anda biasa bertahap, saya bagi jadi 3 fase:
 
-## Detail teknis
+**Fase 1 — Fondasi (hari ini):**
+- Migration tabel + RLS + trigger limit
+- Hook `useMemberHtmlPages` (CRUD + publish)
+- Route `/member/pages` (list + create/delete + limit UI)
 
-**Migrasi SQL (urutan):**
-1. `CREATE TABLE public.lms_modules (...)`
-2. `GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_modules TO authenticated; GRANT ALL ... TO service_role;`
-3. `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`
-4. Policy admin full + policy member SELECT jika `is_admin(auth.uid())` atau `EXISTS lms_enrollments` untuk course terkait
-5. `ALTER TABLE lms_lessons ADD COLUMN module_id uuid REFERENCES lms_modules(id) ON DELETE CASCADE, ADD COLUMN parent_lesson_id uuid REFERENCES lms_lessons(id) ON DELETE CASCADE`
-6. Backfill: untuk setiap course yang punya lesson tanpa module_id, buat 1 row `lms_modules` (title "Modul 1") lalu set `module_id` semua lesson tsb ke modul itu
-7. Trigger `update_updated_at_column` untuk lms_modules
+**Fase 2 — Editor & Preview:**
+- Install CodeMirror
+- Route `/member/pages/:id/edit` (split editor + preview + toolbar)
+- Publish toggle + copy URL
 
-**Field `course_id` di `lms_lessons`** dipertahankan agar RLS & query existing tidak pecah (sekarang redundant dgn modul, tapi aman).
+**Fase 3 — Publik & Admin:**
+- Route publik `/p/:username/:slug` (iframe sandbox + view counter)
+- Admin `/admin/member-pages` (moderasi + takedown)
+- Field `username` di member profile (kalau belum ada)
 
-## Files yang berubah
-
-- **Migrasi baru** (modules + alter lessons + backfill)
-- `src/hooks/useLms.ts` — tambah module hooks, update lesson interface
-- `src/pages/AdminLmsCourses.tsx` — UI 3-level
-- `src/pages/MemberLmsLesson.tsx` — tree view + fix path `/lms/` → `/member/lms/`
-- `src/integrations/supabase/types.ts` — regenerasi otomatis setelah migrasi
+### Pertanyaan sebelum saya mulai:
+1. **Format URL**: `/p/{username}/{slug}` (rekomen), atau `/p/{slug}` global (slug harus unique se-platform, lebih rentan konflik)?
+2. **Username member**: apakah `member_profiles` sudah punya field username? Kalau belum, saya tambahkan dan auto-generate dari email.
+3. **Sanitasi HTML publik**: bebas total (iframe sandbox saja) atau block tag tertentu (`<script>` external, `<iframe>`, dll)?
+4. **Template awal**: saat member bikin halaman baru, kasih template kosong minimal (`<!DOCTYPE html>...`) atau beberapa preset (landing page, bio link, coming soon)?
