@@ -1202,6 +1202,45 @@ export type Database = {
         }
         Relationships: []
       }
+      member_html_pages: {
+        Row: {
+          created_at: string
+          html_content: string
+          id: string
+          is_published: boolean
+          published_at: string | null
+          slug: string
+          title: string
+          updated_at: string
+          user_id: string
+          view_count: number
+        }
+        Insert: {
+          created_at?: string
+          html_content?: string
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          slug: string
+          title?: string
+          updated_at?: string
+          user_id: string
+          view_count?: number
+        }
+        Update: {
+          created_at?: string
+          html_content?: string
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       member_profiles: {
         Row: {
           created_at: string
