@@ -60,6 +60,7 @@ import ClaudeSkillDetail from "./pages/ClaudeSkillDetail";
 import MemberHtmlPages from "./pages/MemberHtmlPages";
 import MemberHtmlPageEditor from "./pages/MemberHtmlPageEditor";
 import PublicHtmlPage from "./pages/PublicHtmlPage";
+import AdminHtmlPageLimits from "./pages/AdminHtmlPageLimits";
 
 const queryClient = new QueryClient();
 
