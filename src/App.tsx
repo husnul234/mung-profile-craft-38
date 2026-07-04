@@ -60,6 +60,7 @@ import ClaudeSkillDetail from "./pages/ClaudeSkillDetail";
 import MemberHtmlPages from "./pages/MemberHtmlPages";
 import MemberHtmlPageEditor from "./pages/MemberHtmlPageEditor";
 import PublicHtmlPage from "./pages/PublicHtmlPage";
+import AdminHtmlPageLimits from "./pages/AdminHtmlPageLimits";
 
 const queryClient = new QueryClient();
 
@@ -132,6 +133,7 @@ const App = () => (
           <Route path="/member/pages" element={<MemberHtmlPages />} />
           <Route path="/member/pages/:id/edit" element={<MemberHtmlPageEditor />} />
           <Route path="/p/:slug" element={<PublicHtmlPage />} />
+          <Route path="/admin/html-page-limits" element={<AdminHtmlPageLimits />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

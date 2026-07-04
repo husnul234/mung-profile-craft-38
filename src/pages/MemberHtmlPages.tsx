@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
-import { useMemberHtmlPages, TIER_LIMITS, MemberTier } from '@/hooks/useMemberHtmlPages';
+import { useMemberHtmlPages, useTierLimits, MemberTier } from '@/hooks/useMemberHtmlPages';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -29,8 +29,9 @@ export default function MemberHtmlPages() {
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState(false);
 
+  const { limits } = useTierLimits();
   const tier = (profile?.tier ?? 'free') as MemberTier;
-  const limit = TIER_LIMITS[tier];
+  const limit = limits[tier];
   const isUnlimited = limit === Infinity;
   const remaining = isUnlimited ? Infinity : Math.max(0, limit - pages.length);
   const canCreate = isUnlimited || pages.length < limit;
