@@ -58,6 +58,8 @@ import AdminClaudeSkills from "./pages/AdminClaudeSkills";
 import ClaudeSkills from "./pages/ClaudeSkills";
 import ClaudeSkillDetail from "./pages/ClaudeSkillDetail";
 import MemberHtmlPages from "./pages/MemberHtmlPages";
+import MemberHtmlPageEditor from "./pages/MemberHtmlPageEditor";
+import PublicHtmlPage from "./pages/PublicHtmlPage";
 
 const queryClient = new QueryClient();
 
