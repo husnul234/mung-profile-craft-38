@@ -29,8 +29,9 @@ export default function MemberHtmlPages() {
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState(false);
 
+  const { limits } = useTierLimits();
   const tier = (profile?.tier ?? 'free') as MemberTier;
-  const limit = TIER_LIMITS[tier];
+  const limit = limits[tier];
   const isUnlimited = limit === Infinity;
   const remaining = isUnlimited ? Infinity : Math.max(0, limit - pages.length);
   const canCreate = isUnlimited || pages.length < limit;
