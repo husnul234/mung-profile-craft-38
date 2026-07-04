@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy, CalendarDays, UserCheck, ExternalLink, KeyRound, ListChecks, Bot } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy, CalendarDays, UserCheck, ExternalLink, KeyRound, ListChecks, Bot, FileCode } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const sidebarGroups = [
