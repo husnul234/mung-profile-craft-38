@@ -17,11 +17,42 @@ export interface MemberHtmlPage {
 
 export type MemberTier = 'free' | 'premium' | 'vip';
 
-export const TIER_LIMITS: Record<MemberTier, number> = {
+export const DEFAULT_TIER_LIMITS: Record<MemberTier, number> = {
   free: 1,
   premium: 5,
   vip: Infinity,
 };
+
+/** @deprecated use useTierLimits() to get dynamic values from DB */
+export const TIER_LIMITS = DEFAULT_TIER_LIMITS;
+
+export function useTierLimits() {
+  const [limits, setLimits] = useState<Record<MemberTier, number>>(DEFAULT_TIER_LIMITS);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase
+      .from('html_page_tier_limits')
+      .select('tier, max_pages')
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data) {
+          const next = { ...DEFAULT_TIER_LIMITS };
+          (data as { tier: MemberTier; max_pages: number | null }[]).forEach((r) => {
+            next[r.tier] = r.max_pages === null ? Infinity : r.max_pages;
+          });
+          setLimits(next);
+        }
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { limits, loading };
+}
 
 const DEFAULT_HTML = `<!DOCTYPE html>
 <html lang="id">
