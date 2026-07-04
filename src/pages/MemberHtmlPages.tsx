@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
-import { useMemberHtmlPages, TIER_LIMITS, MemberTier } from '@/hooks/useMemberHtmlPages';
+import { useMemberHtmlPages, useTierLimits, MemberTier } from '@/hooks/useMemberHtmlPages';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
