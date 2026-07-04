@@ -130,6 +130,8 @@ const App = () => (
           <Route path="/member/lms/:courseId" element={<MemberLmsLesson />} />
           <Route path="/member/lms/:courseId/:lessonId" element={<MemberLmsLesson />} />
           <Route path="/member/pages" element={<MemberHtmlPages />} />
+          <Route path="/member/pages/:id/edit" element={<MemberHtmlPageEditor />} />
+          <Route path="/p/:slug" element={<PublicHtmlPage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
