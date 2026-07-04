@@ -58,6 +58,8 @@ import AdminClaudeSkills from "./pages/AdminClaudeSkills";
 import ClaudeSkills from "./pages/ClaudeSkills";
 import ClaudeSkillDetail from "./pages/ClaudeSkillDetail";
 import MemberHtmlPages from "./pages/MemberHtmlPages";
+import MemberHtmlPageEditor from "./pages/MemberHtmlPageEditor";
+import PublicHtmlPage from "./pages/PublicHtmlPage";
 
 const queryClient = new QueryClient();
 
@@ -128,6 +130,8 @@ const App = () => (
           <Route path="/member/lms/:courseId" element={<MemberLmsLesson />} />
           <Route path="/member/lms/:courseId/:lessonId" element={<MemberLmsLesson />} />
           <Route path="/member/pages" element={<MemberHtmlPages />} />
+          <Route path="/member/pages/:id/edit" element={<MemberHtmlPageEditor />} />
+          <Route path="/p/:slug" element={<PublicHtmlPage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
