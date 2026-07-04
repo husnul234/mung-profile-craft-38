@@ -81,7 +81,7 @@ export default function AdminHtmlPageLimits() {
   };
 
   return (
-    <AdminLayout>
+    <AdminLayout title="Batas HTML Pages">
       <div className="space-y-6 max-w-3xl">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
