@@ -966,6 +966,24 @@ export type Database = {
         }
         Relationships: []
       }
+      html_page_tier_limits: {
+        Row: {
+          max_pages: number | null
+          tier: Database["public"]["Enums"]["member_tier"]
+          updated_at: string
+        }
+        Insert: {
+          max_pages?: number | null
+          tier: Database["public"]["Enums"]["member_tier"]
+          updated_at?: string
+        }
+        Update: {
+          max_pages?: number | null
+          tier?: Database["public"]["Enums"]["member_tier"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       layout_preferences: {
         Row: {
           id: string
