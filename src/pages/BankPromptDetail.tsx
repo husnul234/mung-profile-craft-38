@@ -164,34 +164,45 @@ const BankPromptDetail = () => {
 
           {/* Right: Prompt content(s) */}
           <div className="space-y-4">
-            {(() => {
-              const allSections: { label: string; text: string }[] = [];
-              if (prompt.content) {
-                allSections.push({ label: sections ? 'Prompt 1' : 'Prompt', text: prompt.content });
-              }
-              if (sections) {
-                allSections.push(...sections);
-              }
-              return allSections.map((section, idx) => (
-                <div key={idx} className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
-                  <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
-                    <span className="text-sm font-medium text-purple-400">{section.label}</span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700"
-                      onClick={() => copyToClipboard(section.text, idx)}
-                    >
-                      {copiedIdx === idx ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      {copiedIdx === idx ? 'Copied!' : 'Copy'}
-                    </Button>
+            {!hasAccess && !authLoading ? (
+              <LockedPromptCard
+                accessTier={accessTier}
+                isLoggedIn={!!user}
+                userTier={profile?.tier}
+                isApproved={isApproved}
+                onLogin={() => navigate('/member/login')}
+                onRegister={() => navigate('/member/register')}
+              />
+            ) : (
+              (() => {
+                const allSections: { label: string; text: string }[] = [];
+                if (prompt.content) {
+                  allSections.push({ label: sections ? 'Prompt 1' : 'Prompt', text: prompt.content });
+                }
+                if (sections) {
+                  allSections.push(...sections);
+                }
+                return allSections.map((section, idx) => (
+                  <div key={idx} className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
+                    <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
+                      <span className="text-sm font-medium text-purple-400">{section.label}</span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700"
+                        onClick={() => copyToClipboard(section.text, idx)}
+                      >
+                        {copiedIdx === idx ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        {copiedIdx === idx ? 'Copied!' : 'Copy'}
+                      </Button>
+                    </div>
+                    <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-[50vh]">
+                      {section.text}
+                    </pre>
                   </div>
-                  <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-[50vh]">
-                    {section.text}
-                  </pre>
-                </div>
-              ));
-            })()}
+                ));
+              })()
+            )}
           </div>
         </div>
       </div>
