@@ -203,6 +203,7 @@ const PromptsTab = () => {
               <div className="flex flex-wrap gap-1 items-center">
                 <Badge variant="secondary">{p.prompt_categories?.name ?? '-'}</Badge>
                 <Badge variant={p.status === 'published' ? 'default' : 'secondary'}>{p.status}</Badge>
+                <Badge variant="outline" className="text-xs capitalize">🔒 {(p as any).access_tier ?? 'public'}</Badge>
               </div>
               {(p.tags ?? []).length > 0 && (
                 <div className="flex flex-wrap gap-1">
