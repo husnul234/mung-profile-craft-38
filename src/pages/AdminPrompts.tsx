@@ -168,6 +168,7 @@ const PromptsTab = () => {
       sections: validSections.length > 0 ? validSections : null,
       preview_type: previewType,
       preview_url: previewUrl || null,
+      access_tier: accessTier,
     };
     try {
       if (editItem) {
