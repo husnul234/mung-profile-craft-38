@@ -223,4 +223,75 @@ const BankPromptDetail = () => {
   );
 };
 
+function LockedPromptCard({
+  accessTier,
+  isLoggedIn,
+  userTier,
+  isApproved,
+  onLogin,
+  onRegister,
+}: {
+  accessTier: 'public' | 'free' | 'premium' | 'vip';
+  isLoggedIn: boolean;
+  userTier: 'free' | 'premium' | 'vip' | null | undefined;
+  isApproved: boolean;
+  onLogin: () => void;
+  onRegister: () => void;
+}) {
+  const tierLabel = ACCESS_TIER_LABELS[accessTier];
+  let title = `Prompt ini khusus ${tierLabel}`;
+  let subtitle = '';
+  const buttons: React.ReactNode[] = [];
+
+  if (!isLoggedIn) {
+    subtitle = 'Login atau daftar member gratis untuk membuka akses.';
+    buttons.push(
+      <Button key="login" onClick={onLogin} className="gap-2"><Lock className="w-4 h-4" /> Login Member</Button>,
+      <Button key="reg" variant="outline" onClick={onRegister} className="gap-2"><Sparkles className="w-4 h-4" /> Daftar Gratis</Button>,
+    );
+  } else if (!isApproved) {
+    subtitle = 'Akun kamu sedang menunggu persetujuan admin.';
+  } else {
+    // logged in but tier not enough
+    if (accessTier === 'premium') {
+      subtitle = `Tier kamu saat ini: ${userTier?.toUpperCase() ?? '-'}. Upgrade ke Premium atau VIP untuk membuka.`;
+    } else if (accessTier === 'vip') {
+      subtitle = `Tier kamu saat ini: ${userTier?.toUpperCase() ?? '-'}. Upgrade ke VIP untuk membuka.`;
+    } else {
+      subtitle = 'Tier kamu belum memenuhi syarat akses prompt ini.';
+    }
+    buttons.push(
+      <Button key="wa" asChild className="gap-2 bg-amber-600 hover:bg-amber-700">
+        <a href="https://wa.me/6285172385644?text=Halo,%20saya%20mau%20upgrade%20akun%20member%20untuk%20akses%20Bank%20Prompt" target="_blank" rel="noopener noreferrer">
+          <Crown className="w-4 h-4" /> Upgrade Sekarang
+        </a>
+      </Button>,
+    );
+  }
+
+  return (
+    <div className="rounded-xl border-2 border-dashed border-amber-500/40 bg-gradient-to-br from-amber-500/5 via-background to-purple-500/5 p-8 text-center space-y-4">
+      <div className="w-16 h-16 mx-auto rounded-full bg-amber-500/20 flex items-center justify-center">
+        <Lock className="w-8 h-8 text-amber-500" />
+      </div>
+      <div className="space-y-1">
+        <Badge variant="outline" className={ACCESS_TIER_BADGE_CLASS[accessTier]}>{tierLabel}</Badge>
+        <h3 className="text-xl font-bold text-foreground">{title}</h3>
+        <p className="text-sm text-muted-foreground max-w-md mx-auto">{subtitle}</p>
+      </div>
+      <div className="flex flex-wrap gap-2 justify-center pt-2">{buttons}</div>
+
+      {/* Blurred preview to tease */}
+      <div className="mt-6 rounded-lg border bg-zinc-900 text-zinc-100 overflow-hidden text-left">
+        <div className="px-5 py-3 border-b border-zinc-700">
+          <span className="text-sm font-medium text-purple-400">Prompt</span>
+        </div>
+        <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed blur-sm select-none pointer-events-none">
+          {`Isi prompt disembunyikan.\nUpgrade akun kamu untuk melihat prompt lengkap dan tombol copy.\n\n• Ratusan prompt siap pakai\n• Update rutin dari pakhusnul.id\n• Akses cepat 1-klik copy`}
+        </pre>
+      </div>
+    </div>
+  );
+}
+
 export default BankPromptDetail;
