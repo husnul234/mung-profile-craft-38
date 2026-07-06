@@ -133,6 +133,7 @@ const PromptsTab = () => {
     setSections(p.sections ?? []);
     setPreviewType(p.preview_type || 'image');
     setPreviewUrl(p.preview_url ?? '');
+    setAccessTier((p as any).access_tier ?? 'public');
     setDialogOpen(true);
   };
 
