@@ -263,6 +263,18 @@ const PromptsTab = () => {
                 </SelectContent>
               </Select>
             </div>
+            <div><Label>Level Akses</Label>
+              <Select value={accessTier} onValueChange={(v) => setAccessTier(v as any)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="public">🌐 Publik (semua orang)</SelectItem>
+                  <SelectItem value="free">🆓 Member Free (harus login)</SelectItem>
+                  <SelectItem value="premium">💎 Premium (Premium + VIP)</SelectItem>
+                  <SelectItem value="vip">👑 VIP saja</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">Isi prompt akan dikunci untuk user yang tier-nya belum memenuhi.</p>
+            </div>
             <div>
               <Label>Gambar</Label>
               {imageUrl && <img src={imageUrl} alt="Preview" className="w-full h-32 object-cover rounded mb-2" />}
