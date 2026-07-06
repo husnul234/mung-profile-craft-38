@@ -20,6 +20,8 @@ const BankPromptDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: prompt, isLoading } = usePromptDetail(id!);
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const { user, profile, loading: authLoading } = useMemberAuth();
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
