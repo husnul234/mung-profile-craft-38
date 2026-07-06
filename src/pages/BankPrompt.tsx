@@ -8,6 +8,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePrompts, usePromptCategories } from '@/hooks/usePrompts';
 import { getPromptThumbnail } from '@/lib/promptThumbnail';
+import { ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
+import { Lock } from 'lucide-react';
 
 const BankPrompt = () => {
   const [search, setSearch] = useState('');
@@ -98,7 +100,16 @@ const BankPrompt = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map(prompt => (
-              <div key={prompt.id} className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow">
+              <div key={prompt.id} className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow relative">
+                {(() => {
+                  const tier = (prompt as any).access_tier ?? 'public';
+                  return (
+                    <Badge variant="outline" className={`absolute top-2 right-2 z-10 gap-1 ${ACCESS_TIER_BADGE_CLASS[tier as keyof typeof ACCESS_TIER_BADGE_CLASS]}`}>
+                      {tier !== 'public' && <Lock className="w-3 h-3" />}
+                      {ACCESS_TIER_LABELS[tier as keyof typeof ACCESS_TIER_LABELS]}
+                    </Badge>
+                  );
+                })()}
                 {(() => {
                   const thumb = getPromptThumbnail(prompt.image_url, prompt.prompt_categories?.name);
                   return thumb ? (

@@ -116,8 +116,9 @@ const PromptsTab = () => {
   const [sections, setSections] = useState<PromptSection[]>([]);
   const [previewType, setPreviewType] = useState('image');
   const [previewUrl, setPreviewUrl] = useState('');
+  const [accessTier, setAccessTier] = useState<'public' | 'free' | 'premium' | 'vip'>('public');
 
-  const resetForm = () => { setTitle(''); setContent(''); setDescription(''); setCategoryId(''); setTagsStr(''); setStatus('published'); setImageUrl(''); setSections([]); setPreviewType('image'); setPreviewUrl(''); };
+  const resetForm = () => { setTitle(''); setContent(''); setDescription(''); setCategoryId(''); setTagsStr(''); setStatus('published'); setImageUrl(''); setSections([]); setPreviewType('image'); setPreviewUrl(''); setAccessTier('public'); };
 
   const openNew = () => { resetForm(); setEditItem(null); setDialogOpen(true); };
   const openEdit = (p: Prompt) => {
@@ -132,6 +133,7 @@ const PromptsTab = () => {
     setSections(p.sections ?? []);
     setPreviewType(p.preview_type || 'image');
     setPreviewUrl(p.preview_url ?? '');
+    setAccessTier((p as any).access_tier ?? 'public');
     setDialogOpen(true);
   };
 
@@ -166,6 +168,7 @@ const PromptsTab = () => {
       sections: validSections.length > 0 ? validSections : null,
       preview_type: previewType,
       preview_url: previewUrl || null,
+      access_tier: accessTier,
     };
     try {
       if (editItem) {
@@ -200,6 +203,7 @@ const PromptsTab = () => {
               <div className="flex flex-wrap gap-1 items-center">
                 <Badge variant="secondary">{p.prompt_categories?.name ?? '-'}</Badge>
                 <Badge variant={p.status === 'published' ? 'default' : 'secondary'}>{p.status}</Badge>
+                <Badge variant="outline" className="text-xs capitalize">🔒 {(p as any).access_tier ?? 'public'}</Badge>
               </div>
               {(p.tags ?? []).length > 0 && (
                 <div className="flex flex-wrap gap-1">
@@ -258,6 +262,18 @@ const PromptsTab = () => {
                   <SelectItem value="draft">Draft</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div><Label>Level Akses</Label>
+              <Select value={accessTier} onValueChange={(v) => setAccessTier(v as any)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="public">🌐 Publik (semua orang)</SelectItem>
+                  <SelectItem value="free">🆓 Member Free (harus login)</SelectItem>
+                  <SelectItem value="premium">💎 Premium (Premium + VIP)</SelectItem>
+                  <SelectItem value="vip">👑 VIP saja</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">Isi prompt akan dikunci untuk user yang tier-nya belum memenuhi.</p>
             </div>
             <div>
               <Label>Gambar</Label>

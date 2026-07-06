@@ -2035,6 +2035,7 @@ export type Database = {
       }
       prompts: {
         Row: {
+          access_tier: Database["public"]["Enums"]["prompt_access_tier"]
           category_id: string | null
           content: string
           created_at: string
@@ -2053,6 +2054,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           category_id?: string | null
           content: string
           created_at?: string
@@ -2071,6 +2073,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           category_id?: string | null
           content?: string
           created_at?: string
@@ -2481,6 +2484,7 @@ export type Database = {
         | "image_creator"
       auto_prompt_time_slot: "pagi" | "siang" | "sore"
       member_tier: "free" | "premium" | "vip"
+      prompt_access_tier: "public" | "free" | "premium" | "vip"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2617,6 +2621,7 @@ export const Constants = {
       ],
       auto_prompt_time_slot: ["pagi", "siang", "sore"],
       member_tier: ["free", "premium", "vip"],
+      prompt_access_tier: ["public", "free", "premium", "vip"],
     },
   },
 } as const
