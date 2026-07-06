@@ -15,6 +15,8 @@ export interface PromptSection {
   text: string;
 }
 
+export type PromptAccessTier = 'public' | 'free' | 'premium' | 'vip';
+
 export interface Prompt {
   id: string;
   category_id: string | null;
@@ -31,6 +33,7 @@ export interface Prompt {
   sections: PromptSection[] | null;
   preview_url: string | null;
   preview_type: string;
+  access_tier: PromptAccessTier;
   prompt_categories?: PromptCategory | null;
 }
 
