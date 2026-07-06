@@ -136,6 +136,10 @@ const BankPromptDetail = () => {
             {prompt.description && <p className="text-sm text-muted-foreground">{prompt.description}</p>}
 
             <div className="space-y-2 text-sm">
+              <Badge variant="outline" className={`gap-1 ${ACCESS_TIER_BADGE_CLASS[accessTier]}`}>
+                {accessTier !== 'public' && <Lock className="w-3 h-3" />}
+                Level Akses: {ACCESS_TIER_LABELS[accessTier]}
+              </Badge>
               {prompt.prompt_categories && (
                 <div className="flex items-center gap-2">
                   <Tag className="w-4 h-4 text-muted-foreground" />
