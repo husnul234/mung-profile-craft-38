@@ -116,8 +116,9 @@ const PromptsTab = () => {
   const [sections, setSections] = useState<PromptSection[]>([]);
   const [previewType, setPreviewType] = useState('image');
   const [previewUrl, setPreviewUrl] = useState('');
+  const [accessTier, setAccessTier] = useState<'public' | 'free' | 'premium' | 'vip'>('public');
 
-  const resetForm = () => { setTitle(''); setContent(''); setDescription(''); setCategoryId(''); setTagsStr(''); setStatus('published'); setImageUrl(''); setSections([]); setPreviewType('image'); setPreviewUrl(''); };
+  const resetForm = () => { setTitle(''); setContent(''); setDescription(''); setCategoryId(''); setTagsStr(''); setStatus('published'); setImageUrl(''); setSections([]); setPreviewType('image'); setPreviewUrl(''); setAccessTier('public'); };
 
   const openNew = () => { resetForm(); setEditItem(null); setDialogOpen(true); };
   const openEdit = (p: Prompt) => {
