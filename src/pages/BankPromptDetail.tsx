@@ -1,5 +1,5 @@
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Copy, Check, Calendar, Tag, ExternalLink, Play } from 'lucide-react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Copy, Check, Calendar, Tag, ExternalLink, Play, Lock, Crown, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -8,6 +8,8 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { usePromptDetail } from '@/hooks/usePrompts';
 import { useToast } from '@/hooks/use-toast';
 import { getPromptThumbnail } from '@/lib/promptThumbnail';
+import { useMemberAuth } from '@/hooks/useMemberAuth';
+import { canAccessPrompt, ACCESS_TIER_LABELS, ACCESS_TIER_BADGE_CLASS } from '@/lib/promptAccess';
 
 const getYouTubeEmbedUrl = (url: string) => {
   const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/);
