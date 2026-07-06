@@ -8,6 +8,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePrompts, usePromptCategories } from '@/hooks/usePrompts';
 import { getPromptThumbnail } from '@/lib/promptThumbnail';
+import { ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
+import { Lock } from 'lucide-react';
 
 const BankPrompt = () => {
   const [search, setSearch] = useState('');
