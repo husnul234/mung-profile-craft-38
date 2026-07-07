@@ -237,6 +237,25 @@ export default function AdminTutorials() {
               <Label htmlFor="order_index">Order Index</Label>
               <Input id="order_index" type="number" {...register('order_index')} />
             </div>
+            <div>
+              <Label>Level Akses</Label>
+              <Controller
+                control={control}
+                name="access_tier"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="public">Publik (semua bisa akses)</SelectItem>
+                      <SelectItem value="free">Member Free ke atas</SelectItem>
+                      <SelectItem value="premium">Premium ke atas</SelectItem>
+                      <SelectItem value="vip">VIP saja</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <p className="text-xs text-muted-foreground mt-1">Konten tetap muncul untuk semua pengunjung, tetapi tombol akses dikunci jika tier belum memenuhi.</p>
+            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
