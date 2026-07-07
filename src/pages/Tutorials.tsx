@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, ArrowLeft, Play, ExternalLink, Clock, Monitor } from 'lucide-react';
+import { Search, ArrowLeft, Play, ExternalLink, Clock, Monitor, Lock } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,6 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useTutorials } from '@/hooks/useTutorials';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useMemberAuth } from '@/hooks/useMemberAuth';
+import { canAccessTier, ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
+import { LockedActionButton } from '@/components/TierGate';
 
 const getYouTubeThumbnail = (url: string): string | null => {
   const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
@@ -22,10 +25,10 @@ const Tutorials = () => {
   const [platformFilter, setPlatformFilter] = useState('all');
   const { data: tutorials, isLoading } = useTutorials();
   const { trackView, trackClick } = useAnalytics();
+  const { user, profile } = useMemberAuth();
+  const isApproved = !!profile?.is_approved;
 
-  useEffect(() => {
-    trackView('tutorials_page');
-  }, [trackView]);
+  useEffect(() => { trackView('tutorials_page'); }, [trackView]);
 
   const platforms = useMemo(() => {
     if (!tutorials) return [];
@@ -45,56 +48,36 @@ const Tutorials = () => {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
-          <Link to="/">
-            <Button variant="ghost" className="gap-2 mb-3">
-              <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
-            </Button>
-          </Link>
-          <h1 className="text-2xl font-bold text-foreground">
-            🎬 Video Tutorials <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span>
-          </h1>
+          <Link to="/"><Button variant="ghost" className="gap-2 mb-3"><ArrowLeft className="w-4 h-4" /> Kembali ke Beranda</Button></Link>
+          <h1 className="text-2xl font-bold text-foreground">🎬 Video Tutorials <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span></h1>
           <p className="text-muted-foreground mt-1 text-sm">Koleksi tutorial video pilihan untuk meningkatkan skill Anda</p>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-        {/* Filters */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Cari tutorial..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="pl-9"
-            />
+            <Input placeholder="Cari tutorial..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
           </div>
           <Select value={platformFilter} onValueChange={setPlatformFilter}>
-            <SelectTrigger className="w-full sm:w-48">
-              <SelectValue placeholder="All Platforms" />
-            </SelectTrigger>
+            <SelectTrigger className="w-full sm:w-48"><SelectValue placeholder="All Platforms" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Platforms</SelectItem>
-              {platforms.map(p => (
-                <SelectItem key={p} value={p}>{p}</SelectItem>
-              ))}
+              {platforms.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
 
-        {/* Count */}
         {!isLoading && (
           <p className="text-sm text-muted-foreground">
             Menampilkan {filtered.length} dari {tutorials?.length ?? 0} tutorial
           </p>
         )}
 
-        {/* Grid */}
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-72 rounded-xl" />
-            ))}
+            {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-72 rounded-xl" />)}
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">Tidak ada tutorial ditemukan.</div>
@@ -102,52 +85,67 @@ const Tutorials = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map(tutorial => {
               const thumbnail = tutorial.thumbnail_url || getYouTubeThumbnail(tutorial.url);
+              const tier = tutorial.access_tier ?? 'public';
+              const hasAccess = canAccessTier(tier, !!user, profile?.tier, isApproved);
 
-              return (
-                <a
-                  key={tutorial.id}
-                  href={tutorial.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackClick('tutorials_page', 'tutorial_click', tutorial.id, tutorial.title)}
-                  className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow"
-                >
-                  {/* Thumbnail */}
+              const cardInner = (
+                <>
                   <div className="relative w-full aspect-video bg-muted overflow-hidden">
                     {thumbnail ? (
-                      <img src={thumbnail} alt={tutorial.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <img src={thumbnail} alt={tutorial.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-4xl">🎬</div>
                     )}
-                    {/* Play overlay */}
-                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="w-14 h-14 rounded-full bg-red-600 flex items-center justify-center">
-                        <Play className="w-6 h-6 text-white fill-white ml-0.5" />
+                    {hasAccess ? (
+                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="w-14 h-14 rounded-full bg-red-600 flex items-center justify-center">
+                          <Play className="w-6 h-6 text-white fill-white ml-0.5" />
+                        </div>
                       </div>
-                    </div>
-                    {/* Duration badge */}
+                    ) : (
+                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <div className="w-14 h-14 rounded-full bg-amber-500/90 flex items-center justify-center">
+                          <Lock className="w-6 h-6 text-white" />
+                        </div>
+                      </div>
+                    )}
+                    <Badge variant="outline" className={`absolute top-2 left-2 gap-1 text-[10px] ${ACCESS_TIER_BADGE_CLASS[tier]}`}>
+                      {tier !== 'public' && <Lock className="w-3 h-3" />}
+                      {ACCESS_TIER_LABELS[tier]}
+                    </Badge>
                     {tutorial.duration && (
                       <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-white text-xs flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {tutorial.duration}
+                        <Clock className="w-3 h-3" />{tutorial.duration}
                       </div>
                     )}
                   </div>
-
-                  {/* Info */}
                   <div className="p-4 flex flex-col flex-1 gap-2">
-                    <h3 className="font-semibold text-foreground line-clamp-2 group-hover:text-primary transition-colors">
-                      {tutorial.title}
-                    </h3>
+                    <h3 className="font-semibold text-foreground line-clamp-2 group-hover:text-primary transition-colors">{tutorial.title}</h3>
                     <div className="flex items-center gap-2 mt-auto">
                       <Badge variant="secondary" className="text-xs">
-                        <Monitor className="w-3 h-3 mr-1" />
-                        {tutorial.platform || 'YouTube'}
+                        <Monitor className="w-3 h-3 mr-1" />{tutorial.platform || 'YouTube'}
                       </Badge>
                       <ExternalLink className="w-3.5 h-3.5 text-muted-foreground ml-auto" />
                     </div>
+                    {!hasAccess && (
+                      <div className="pt-2">
+                        <LockedActionButton accessTier={tier} isLoggedIn={!!user} isApproved={isApproved} />
+                      </div>
+                    )}
                   </div>
+                </>
+              );
+
+              return hasAccess ? (
+                <a key={tutorial.id} href={tutorial.url} target="_blank" rel="noopener noreferrer"
+                  onClick={() => trackClick('tutorials_page', 'tutorial_click', tutorial.id, tutorial.title)}
+                  className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow">
+                  {cardInner}
                 </a>
+              ) : (
+                <div key={tutorial.id} className="rounded-xl border bg-card overflow-hidden flex flex-col group">
+                  {cardInner}
+                </div>
               );
             })}
           </div>

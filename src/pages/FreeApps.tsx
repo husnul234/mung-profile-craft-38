@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, AppWindow } from 'lucide-react';
+import { ArrowLeft, ExternalLink, AppWindow, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFreeApps } from '@/hooks/useFreeApps';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useMemberAuth } from '@/hooks/useMemberAuth';
+import { canAccessTier, ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
+import { LockedActionButton } from '@/components/TierGate';
 
 const FreeApps = () => {
   const { data: apps, isLoading } = useFreeApps();
   const { trackView, trackClick } = useAnalytics();
+  const { user, profile } = useMemberAuth();
+  const isApproved = !!profile?.is_approved;
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    trackView('free_apps_page');
-  }, [trackView]);
+  useEffect(() => { trackView('free_apps_page'); }, [trackView]);
 
   const activeApps = apps?.filter(a => a.is_active) ?? [];
 
