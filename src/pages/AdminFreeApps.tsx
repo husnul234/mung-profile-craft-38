@@ -125,6 +125,7 @@ export default function AdminFreeApps() {
         is_active: true,
         pricing_type: formData.pricing_type,
         price: formData.pricing_type === 'paid' ? (formData.price || null) : null,
+        access_tier: formData.access_tier,
       }]);
       if (error) throw error;
     },
@@ -147,6 +148,7 @@ export default function AdminFreeApps() {
         access_url: formData.access_url || null,
         pricing_type: formData.pricing_type,
         price: formData.pricing_type === 'paid' ? (formData.price || null) : null,
+        access_tier: formData.access_tier,
       }).eq('id', id);
       if (error) throw error;
     },
@@ -187,7 +189,7 @@ export default function AdminFreeApps() {
 
   const handleAdd = () => {
     setEditingItem(null);
-    reset({ title: '', description: '', url: '', access_url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null });
+    reset({ title: '', description: '', url: '', access_url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null, access_tier: 'public' });
     setIsDialogOpen(true);
   };
 
@@ -202,6 +204,7 @@ export default function AdminFreeApps() {
       order_index: item.order_index,
       pricing_type: (item.pricing_type as 'free' | 'paid') || 'free',
       price: item.price,
+      access_tier: item.access_tier ?? 'public',
     });
     setIsDialogOpen(true);
   };
