@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import type { AccessTier } from '@/lib/promptAccess';
 
 export interface Tutorial {
   id: string;
@@ -11,6 +12,7 @@ export interface Tutorial {
   is_active: boolean | null;
   order_index: number;
   created_at: string | null;
+  access_tier: AccessTier;
 }
 
 export const useTutorials = () => {
