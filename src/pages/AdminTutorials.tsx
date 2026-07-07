@@ -5,14 +5,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowUp, ArrowDown, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, Lock } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTutorials, Tutorial } from '@/hooks/useTutorials';
+import { ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
 
 const tutorialSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
@@ -21,6 +24,7 @@ const tutorialSchema = z.object({
   platform: z.string().trim().optional().or(z.literal('')),
   thumbnail_url: z.string().trim().optional().or(z.literal('')),
   order_index: z.coerce.number().int().min(0).default(0),
+  access_tier: z.enum(['public', 'free', 'premium', 'vip']).default('public'),
 });
 
 type TutorialFormData = z.infer<typeof tutorialSchema>;
