@@ -326,6 +326,25 @@ export default function AdminFreeApps() {
                 <Input id="price" type="number" {...register('price')} placeholder="50000" />
               </div>
             )}
+            <div>
+              <Label>Level Akses</Label>
+              <Controller
+                control={control}
+                name="access_tier"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="public">Publik (semua bisa akses)</SelectItem>
+                      <SelectItem value="free">Member Free ke atas</SelectItem>
+                      <SelectItem value="premium">Premium ke atas</SelectItem>
+                      <SelectItem value="vip">VIP saja</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <p className="text-xs text-muted-foreground mt-1">Konten tetap muncul untuk pengunjung, tapi tombol akses dikunci jika tier belum memenuhi.</p>
+            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
