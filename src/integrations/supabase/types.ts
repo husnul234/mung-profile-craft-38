@@ -806,6 +806,7 @@ export type Database = {
       }
       custom_gpts: {
         Row: {
+          access_tier: Database["public"]["Enums"]["prompt_access_tier"]
           created_at: string | null
           description: string | null
           id: string
@@ -817,6 +818,7 @@ export type Database = {
           url: string
         }
         Insert: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           created_at?: string | null
           description?: string | null
           id?: string
@@ -828,6 +830,7 @@ export type Database = {
           url: string
         }
         Update: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           created_at?: string | null
           description?: string | null
           id?: string
@@ -842,6 +845,7 @@ export type Database = {
       }
       free_apps: {
         Row: {
+          access_tier: Database["public"]["Enums"]["prompt_access_tier"]
           access_url: string | null
           created_at: string | null
           description: string | null
@@ -856,6 +860,7 @@ export type Database = {
           url: string
         }
         Insert: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           access_url?: string | null
           created_at?: string | null
           description?: string | null
@@ -870,6 +875,7 @@ export type Database = {
           url: string
         }
         Update: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           access_url?: string | null
           created_at?: string | null
           description?: string | null
@@ -1294,6 +1300,7 @@ export type Database = {
       }
       other_resources: {
         Row: {
+          access_tier: Database["public"]["Enums"]["prompt_access_tier"]
           created_at: string | null
           description: string | null
           id: string
@@ -1305,6 +1312,7 @@ export type Database = {
           url: string
         }
         Insert: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           created_at?: string | null
           description?: string | null
           id?: string
@@ -1316,6 +1324,7 @@ export type Database = {
           url: string
         }
         Update: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           created_at?: string | null
           description?: string | null
           id?: string
@@ -2262,6 +2271,7 @@ export type Database = {
       }
       tutorials: {
         Row: {
+          access_tier: Database["public"]["Enums"]["prompt_access_tier"]
           created_at: string | null
           duration: string | null
           id: string
@@ -2274,6 +2284,7 @@ export type Database = {
           url: string
         }
         Insert: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           created_at?: string | null
           duration?: string | null
           id?: string
@@ -2286,6 +2297,7 @@ export type Database = {
           url: string
         }
         Update: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"]
           created_at?: string | null
           duration?: string | null
           id?: string

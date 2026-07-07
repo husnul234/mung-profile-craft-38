@@ -5,14 +5,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowUp, ArrowDown, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, Lock } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTutorials, Tutorial } from '@/hooks/useTutorials';
+import { ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
 
 const tutorialSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
@@ -21,6 +24,7 @@ const tutorialSchema = z.object({
   platform: z.string().trim().optional().or(z.literal('')),
   thumbnail_url: z.string().trim().optional().or(z.literal('')),
   order_index: z.coerce.number().int().min(0).default(0),
+  access_tier: z.enum(['public', 'free', 'premium', 'vip']).default('public'),
 });
 
 type TutorialFormData = z.infer<typeof tutorialSchema>;
@@ -33,9 +37,9 @@ export default function AdminTutorials() {
   const [editingItem, setEditingItem] = useState<Tutorial | null>(null);
   const [deleteItem, setDeleteItem] = useState<Tutorial | null>(null);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<TutorialFormData>({
+  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<TutorialFormData>({
     resolver: zodResolver(tutorialSchema),
-    defaultValues: { title: '', url: '', duration: '', platform: 'YouTube', thumbnail_url: '', order_index: 0 },
+    defaultValues: { title: '', url: '', duration: '', platform: 'YouTube', thumbnail_url: '', order_index: 0, access_tier: 'public' },
   });
 
   const createMutation = useMutation({
@@ -48,6 +52,7 @@ export default function AdminTutorials() {
         thumbnail_url: formData.thumbnail_url || null,
         order_index: formData.order_index,
         is_active: true,
+        access_tier: formData.access_tier,
       }]);
       if (error) throw error;
     },
@@ -69,6 +74,7 @@ export default function AdminTutorials() {
         platform: formData.platform || 'YouTube',
         thumbnail_url: formData.thumbnail_url || null,
         order_index: formData.order_index,
+        access_tier: formData.access_tier,
       }).eq('id', id);
       if (error) throw error;
     },
@@ -108,7 +114,7 @@ export default function AdminTutorials() {
 
   const handleAdd = () => {
     setEditingItem(null);
-    reset({ title: '', url: '', duration: '', platform: 'YouTube', thumbnail_url: '', order_index: 0 });
+    reset({ title: '', url: '', duration: '', platform: 'YouTube', thumbnail_url: '', order_index: 0, access_tier: 'public' });
     setIsDialogOpen(true);
   };
 
@@ -121,6 +127,7 @@ export default function AdminTutorials() {
       platform: item.platform || 'YouTube',
       thumbnail_url: item.thumbnail_url || '',
       order_index: item.order_index,
+      access_tier: item.access_tier ?? 'public',
     });
     setIsDialogOpen(true);
   };
@@ -165,7 +172,13 @@ export default function AdminTutorials() {
           {tutorials?.map((item, index) => (
             <li key={item.id} className="border rounded-lg p-3 flex flex-col gap-2 overflow-hidden">
               <div className="min-w-0">
-                <p className="font-semibold text-sm break-words">{item.title}</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-semibold text-sm break-words">{item.title}</p>
+                  <Badge variant="outline" className={`gap-1 text-[10px] ${ACCESS_TIER_BADGE_CLASS[item.access_tier ?? 'public']}`}>
+                    {(item.access_tier ?? 'public') !== 'public' && <Lock className="w-3 h-3" />}
+                    {ACCESS_TIER_LABELS[item.access_tier ?? 'public']}
+                  </Badge>
+                </div>
                 <p className="text-xs text-muted-foreground mt-1 break-all">{item.url}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {item.duration || '—'} • {item.platform || 'YouTube'} • Order: {item.order_index}
@@ -223,6 +236,25 @@ export default function AdminTutorials() {
             <div>
               <Label htmlFor="order_index">Order Index</Label>
               <Input id="order_index" type="number" {...register('order_index')} />
+            </div>
+            <div>
+              <Label>Level Akses</Label>
+              <Controller
+                control={control}
+                name="access_tier"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="public">Publik (semua bisa akses)</SelectItem>
+                      <SelectItem value="free">Member Free ke atas</SelectItem>
+                      <SelectItem value="premium">Premium ke atas</SelectItem>
+                      <SelectItem value="vip">VIP saja</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <p className="text-xs text-muted-foreground mt-1">Konten tetap muncul untuk semua pengunjung, tetapi tombol akses dikunci jika tier belum memenuhi.</p>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>

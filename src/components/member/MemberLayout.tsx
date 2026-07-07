@@ -3,7 +3,7 @@ import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
 import {
@@ -21,6 +21,16 @@ const groups = [
       { label: 'Materi Promosi', icon: Package, path: '/member/promo-materials' },
       { label: 'Sesi Privat', icon: GraduationCap, path: '/member/private-class' },
       { label: 'HTML Pages', icon: FileCode, path: '/member/pages' },
+    ],
+  },
+  {
+    label: 'Sumber Belajar',
+    items: [
+      { label: 'Bank Prompt', icon: BookOpen, path: '/bank-prompt' },
+      { label: 'Tutorial', icon: Video, path: '/tutorials' },
+      { label: 'CustomGPT Gems', icon: Sparkles, path: '/custom-gpts' },
+      { label: 'Free Apps', icon: AppWindow, path: '/free-apps' },
+      { label: 'Others', icon: FolderOpen, path: '/other-resources' },
     ],
   },
   {

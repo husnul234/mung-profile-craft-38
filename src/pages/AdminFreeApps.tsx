@@ -7,7 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, ExternalLink, FolderPlus, GripVertical, Check } from 'lucide-react';
+import { Plus, Pencil, Trash2, ExternalLink, FolderPlus, GripVertical, Check, Lock } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { DndContext, closestCenter, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -20,6 +21,7 @@ import { z } from 'zod';
 import { useFreeApps, FreeApp } from '@/hooks/useFreeApps';
 import { useAddToPortfolio } from '@/hooks/useAddToPortfolio';
 import { usePortfolioTitles } from '@/hooks/usePortfolioTitles';
+import { ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
 
 const freeAppSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
@@ -30,6 +32,7 @@ const freeAppSchema = z.object({
   order_index: z.coerce.number().int().min(0).default(0),
   pricing_type: z.enum(['free', 'paid']).default('free'),
   price: z.coerce.number().min(0).optional().nullable(),
+  access_tier: z.enum(['public', 'free', 'premium', 'vip']).default('public'),
 });
 
 type FreeAppFormData = z.infer<typeof freeAppSchema>;
@@ -60,6 +63,10 @@ const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio, isInPortfol
             }`}>
               {item.pricing_type === 'paid' ? 'PAID' : 'FREE'}
             </span>
+            <Badge variant="outline" className={`gap-1 text-[10px] ${ACCESS_TIER_BADGE_CLASS[item.access_tier ?? 'public']}`}>
+              {(item.access_tier ?? 'public') !== 'public' && <Lock className="w-3 h-3" />}
+              {ACCESS_TIER_LABELS[item.access_tier ?? 'public']}
+            </Badge>
           </div>
           {item.description && (
             <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>
@@ -101,7 +108,7 @@ export default function AdminFreeApps() {
 
   const { register, handleSubmit, reset, watch, control, formState: { errors } } = useForm<FreeAppFormData>({
     resolver: zodResolver(freeAppSchema),
-    defaultValues: { title: '', description: '', url: '', access_url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null },
+    defaultValues: { title: '', description: '', url: '', access_url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null, access_tier: 'public' },
   });
 
   const pricingType = watch('pricing_type');
@@ -118,6 +125,7 @@ export default function AdminFreeApps() {
         is_active: true,
         pricing_type: formData.pricing_type,
         price: formData.pricing_type === 'paid' ? (formData.price || null) : null,
+        access_tier: formData.access_tier,
       }]);
       if (error) throw error;
     },
@@ -140,6 +148,7 @@ export default function AdminFreeApps() {
         access_url: formData.access_url || null,
         pricing_type: formData.pricing_type,
         price: formData.pricing_type === 'paid' ? (formData.price || null) : null,
+        access_tier: formData.access_tier,
       }).eq('id', id);
       if (error) throw error;
     },
@@ -180,7 +189,7 @@ export default function AdminFreeApps() {
 
   const handleAdd = () => {
     setEditingItem(null);
-    reset({ title: '', description: '', url: '', access_url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null });
+    reset({ title: '', description: '', url: '', access_url: '', image_url: '', order_index: 0, pricing_type: 'free', price: null, access_tier: 'public' });
     setIsDialogOpen(true);
   };
 
@@ -195,6 +204,7 @@ export default function AdminFreeApps() {
       order_index: item.order_index,
       pricing_type: (item.pricing_type as 'free' | 'paid') || 'free',
       price: item.price,
+      access_tier: item.access_tier ?? 'public',
     });
     setIsDialogOpen(true);
   };
@@ -316,6 +326,25 @@ export default function AdminFreeApps() {
                 <Input id="price" type="number" {...register('price')} placeholder="50000" />
               </div>
             )}
+            <div>
+              <Label>Level Akses</Label>
+              <Controller
+                control={control}
+                name="access_tier"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="public">Publik (semua bisa akses)</SelectItem>
+                      <SelectItem value="free">Member Free ke atas</SelectItem>
+                      <SelectItem value="premium">Premium ke atas</SelectItem>
+                      <SelectItem value="vip">VIP saja</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <p className="text-xs text-muted-foreground mt-1">Konten tetap muncul untuk pengunjung, tapi tombol akses dikunci jika tier belum memenuhi.</p>
+            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>

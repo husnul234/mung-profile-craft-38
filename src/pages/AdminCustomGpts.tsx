@@ -6,16 +6,19 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, FolderPlus, Check } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, FolderPlus, Check, Lock } from 'lucide-react';
 import { useAddToPortfolio } from '@/hooks/useAddToPortfolio';
 import { usePortfolioTitles } from '@/hooks/usePortfolioTitles';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useCustomGpts, CustomGpt } from '@/hooks/useCustomGpts';
+import { ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
@@ -23,6 +26,7 @@ const schema = z.object({
   url: z.string().trim().url('URL harus valid').min(1, 'URL wajib diisi'),
   image_url: z.string().trim().optional().or(z.literal('')),
   order_index: z.coerce.number().int().min(0).default(0),
+  access_tier: z.enum(['public', 'free', 'premium', 'vip']).default('public'),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -36,9 +40,9 @@ export default function AdminCustomGpts() {
   const [editingItem, setEditingItem] = useState<CustomGpt | null>(null);
   const [deleteItem, setDeleteItem] = useState<CustomGpt | null>(null);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { title: '', description: '', url: '', image_url: '', order_index: 0 },
+    defaultValues: { title: '', description: '', url: '', image_url: '', order_index: 0, access_tier: 'public' },
   });
 
   const createMutation = useMutation({
@@ -47,6 +51,7 @@ export default function AdminCustomGpts() {
         title: formData.title, description: formData.description || null,
         url: formData.url, image_url: formData.image_url || null,
         order_index: formData.order_index, is_active: true,
+        access_tier: formData.access_tier,
       }]);
       if (error) throw error;
     },
@@ -60,6 +65,7 @@ export default function AdminCustomGpts() {
         title: formData.title, description: formData.description || null,
         url: formData.url, image_url: formData.image_url || null,
         order_index: formData.order_index,
+        access_tier: formData.access_tier,
       }).eq('id', id);
       if (error) throw error;
     },
@@ -82,8 +88,8 @@ export default function AdminCustomGpts() {
     onError: (e: any) => toast.error(`Gagal: ${e.message}`),
   });
 
-  const handleAdd = () => { setEditingItem(null); reset({ title: '', description: '', url: '', image_url: '', order_index: 0 }); setIsDialogOpen(true); };
-  const handleEdit = (item: CustomGpt) => { setEditingItem(item); reset({ title: item.title, description: item.description || '', url: item.url, image_url: item.image_url || '', order_index: item.order_index }); setIsDialogOpen(true); };
+  const handleAdd = () => { setEditingItem(null); reset({ title: '', description: '', url: '', image_url: '', order_index: 0, access_tier: 'public' }); setIsDialogOpen(true); };
+  const handleEdit = (item: CustomGpt) => { setEditingItem(item); reset({ title: item.title, description: item.description || '', url: item.url, image_url: item.image_url || '', order_index: item.order_index, access_tier: item.access_tier ?? 'public' }); setIsDialogOpen(true); };
   const handleMoveUp = (item: CustomGpt, index: number) => { if (index === 0 || !items) return; const prev = items[index - 1]; reorderMutation.mutate({ id: item.id, newOrder: prev.order_index }); reorderMutation.mutate({ id: prev.id, newOrder: item.order_index }); };
   const handleMoveDown = (item: CustomGpt, index: number) => { if (!items || index === items.length - 1) return; const next = items[index + 1]; reorderMutation.mutate({ id: item.id, newOrder: next.order_index }); reorderMutation.mutate({ id: next.id, newOrder: item.order_index }); };
   const onSubmit = (data: FormData) => { editingItem ? updateMutation.mutate({ id: editingItem.id, formData: data }) : createMutation.mutate(data); };
@@ -101,7 +107,13 @@ export default function AdminCustomGpts() {
           {items?.map((item, index) => (
             <li key={item.id} className="border rounded-lg p-3 flex flex-col gap-2 overflow-hidden">
               <div className="min-w-0">
-                <p className="font-semibold text-sm break-words">{item.title}</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-semibold text-sm break-words">{item.title}</p>
+                  <Badge variant="outline" className={`gap-1 text-[10px] ${ACCESS_TIER_BADGE_CLASS[item.access_tier ?? 'public']}`}>
+                    {(item.access_tier ?? 'public') !== 'public' && <Lock className="w-3 h-3" />}
+                    {ACCESS_TIER_LABELS[item.access_tier ?? 'public']}
+                  </Badge>
+                </div>
                 {item.description && <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>}
                 <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 break-all inline-flex items-center gap-1 hover:underline">
                   {item.url} <ExternalLink className="w-3 h-3 shrink-0" />
@@ -132,6 +144,25 @@ export default function AdminCustomGpts() {
             <div><Label htmlFor="url">URL GPT *</Label><Input id="url" {...register('url')} placeholder="https://..." />{errors.url && <p className="text-sm text-destructive mt-1">{errors.url.message}</p>}</div>
             <div><Label htmlFor="image_url">Image URL</Label><Input id="image_url" {...register('image_url')} placeholder="https://..." /></div>
             <div><Label htmlFor="order_index">Order Index</Label><Input id="order_index" type="number" {...register('order_index')} /></div>
+            <div>
+              <Label>Level Akses</Label>
+              <Controller
+                control={control}
+                name="access_tier"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="public">Publik (semua bisa akses)</SelectItem>
+                      <SelectItem value="free">Member Free ke atas</SelectItem>
+                      <SelectItem value="premium">Premium ke atas</SelectItem>
+                      <SelectItem value="vip">VIP saja</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <p className="text-xs text-muted-foreground mt-1">Konten tetap muncul untuk semua pengunjung, tetapi tombol akses dikunci jika tier belum memenuhi.</p>
+            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
               <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
