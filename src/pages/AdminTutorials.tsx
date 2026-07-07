@@ -37,9 +37,9 @@ export default function AdminTutorials() {
   const [editingItem, setEditingItem] = useState<Tutorial | null>(null);
   const [deleteItem, setDeleteItem] = useState<Tutorial | null>(null);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<TutorialFormData>({
+  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<TutorialFormData>({
     resolver: zodResolver(tutorialSchema),
-    defaultValues: { title: '', url: '', duration: '', platform: 'YouTube', thumbnail_url: '', order_index: 0 },
+    defaultValues: { title: '', url: '', duration: '', platform: 'YouTube', thumbnail_url: '', order_index: 0, access_tier: 'public' },
   });
 
   const createMutation = useMutation({
@@ -52,6 +52,7 @@ export default function AdminTutorials() {
         thumbnail_url: formData.thumbnail_url || null,
         order_index: formData.order_index,
         is_active: true,
+        access_tier: formData.access_tier,
       }]);
       if (error) throw error;
     },
@@ -73,6 +74,7 @@ export default function AdminTutorials() {
         platform: formData.platform || 'YouTube',
         thumbnail_url: formData.thumbnail_url || null,
         order_index: formData.order_index,
+        access_tier: formData.access_tier,
       }).eq('id', id);
       if (error) throw error;
     },
@@ -112,7 +114,7 @@ export default function AdminTutorials() {
 
   const handleAdd = () => {
     setEditingItem(null);
-    reset({ title: '', url: '', duration: '', platform: 'YouTube', thumbnail_url: '', order_index: 0 });
+    reset({ title: '', url: '', duration: '', platform: 'YouTube', thumbnail_url: '', order_index: 0, access_tier: 'public' });
     setIsDialogOpen(true);
   };
 
@@ -125,6 +127,7 @@ export default function AdminTutorials() {
       platform: item.platform || 'YouTube',
       thumbnail_url: item.thumbnail_url || '',
       order_index: item.order_index,
+      access_tier: item.access_tier ?? 'public',
     });
     setIsDialogOpen(true);
   };
@@ -169,7 +172,13 @@ export default function AdminTutorials() {
           {tutorials?.map((item, index) => (
             <li key={item.id} className="border rounded-lg p-3 flex flex-col gap-2 overflow-hidden">
               <div className="min-w-0">
-                <p className="font-semibold text-sm break-words">{item.title}</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-semibold text-sm break-words">{item.title}</p>
+                  <Badge variant="outline" className={`gap-1 text-[10px] ${ACCESS_TIER_BADGE_CLASS[item.access_tier ?? 'public']}`}>
+                    {(item.access_tier ?? 'public') !== 'public' && <Lock className="w-3 h-3" />}
+                    {ACCESS_TIER_LABELS[item.access_tier ?? 'public']}
+                  </Badge>
+                </div>
                 <p className="text-xs text-muted-foreground mt-1 break-all">{item.url}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {item.duration || '—'} • {item.platform || 'YouTube'} • Order: {item.order_index}
