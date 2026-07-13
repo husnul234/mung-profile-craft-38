@@ -43,6 +43,7 @@ const sidebarGroups = [
       { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
       { label: 'Bonus Member', path: '/admin/bonuses', icon: Gift },
       { label: 'Batas HTML Pages', path: '/admin/html-page-limits', icon: FileCode },
+      { label: 'Langganan', path: '/admin/subscriptions', icon: Banknote },
     ],
   },
   {

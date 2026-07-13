@@ -1267,30 +1267,45 @@ export type Database = {
       }
       member_profiles: {
         Row: {
+          auto_downgraded_at: string | null
           created_at: string
           full_name: string
           id: string
           is_approved: boolean
+          previous_tier: Database["public"]["Enums"]["member_tier"] | null
+          subscription_expires_at: string | null
+          subscription_started_at: string | null
+          subscription_status: string
           tier: Database["public"]["Enums"]["member_tier"]
           updated_at: string
           user_id: string
           whatsapp: string | null
         }
         Insert: {
+          auto_downgraded_at?: string | null
           created_at?: string
           full_name: string
           id?: string
           is_approved?: boolean
+          previous_tier?: Database["public"]["Enums"]["member_tier"] | null
+          subscription_expires_at?: string | null
+          subscription_started_at?: string | null
+          subscription_status?: string
           tier?: Database["public"]["Enums"]["member_tier"]
           updated_at?: string
           user_id: string
           whatsapp?: string | null
         }
         Update: {
+          auto_downgraded_at?: string | null
           created_at?: string
           full_name?: string
           id?: string
           is_approved?: boolean
+          previous_tier?: Database["public"]["Enums"]["member_tier"] | null
+          subscription_expires_at?: string | null
+          subscription_started_at?: string | null
+          subscription_status?: string
           tier?: Database["public"]["Enums"]["member_tier"]
           updated_at?: string
           user_id?: string
@@ -2224,6 +2239,110 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          display_order: number
+          duration_months: number
+          id: string
+          is_active: boolean
+          label: string | null
+          price: number
+          tier: Database["public"]["Enums"]["member_tier"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          duration_months: number
+          id?: string
+          is_active?: boolean
+          label?: string | null
+          price?: number
+          tier: Database["public"]["Enums"]["member_tier"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          duration_months?: number
+          id?: string
+          is_active?: boolean
+          label?: string | null
+          price?: number
+          tier?: Database["public"]["Enums"]["member_tier"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      subscription_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          currency: string
+          duration_months: number
+          expires_at: string | null
+          id: string
+          member_id: string
+          notes: string | null
+          paid_at: string | null
+          payment_method: string
+          payment_reference: string | null
+          starts_at: string | null
+          status: string
+          tier: Database["public"]["Enums"]["member_tier"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          duration_months: number
+          expires_at?: string | null
+          id?: string
+          member_id: string
+          notes?: string | null
+          paid_at?: string | null
+          payment_method?: string
+          payment_reference?: string | null
+          starts_at?: string | null
+          status?: string
+          tier: Database["public"]["Enums"]["member_tier"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          duration_months?: number
+          expires_at?: string | null
+          id?: string
+          member_id?: string
+          notes?: string | null
+          paid_at?: string | null
+          payment_method?: string
+          payment_reference?: string | null
+          starts_at?: string | null
+          status?: string
+          tier?: Database["public"]["Enums"]["member_tier"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_transactions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tools: {
         Row: {
           category: string
@@ -2452,6 +2571,7 @@ export type Database = {
       }
     }
     Functions: {
+      expire_subscriptions: { Args: never; Returns: number }
       generate_referral_code: { Args: never; Returns: string }
       get_contest_leaderboard: {
         Args: { p_contest_id: string }

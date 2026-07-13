@@ -1,72 +1,94 @@
+
 ## Tujuan
 
-1. Menampilkan **Bank Prompt, Tutorial, CustomGPT Gems, Free Apps, Others** di dalam Member Area (sidebar member).
-2. Menerapkan sistem **Level Akses (Publik / Free / Premium / VIP)** yang sama seperti Bank Prompt ke keempat konten lainnya (saat ini hanya `prompts` yang punya `access_tier`).
-3. **Non-member tetap bisa melihat** kartu/daftar konten (judul, gambar, badge tier) di halaman publik & member area, tapi kalau tier tidak cukup → tombol aksi (Copy / Buka / Download / Link) dikunci dengan overlay CTA login / upgrade (pola sama dengan `LockedPromptCard`).
+Ubah tier **Premium** dan **VIP** dari permanen menjadi **langganan berbasis periode** (1 / 3 / 6 / 12 bulan) yang dikelola admin. Saat expired → tier otomatis turun ke **Free**. Member melihat banner reminder H-7 dan H-1 di area member. Pembayaran manual dulu (transfer + konfirmasi admin), struktur DB disiapkan agar mudah dihubungkan ke payment gateway nanti.
+
+Tier **Free** tetap permanen (tidak punya expired).
 
 ## Perubahan Database
 
-Tambah kolom `access_tier prompt_access_tier NOT NULL DEFAULT 'public'` (reuse enum yang sudah ada: `public|free|premium|vip`) ke tabel:
+**1. Tambah kolom pada `member_profiles`:**
+- `subscription_started_at timestamptz NULL`
+- `subscription_expires_at timestamptz NULL` — NULL = permanen (untuk Free / admin override)
+- `subscription_status text NOT NULL DEFAULT 'active'` — `active | expired | cancelled`
+- `auto_downgraded_at timestamptz NULL` — jejak kapan terakhir turun tier
 
-- `tutorials`
-- `custom_gpts`
-- `free_apps`
-- `other_resources`
+**2. Tabel baru `subscription_transactions`** (riwayat + siap untuk gateway):
+- `member_id`, `tier` (`premium|vip`), `duration_months` (1/3/6/12 atau custom int)
+- `amount`, `currency` (default `IDR`)
+- `payment_method` (`manual_transfer|gateway`), `payment_reference` (nomor invoice / txn id gateway)
+- `status` (`pending|paid|rejected|refunded`)
+- `starts_at`, `expires_at`
+- `notes`, `created_by` (admin user_id yang approve), `paid_at`
+- RLS: member baca miliknya sendiri, admin full akses.
 
-Default `public` → data lama tetap terbuka untuk semua.
+**3. Tabel baru `subscription_plans`** (biar admin bisa atur harga per durasi tanpa hardcode):
+- `tier` (`premium|vip`), `duration_months` (1/3/6/12), `price`, `is_active`, `display_order`
+- Seed default: Premium & VIP × 4 durasi = 8 baris (harga awal = 0, admin isi).
 
-## Admin (CRUD Level Akses)
+**4. Function + Cron `expire_subscriptions()`** (SECURITY DEFINER, dijalankan pg_cron tiap jam):
+- Cari member dengan `tier IN ('premium','vip') AND subscription_expires_at < now() AND subscription_status='active'`
+- Set `tier='free'`, `subscription_status='expired'`, `auto_downgraded_at=now()`.
 
-Tambah dropdown **Level Akses** di form + badge di list untuk:
+**5. Trigger `on_subscription_paid`:** saat `subscription_transactions.status` berubah jadi `paid`, otomatis update `member_profiles`:
+- `tier` = tier transaksi
+- `subscription_started_at` = `starts_at` (kalau member sudah punya langganan aktif tier sama → extend dari `subscription_expires_at` lama)
+- `subscription_expires_at` = `starts_at + duration_months`
+- `subscription_status = 'active'`
 
-- `src/pages/AdminTutorials.tsx`
-- `src/pages/AdminCustomGpts.tsx`
-- `src/pages/AdminFreeApps.tsx`
-- `src/pages/AdminOtherResources.tsx`
+Semua tabel baru dilengkapi GRANT untuk `authenticated` + `service_role`, RLS, dan trigger `updated_at`.
 
-Pakai `ACCESS_TIER_LABELS` & `ACCESS_TIER_BADGE_CLASS` dari `src/lib/promptAccess.ts` supaya konsisten dengan Bank Prompt.
+## Admin Dashboard
 
-## Sidebar Member Area
+**Halaman baru `/admin/subscriptions`** (link di `AdminSidebar`):
 
-Tambah grup baru **"Sumber Belajar"** di `src/components/member/MemberLayout.tsx`:
+1. **Tab "Plans"** — CRUD `subscription_plans` (harga per tier × durasi, aktif/nonaktif).
+2. **Tab "Transaksi"** — list semua `subscription_transactions`:
+   - Filter status (`pending / paid / rejected`), tier, tanggal.
+   - Aksi utama: **Approve** (set `status='paid'`, `paid_at=now()`, isi `created_by`) → trigger otomatis update member.
+   - Aksi: Reject, tambah catatan.
+   - Tombol **"Tambah transaksi manual"** — admin bisa mencatatkan pembayaran offline (pilih member, tier, durasi, jumlah, referensi transfer).
+3. **Tab "Member aktif"** — tabel member dengan langganan aktif: nama, tier, expired_at, sisa hari, tombol **"Perpanjang"** (buat transaksi paid langsung) & **"Cabut akses"** (set expired = now).
 
-- Bank Prompt → `/bank-prompt`
-- Tutorial → `/tutorials`
-- CustomGPT Gems → `/custom-gpts`
-- Free Apps → `/free-apps`
-- Others → `/other-resources`
+**Update `AdminMembers.tsx`:**
+- Kolom baru: **Expired at** + badge sisa hari (hijau >7, kuning ≤7, merah expired).
+- Saat admin edit tier ke Premium/VIP secara manual → muncul field `duration_months` (default 1) supaya `expires_at` ikut ke-set. Opsi "Permanen (tanpa expired)" tersedia untuk kasus khusus (mis. tim internal).
 
-Menu ini mengarah ke halaman publik yang sudah ada (tidak perlu duplikasi route). Karena user sudah login, komponen otomatis mendeteksi tier via `useMemberAuth` → item yang boleh diakses langsung terbuka.
+## Member Area
 
-## Halaman Konten (Publik + Member)
+**Banner reminder** di `MemberLayout.tsx` (muncul di semua halaman member):
+- `daysLeft ≤ 7` → banner kuning "Langganan {tier} Anda berakhir dalam N hari. Perpanjang sekarang."
+- `daysLeft ≤ 1` → banner merah.
+- `expired` → banner merah "Langganan Anda sudah berakhir, akses telah diturunkan ke Free." + tombol perpanjang.
+- Tombol CTA: buka halaman baru `/member/subscription`.
 
-Untuk tiap halaman list & detail:
+**Halaman baru `/member/subscription`:**
+- Tampilkan status langganan sekarang (tier, tanggal mulai, expired, sisa hari).
+- Tampilkan `subscription_plans` yang aktif (Premium & VIP × 4 durasi) dengan harga.
+- Tombol "Perpanjang / Upgrade" → buka WhatsApp admin dengan template pesan berisi tier + durasi + nominal (pola sama seperti tombol upgrade yang sudah ada).
+- Riwayat transaksi milik member (dari `subscription_transactions`).
 
-- Tambah **Badge tier** di kartu list (ikon gembok bila bukan `public`), pakai style Bank Prompt.
-- Filter tampilan: **semua item selalu ditampilkan** (non-member bisa lihat). Yang dikunci adalah aksinya.
-- Gunakan helper `canAccessPrompt` (di-generalisasi jadi `canAccessTier` — nama & lokasi tetap `src/lib/promptAccess.ts`).
-- Kalau tier tidak cukup:
-  - Tutorial: tombol "Tonton" di-disable + overlay lock kecil di thumbnail; klik → toast/CTA upgrade.
-  - CustomGPT Gems: tombol "Buka GPT" jadi tombol "Login / Upgrade".
-  - Free Apps: tombol "Akses" jadi lock CTA.
-  - Others: link download / akses jadi lock CTA.
-- Detail Bank Prompt sudah punya `LockedPromptCard` → tidak berubah.
+**Update `TierBadge` / dashboard member:** kalau expired, tampilkan badge "FREE (turun dari {tier})" selama 30 hari.
 
-## File yang Diubah
+## Yang TIDAK termasuk sekarang
+- Integrasi payment gateway (Stripe/Paddle/Midtrans). Struktur `payment_method` + `payment_reference` sudah menampung, tinggal diaktifkan di iterasi berikutnya.
+- Email/WA notifikasi otomatis (hanya banner in-app sesuai jawaban Anda).
+- Auto-renew (semua perpanjangan lewat approval admin dulu).
 
-Baru:
-- `supabase/migrations/<ts>_add_access_tier_to_resources.sql`
+## File yang Diubah / Dibuat
 
-Diedit (frontend, setelah migrasi disetujui):
-- `src/lib/promptAccess.ts` (export alias `canAccessTier`)
-- `src/hooks/useTutorials.ts`, `useCustomGpts.ts`, `useFreeApps.ts`, `useOtherResources.ts` (expose `access_tier`)
+**Baru:**
+- `supabase/migrations/<ts>_subscription_system.sql` (kolom baru + 2 tabel + function expire + trigger + cron + seed plans)
+- `src/hooks/useSubscriptionPlans.ts`
+- `src/hooks/useSubscriptionTransactions.ts`
+- `src/pages/AdminSubscriptions.tsx` (3 tab)
+- `src/pages/MemberSubscription.tsx`
+- `src/components/member/SubscriptionBanner.tsx`
+
+**Diedit:**
+- `src/App.tsx` (route baru admin & member)
+- `src/components/admin/AdminSidebar.tsx` (menu "Langganan")
+- `src/components/member/MemberLayout.tsx` (mount banner + link sidebar "Langganan Saya")
+- `src/pages/AdminMembers.tsx` (kolom expired + field durasi saat set tier berbayar)
+- `src/hooks/useMemberAuth.ts` (expose `subscription_expires_at`, `subscription_status`)
 - `src/integrations/supabase/types.ts` (auto-regen)
-- `src/pages/AdminTutorials.tsx`, `AdminCustomGpts.tsx`, `AdminFreeApps.tsx`, `AdminOtherResources.tsx`
-- `src/pages/Tutorials.tsx`, `CustomGpts.tsx`, `FreeApps.tsx`, `OtherResources.tsx` (badge + lock CTA)
-- `src/components/member/MemberLayout.tsx` (grup sidebar "Sumber Belajar")
-
-## Yang TIDAK Termasuk
-
-- Tidak menghapus akses publik halaman (URL `/tutorials` dll tetap publik).
-- Tidak mengubah skema izin RLS untuk baca (semua tetap bisa `SELECT` supaya kartu tampil untuk non-member); gating dilakukan di frontend seperti Bank Prompt sekarang.
-- Tidak menambahkan halaman upgrade khusus (pakai tombol WhatsApp yang sudah ada).
