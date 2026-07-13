@@ -255,10 +255,10 @@ const ActiveTab = () => {
   const { data, isLoading } = useQuery({
     queryKey: ['active-subscribers'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('member_profiles')
-        .select('id, user_id, full_name, whatsapp, tier, subscription_started_at, subscription_expires_at, subscription_status' as any)
-        .in('tier' as any, ['premium', 'vip'])
-        .order('subscription_expires_at' as any, { ascending: true });
+      const { data, error } = await (supabase.from('member_profiles') as any)
+        .select('id, user_id, full_name, whatsapp, tier, subscription_started_at, subscription_expires_at, subscription_status')
+        .in('tier', ['premium', 'vip'])
+        .order('subscription_expires_at', { ascending: true });
       if (error) throw error;
       return data as any[];
     },
