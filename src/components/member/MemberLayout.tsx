@@ -3,7 +3,8 @@ import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video, CreditCard } from 'lucide-react';
+import { SubscriptionBanner } from './SubscriptionBanner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
 import {
@@ -38,6 +39,12 @@ const groups = [
     items: [
       { label: 'Affiliate', icon: Share2, path: '/member/affiliate' },
       { label: 'Bonus', icon: Gift, path: '/member/bonus' },
+    ],
+  },
+  {
+    label: 'Akun',
+    items: [
+      { label: 'Langganan Saya', icon: CreditCard, path: '/member/subscription' },
     ],
   },
 ];
@@ -117,7 +124,16 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
             </div>
           </header>
           <main className="flex-1 px-4 py-6">
-            <div className="max-w-5xl mx-auto">{children}</div>
+            <div className="max-w-5xl mx-auto">
+              {profile && (
+                <SubscriptionBanner
+                  tier={profile.tier}
+                  expiresAt={(profile as any).subscription_expires_at ?? null}
+                  status={(profile as any).subscription_status ?? null}
+                />
+              )}
+              {children}
+            </div>
           </main>
           <SocialProofNotification context="member" />
         </div>
