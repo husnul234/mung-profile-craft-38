@@ -42,6 +42,7 @@ const sidebarGroups = [
       { label: 'Sesi Privat', path: '/admin/private-classes', icon: CalendarDays },
       { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
       { label: 'Bonus Member', path: '/admin/bonuses', icon: Gift },
+      { label: 'HTML Pages', path: '/admin/html-pages', icon: FileCode },
       { label: 'Batas HTML Pages', path: '/admin/html-page-limits', icon: FileCode },
       { label: 'Langganan', path: '/admin/subscriptions', icon: Banknote },
     ],
