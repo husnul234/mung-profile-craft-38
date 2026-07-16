@@ -61,6 +61,7 @@ import MemberHtmlPages from "./pages/MemberHtmlPages";
 import MemberHtmlPageEditor from "./pages/MemberHtmlPageEditor";
 import PublicHtmlPage from "./pages/PublicHtmlPage";
 import AdminHtmlPageLimits from "./pages/AdminHtmlPageLimits";
+import AdminHtmlPages from "./pages/AdminHtmlPages";
 import AdminSubscriptions from "./pages/AdminSubscriptions";
 import MemberSubscription from "./pages/MemberSubscription";
 
@@ -135,6 +136,7 @@ const App = () => (
           <Route path="/member/pages" element={<MemberHtmlPages />} />
           <Route path="/member/pages/:id/edit" element={<MemberHtmlPageEditor />} />
           <Route path="/p/:slug" element={<PublicHtmlPage />} />
+          <Route path="/admin/html-pages" element={<AdminHtmlPages />} />
           <Route path="/admin/html-page-limits" element={<AdminHtmlPageLimits />} />
           <Route path="/admin/subscriptions" element={<AdminSubscriptions />} />
           <Route path="/member/subscription" element={<MemberSubscription />} />
