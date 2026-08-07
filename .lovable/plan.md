@@ -1,4 +1,46 @@
-# Rencana v3 (final draft) — Resource Access Control & Entitlement Hardening
+# Rencana v3.1 — Resource Access Control & Entitlement Hardening
+
+> Revisi **v3.1**. Hanya bagian di bawah ini yang berubah dari v3; sisanya tetap berlaku apa adanya.
+
+## 0. Delta v3 → v3.1
+
+| # | v3 | v3.1 |
+|---|---|---|
+| Evaluator akses | tiap `get_*_access` merangkai `member_access_state()` lalu `tier_gte` sendiri; `need_login` dikembalikan sebelum required tier dibandingkan | **Satu evaluator** `evaluate_resource_access(required_tier)`; required tier `public` di-grant tanpa login. Bug "tutorial public ditolak untuk anon" hilang. |
+| Suspended + resource public | ditolak `account_suspended` | **granted** — suspensi mencabut hak member, bukan akses publik |
+| Reason expired/revoked | dikembalikan segera saat state | hanya dipakai bila required tier **lebih tinggi** dari effective tier |
+| Precedence permanent | permanent diperiksa sebelum revoked/expired → `permanent+revoked` masih granted | **revoked mengalahkan permanent**; permanent hanya valid saat `subscription_status='active'`, ditambah CHECK constraint |
+| Admin bypass | `is_admin()` diperiksa paling awal, sebelum `account_status` | admin bypass VIP hanya untuk **admin dengan `account_status='active'`**; semua `admin_*` memeriksa role **dan** account status |
+| Privilege hardening | `TRUNCATE/TRIGGER/REFERENCES/MAINTAIN` masuk backlog | **dicabut di Fase 0 (M0.6)** + perbaikan default privileges + verifikasi `has_table_privilege` |
+| M0.5 | satu langkah, "deploy FE bersamaan" | dipecah **M0.5a / M0.5b / M0.5c** |
+| Legacy grace | `now() + interval '90 days'`, typo `go-live+90h` | satu nilai `legacy_grace_deadline` eksplisit, dipakai migration + admin UI + test |
+| `update_my_profile` | allowlist 2 kolom | + validasi input eksplisit (trim, batas panjang, normalisasi WA, tolak anon, not-found eksplisit, tanpa JSON arbitrary) |
+
+### 0.1 Evaluator akses final
+
+```sql
+CREATE FUNCTION public.evaluate_resource_access(p_required_tier public.prompt_access_tier)
+  RETURNS TABLE(granted boolean,
+                reason public.resource_access_reason,
+                effective_level public.prompt_access_tier)
+  LANGUAGE plpgsql STABLE SECURITY DEFINER
+  SET search_path = pg_catalog, public
+```
+
+Urutan wajib:
+
+1. `p_required_tier = 'public'` → `(true,'granted', <effective level, best effort>)`. **Tidak memerlukan login, tidak memeriksa profil, tidak memeriksa suspension.**
+2. `auth.uid() IS NULL` → `(false,'need_login','public')`
+3. profil tidak ada → `(false,'profile_missing','public')`
+4. admin aktif (`is_admin(auth.uid())` **dan** `account_status='active'`) → `(true,'granted','vip')`
+5. `account_status='suspended'` → `(false,'account_suspended','public')`
+6. hitung effective subscription tier + `state_reason` (§3, tabel final)
+7. `public.tier_gte(effective_level, p_required_tier)` benar → `(true,'granted', effective_level)`
+8. gagal → `(false, COALESCE(state_reason,'need_upgrade'), effective_level)`; `state_reason` = `expired` / `subscription_revoked` bila itu penyebab turunnya tier, selain itu `need_upgrade`
+
+Konsekuensi: reason `expired`/`subscription_revoked` **hanya muncul ketika required tier di atas effective tier**. Revoked Premium yang membuka resource Free mendapat `granted`. Resource `public` tetap tersedia bagi suspended user — ia bisa membukanya cukup dengan logout; suspensi menghilangkan hak member, bukan akses publik.
+
+Setiap `get_<t>_access` **wajib** memanggil evaluator ini dan tidak boleh menuliskan aturan akses sendiri. Tugas RPC tinggal: cari baris + `access_tier`, panggil evaluator, ambil payload bila `granted`.
 
 ## 1. Perubahan dari v2
 
@@ -117,13 +159,12 @@ public.get_tutorial_access(p_id uuid)
 
 Alasan menang atas exception: tipe TypeScript ter-generate stabil dan nullable-nya jelas; `reason` adalah enum DB sehingga nilai baru tidak bisa diketik sembarangan; frontend tidak pernah menyentuh `error.message`; error sistem (koneksi, bug SQL) tetap muncul sebagai exception sehingga penolakan bisnis dan kegagalan teknis tidak tercampur.
 
-Urutan wajib di dalam setiap RPC — payload variable **tidak diisi** sebelum langkah 4 lolos:
+Urutan wajib di dalam setiap RPC (v3.1) — payload variable **tidak diisi** sebelum langkah 3 lolos:
 1. baca `access_tier` + filter aktif dari base table; tidak ada → `(false,'not_found',NULL...)`
-2. `v_state := public.member_access_state()`
-3. state menghasilkan reason non-`granted` yang bersifat akun (`need_login`, `profile_missing`, `account_suspended`) → langsung kembalikan
-4. `public.tier_gte(v_state.level, v_access_tier)` gagal → `need_upgrade` atau `expired`/`subscription_revoked` sesuai state
-5. baru SELECT payload; NULL/kosong → `(false,'not_available',NULL...)`
-6. `(true,'granted', <payload>)`
+2. `v := public.evaluate_resource_access(v_access_tier)` — satu-satunya tempat aturan akses dievaluasi
+3. `v.granted = false` → kembalikan `(false, v.reason, NULL...)` apa adanya
+4. baru SELECT payload; NULL/kosong → `(false,'not_available',NULL...)`
+5. `(true,'granted', <payload>)`
 
 Semua fungsi: `SECURITY DEFINER`, `STABLE`, `SET search_path = pg_catalog, public`, identifier fully-qualified, tanpa dynamic SQL, tanpa parameter identitas user. REVOKE/GRANT ditulis **dengan signature lengkap** (`REVOKE ALL ON FUNCTION public.get_prompt_access(uuid) FROM PUBLIC;`) agar overload tidak terlewat.
 
@@ -145,21 +186,22 @@ Dua sumbu terpisah (blocker #2).
 
 **Sumbu B — subscription.** `subscription_status ∈ {active, cancelled, expired, revoked}`, `access_mode ∈ {subscription, permanent}`.
 
-| Kondisi (urut evaluasi) | effective level | reason |
-|---|---|---|
-| `auth.uid()` NULL | `public` | `need_login` |
-| `is_admin(auth.uid())` | `vip` | `granted` |
-| profil tidak ada | `public` | `profile_missing` |
-| `account_status='suspended'` | `public` | `account_suspended` |
-| tier `free` | `free` | `granted` |
-| `access_mode='permanent'` + `account_status='active'` | tier apa adanya | `granted` |
-| `subscription_status='revoked'` | **`free`** | `subscription_revoked` |
-| `subscription_status='expired'` | **`free`** | `expired` |
-| `subscription_status IN ('active','cancelled')` + `expires_at > now()` | tier apa adanya | `granted` |
-| `subscription_status IN ('active','cancelled')` + `expires_at <= now()` | **`free`** | `expired` |
-| berbayar, `expires_at IS NULL`, bukan permanent | **`free`** | `expired` (fail-closed) |
+**Effective subscription tier (langkah 6 evaluator, urut evaluasi — final v3.1):**
+
+| # | Kondisi | effective level | state_reason |
+|---|---|---|---|
+| 1 | `tier='free'` | `free` | — |
+| 2 | `subscription_status='revoked'` | **`free`** | `subscription_revoked` |
+| 3 | `access_mode='permanent'` **dan** `subscription_status='active'` | tier apa adanya | — |
+| 4 | `subscription_status='expired'` | **`free`** | `expired` |
+| 5 | `subscription_status IN ('active','cancelled')` + `expires_at > now()` | tier apa adanya | — |
+| 6 | berbayar, `expires_at <= now()` atau NULL, bukan permanent-aktif | **`free`** | `expired` (fail-closed) |
+
+Revoked (baris 2) **mengalahkan** permanent — defense in depth bersama constraint di §3.1, sehingga baris data `permanent+revoked` yang entah bagaimana lolos constraint tetap tidak memberi akses berbayar. `state_reason` hanya dipakai evaluator bila required tier di atas effective level.
 
 `cancelled` = tidak auto-renew, akses tetap sampai `expires_at`. `revoked` = pencabutan langganan seketika, member **tetap member Free** dan tetap bisa membuka resource tier Free. Tidak ada kondisi di mana subscription revoked disebut suspended.
+
+**Admin & suspension (final).** Urutan pengecekan: required tier public → anon → profil → **admin aktif (bypass VIP)** → suspended → subscription. Admin dengan `account_status='suspended'` **tidak** mendapat bypass dan jatuh ke cabang suspended. Karena itu seluruh `admin_*` RPC memakai guard `public.is_active_admin(auth.uid())` = `is_admin(uid) AND account_status='active'` (profil wajib ada), bukan `is_admin()` saja; admin yang disuspensi mendapat `FORBIDDEN`. `service_role` tetap memakai jalur database langsung dan tidak melewati identitas admin aplikasi.
 
 Transisi yang harus ditulis di kode:
 
@@ -173,19 +215,25 @@ Transisi yang harus ditulis di kode:
 | Premium → VIP | tier diubah + `access_mode` di-reset ke `subscription` kecuali admin memilih permanen |
 | Turun ke Free | `tier='free'`, `access_mode='subscription'`, `previous_tier` diisi |
 
-Constraint yang diusulkan (yang terakhir dipasang `NOT VALID`, di-`VALIDATE` setelah legacy selesai):
+### 3.1 Constraint final
 
 ```sql
 CHECK (subscription_status IN ('active','cancelled','expired','revoked'))
 CHECK (account_status IN ('active','suspended'))
 CHECK (access_mode IN ('subscription','permanent'))
-CHECK (access_mode = 'subscription' OR tier IN ('premium','vip'))
+-- permanent hanya valid untuk tier berbayar DAN subscription aktif
+CHECK (
+  access_mode <> 'permanent'
+  OR (tier IN ('premium','vip') AND subscription_status = 'active')
+)
 CHECK (tier = 'free' OR access_mode = 'permanent' OR subscription_expires_at IS NOT NULL) NOT VALID
 ```
 
+Constraint ini membuat `permanent+revoked`, `permanent+expired`, `permanent+cancelled`, dan `permanent+free` **tidak dapat disimpan**; evaluator tetap menangani kasus tersebut sebagai lapisan kedua. Konsekuensi operasional: admin "cabut langganan" pada akun permanen wajib menulis `access_mode='subscription'` dan `subscription_status='revoked'` dalam **satu** statement UPDATE di dalam admin RPC (bukan dua UPDATE terpisah), agar constraint tidak gagal di tengah.
+
 **Legacy (P1).** 16 baris berbayar tanpa expiry (15 premium, 1 VIP; seluruhnya `status='active'`). Penanganan: tabel audit terpisah `subscription_legacy_reviews(member_id, detected_at, granted_expires_at, resolution, resolved_at, resolved_by, notes)` — bukan kolom flag di `member_profiles`, karena review adalah peristiwa dengan jejak waktu dan pelaku, dan tabel terpisah otomatis "hilang" saat selesai tanpa meninggalkan kolom mati. "Belum direview" = baris dengan `resolution IS NULL`.
 
-Prosesnya: saat migration foundation, setiap baris kandidat diberi `subscription_expires_at = <go-live> + 90 hari`, `access_mode='subscription'`, dan satu baris di tabel audit. Tab baru di `AdminSubscriptions.tsx` menampilkan jumlah yang belum direview dan dua aksi: "Set expiry final" atau "Tandai permanen". Banner peringatan muncul di dashboard admin mulai H-30 sebelum grace habis. Helper fail-closed baru diaktifkan **setelah** langkah ini, sehingga tidak ada akun yang kehilangan akses mendadak.
+Prosesnya: satu **timestamp deadline eksplisit** ditetapkan di migration sebagai nilai konfigurasi tunggal `legacy_grace_deadline` (baris konfigurasi + kolom `granted_expires_at` yang diisi dari nilai itu), mis. `'2026-11-05 00:00:00+07'`. Seluruh 16 akun diberi `subscription_expires_at = legacy_grace_deadline`, `access_mode='subscription'`, dan satu baris audit. **Tidak boleh** memakai `now() + interval '90 days'` di beberapa tempat terpisah — supaya semua akun punya deadline identik, admin UI membaca nilai yang sama, test tidak bergantung pada jam migration dijalankan, dan setiap perubahan deadline punya audit trail (`resolved_by`, `resolved_at`, `notes`). Tab baru di `AdminSubscriptions.tsx` menampilkan jumlah yang belum direview, deadline tunggal itu, dan dua aksi: "Set expiry final" atau "Tandai permanen". Banner peringatan muncul di dashboard admin mulai H-30 sebelum deadline. Helper fail-closed baru diaktifkan **setelah** langkah ini, sehingga tidak ada akun yang kehilangan akses mendadak.
 
 ## 4. Privilege matrix final (dua dimensi)
 
@@ -216,13 +264,28 @@ Grant EXECUTE ke seluruh `authenticated` pada fungsi admin adalah **disengaja**;
 ## 5. Urutan migration & deployment
 
 **Fase 0 — Foundation entitlement (tidak menyentuh resource).**
-M0.1 `account_status`, `access_mode` (default aman), komentar deprecated pada `is_approved`, CHECK constraint (yang terakhir `NOT VALID`).
-M0.2 `subscription_legacy_reviews` + isi 16 baris + set grace 90 hari.
+M0.1 `account_status`, `access_mode` (default aman), komentar deprecated pada `is_approved`, CHECK constraint final §3.1 (yang terakhir `NOT VALID`).
+M0.2 `subscription_legacy_reviews` + konfigurasi `legacy_grace_deadline` (satu timestamp eksplisit) + isi 16 baris.
 M0.3 ubah `apply_paid_subscription()` dan `expire_subscriptions()`.
-M0.4 `member_access_state()` + `resource_access_level()` (belum dipakai siapa pun).
-M0.5 **Tutup self-upgrade:** `update_my_profile()`, drop policy UPDATE/INSERT permisif, `REVOKE ALL ... FROM anon, authenticated` + `GRANT SELECT TO authenticated` pada `member_profiles`.
-Deploy FE bersamaan dengan M0.5 (tidak ada tempat lain di kode yang menulis `member_profiles` selain `AdminMembers.tsx`, yang harus lebih dulu pindah ke admin RPC — ini dependensi keras).
-UI: tab legacy + banner grace + aksi revoke/suspend/permanen di `AdminMembers.tsx`.
+M0.4 `evaluate_resource_access()` + `is_active_admin()` (belum dipakai siapa pun).
+
+M0.5 dipecah tiga deployment terpisah — **tidak** mengandalkan deploy frontend dan revoke database "terjadi bersamaan":
+
+- **M0.5a (DB, additive).** Buat `update_my_profile(text,text)` dan **seluruh** admin RPC entitlement (`admin_set_member_tier`, `admin_grant_permanent`, `admin_revoke_subscription`, `admin_set_account_status`, `admin_resolve_legacy_review`, `admin_update_member_contact`). **Belum** revoke apa pun; UPDATE langsung masih hidup sehingga FE lama tetap berfungsi.
+- **M0.5b (frontend).** Deploy member + admin yang memakai RPC (`AdminMembers.tsx`, `AdminSubscriptions.tsx`, form profil member). Smoke test: edit nama/WA, ubah tier, revoke, suspend, set permanent, legacy review. Semua wajib lulus **sebelum** M0.5c.
+- **M0.5c (DB, restriktif).** `REVOKE INSERT, UPDATE, DELETE ON public.member_profiles FROM anon, authenticated`, `GRANT SELECT TO authenticated`, drop policy UPDATE/INSERT permisif, lalu **ulangi exploit test self-upgrade** (§6) dan pastikan gagal.
+
+Rollback M0.5c = regrant + recreate policy; RPC dari M0.5a tetap ada sehingga tidak ada fungsi yang hilang.
+
+**M0.6 — Privilege hardening (setelah impact analysis read-only, sebelum enforcement resource dinyatakan selesai).**
+- `REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON ALL TABLES IN SCHEMA public FROM anon, authenticated;` — keempatnya tidak dipakai aplikasi.
+- Audit + perbaiki **default privileges** agar tabel baru tidak otomatis menerimanya. Perintah ditulis untuk role pembuat objek yang sebenarnya (diperiksa dari `pg_default_acl.defaclrole`, umumnya `postgres` dan/atau `supabase_admin`), satu perintah per role:
+  `ALTER DEFAULT PRIVILEGES FOR ROLE <owner> IN SCHEMA public REVOKE TRUNCATE, TRIGGER, REFERENCES, MAINTAIN ON TABLES FROM anon, authenticated;`
+- Verifikasi: query `has_table_privilege('anon', c.oid, 'TRUNCATE'|'TRIGGER'|'REFERENCES'|'MAINTAIN')` atas seluruh tabel `public` → **0 baris**; idem `authenticated`; diulang pada satu tabel uji yang dibuat setelah perubahan.
+- INSERT/UPDATE/DELETE: **tanpa revoke massal**. Susun daftar tabel yang benar-benar butuh write dari klien (mis. `analytics_*`, `affiliate_clicks`, `private_class_submissions`), lalu migrasikan tabel sensitif ke RPC / grant minimum secara bertahap. Prioritas: entitlement (`member_profiles`), role (`user_roles`), transactions (`subscription_transactions`, `affiliate_payouts`, `affiliate_conversions`), configuration (`profiles_config`, `section_passwords`, `*_settings`, `html_page_tier_limits`, `subscription_plans`, `gemini_api_keys`), admin content, payment data.
+- Audit **seluruh** policy INSERT/UPDATE/DELETE permissive (khususnya `WITH CHECK` kosong atau `true`) dan tutup temuannya sebelum enforcement resource dinyatakan selesai.
+
+UI: tab legacy + banner deadline + aksi revoke/suspend/permanen di `AdminMembers.tsx` (bagian dari M0.5b).
 
 **Fase 1 — Keamanan resource (prompts + claude_skills).**
 M1.1 enum `resource_access_reason`; payload table + backfill; `access_tier` untuk `claude_skills`; `public_excerpt`.
@@ -240,7 +303,7 @@ M1.4 `REVOKE ALL ON <base> FROM anon, authenticated`. **Kolom lama belum di-drop
 - *Critical* — `member_profiles` UPDATE untuk `authenticated` (§2.1). Sudah dikonfirmasi eksploitabel.
 - *Needs migration* — grant `UPDATE/DELETE/INSERT` `anon`+`authenticated` pada 60 tabel; RLS menahan sebagian besar, tapi setiap policy permisif baru langsung menjadi lubang. Dicabut bertahap per fase, bukan sekaligus.
 - *Expected* — `SELECT` publik pada tabel katalog & `service_role ALL`.
-- *Unused* — `TRUNCATE/REFERENCES/TRIGGER/MAINTAIN` untuk `anon`/`authenticated` di seluruh tabel: tidak ada kegunaan aplikatif, aman dicabut.
+- *Unused* — `TRUNCATE/REFERENCES/TRIGGER/MAINTAIN` untuk `anon`/`authenticated` di seluruh tabel: tidak ada kegunaan aplikatif. **v3.1: dicabut di M0.6, bukan backlog.**
 Laporan juga mencakup sequence, function EXECUTE, schema USAGE/CREATE, default privileges, 18 fungsi `SECURITY DEFINER` yang ada, dan konfirmasi RLS (saat ini **60/60 tabel sudah RLS-enabled**). Tidak ada revoke massal tanpa impact analysis.
 
 Audit lanjutan terpisah, tidak dikerjakan di iterasi ini: `section_passwords` (apakah password terkirim ke frontend, validasi hanya di klien, password dipakai bersama). Tools tidak diubah.
@@ -253,8 +316,44 @@ Audit lanjutan terpisah, tidak dikerjakan di iterasi ini: `section_passwords` (a
 - `GET /rest/v1/member_profiles` sebagai member → hanya baris sendiri; sebagai anon → ditolak.
 - Transaksi paid baru pada akun yang sebelumnya `access_mode='permanent'` → hasilnya `subscription`.
 - `expire_subscriptions()` dijalankan manual → tidak menurunkan akun `permanent`.
-- 16 akun legacy punya `expires_at` = go-live+90h dan satu baris `subscription_legacy_reviews` dengan `resolution IS NULL`; hitungan "belum direview" tampil di admin.
-- State transition: active→cancelled (akses tetap), cancelled+expiry lewat (free/`expired`), revoked (free/`subscription_revoked`, resource Free **masih** bisa dibuka), suspended (semua ditolak `account_suspended`), permanent (tetap penuh), admin (selalu granted).
+- 16 akun legacy punya `expires_at` **identik** = nilai `legacy_grace_deadline` (go-live + 90 hari, timestamp eksplisit) dan satu baris `subscription_legacy_reviews` dengan `resolution IS NULL`; nilai yang sama tampil di admin UI; test membandingkan ke konfigurasi, bukan ke `now()`.
+- State transition: active→cancelled (akses tetap), cancelled+expiry lewat (free/`expired`), revoked (free/`subscription_revoked`, resource Free **masih** bisa dibuka), suspended (resource member ditolak `account_suspended`), permanent (tetap penuh), admin aktif (selalu granted).
+
+**Tambahan v3.1 — evaluator (`evaluate_resource_access`)**
+
+| Pemanggil | required tier | ekspektasi |
+|---|---|---|
+| anon | `public` | `granted=true` |
+| anon | `free` | `need_login` |
+| suspended | `public` | `granted=true` |
+| suspended | `free` / `premium` / `vip` | `account_suspended` |
+| revoked Premium | `free` | `granted=true` |
+| revoked Premium | `premium` | `subscription_revoked` |
+| expired VIP | `free` | `granted=true` |
+| expired VIP | `premium` / `vip` | `expired` |
+| admin aktif | `vip` | `granted=true` |
+| admin suspended | `free` | `account_suspended`; `admin_*` RPC → `FORBIDDEN` |
+
+- Tutorial `access_tier='public'` diakses anon → `granted` + `content_url` (regresi utama v3 yang diperbaiki).
+- Grep: tidak ada `get_*_access` yang memanggil `tier_gte` atau membaca `account_status`/`subscription_status` langsung — semuanya lewat evaluator.
+
+**Tambahan v3.1 — precedence permanent**
+- Simpan `access_mode='permanent'` dengan `subscription_status` `revoked` / `expired` / `cancelled` → **ditolak constraint** (3 test); idem `permanent`+`tier='free'`.
+- Baris `permanent+revoked` yang dipaksa via `service_role` (constraint di-disable sementara) → evaluator tetap memberi effective `free` + `subscription_revoked`.
+- Admin revoke pada akun permanen (satu statement) → berhasil, hasil `access_mode='subscription'`, `subscription_status='revoked'`.
+
+**Tambahan v3.1 — privilege hardening (M0.6)**
+- `has_table_privilege('anon'|'authenticated', <tabel>, 'TRUNCATE'|'TRIGGER'|'REFERENCES'|'MAINTAIN')` = false untuk **seluruh** tabel bisnis di `public`.
+- Tabel baru yang dibuat setelah perubahan default privileges → keempat privilege itu tetap tidak diberikan.
+- Laporan audit policy INSERT/UPDATE/DELETE permissive: tidak ada policy dengan `WITH CHECK` kosong/`true` pada tabel prioritas.
+
+**Tambahan v3.1 — `update_my_profile` (validasi input)**
+- `auth.uid() IS NULL` → ditolak `UNAUTHENTICATED`, tidak ada baris tersentuh.
+- `full_name='   '` → ditolak (kosong setelah trim); 200 karakter → ditolak (batas 100); nilai valid disimpan ter-trim.
+- `whatsapp` dinormalisasi (`+62`/`08`/spasi/tanda hubung → digit kanonik), karakter non-digit ditolak, panjang di luar 8–20 digit ditolak, NULL/kosong diperbolehkan untuk menghapus.
+- Signature hanya `(text, text)` — tidak ada varian `jsonb`, jadi kolom lain tidak punya jalur masuk.
+- Baris yang di-update selalu `user_id = auth.uid()`; `ROW_COUNT = 0` → hasil `not_found` eksplisit, bukan sukses senyap.
+- Rate limiting dicatat sebagai hardening lanjutan, **bukan** security boundary utama.
 
 **Fase 1/2**
 - `GET /rest/v1/prompts?select=*` sebagai anon → error privilege. Idem `select=content`, `select=sections`, dan sebagai authenticated Free. Idem `prompt_payloads`, `tutorial_payloads`.
