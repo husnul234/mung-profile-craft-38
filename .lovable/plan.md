@@ -1,204 +1,267 @@
-# Rencana: Server-Side Resource Access Control
+# Rencana v2: Server-Side Resource Access Control
 
-Tujuan: katalog tetap publik, payload sensitif tidak pernah dikirim ke browser yang tidak berhak, dan expiry langganan berlaku instan di sisi server.
+Revisi berdasarkan koreksi Anda. Keputusan sementara D1-D5 sudah diterapkan. Belum ada kode/DB yang diubah.
 
-## 1. Arsitektur yang direkomendasikan
+## 0. Temuan verifikasi yang mengubah rencana
 
-**Opsi C (hybrid): kolom sensitif dipindah ke tabel payload 1:1 + akses via RPC `SECURITY DEFINER`.**
+- `anon` saat ini punya SELECT **dan UPDATE** pada `prompts`, `free_apps`, `claude_skills`, `member_profiles` (dicek via `has_table_privilege`). Privilege ini tidak muncul di `information_schema.role_table_grants` untuk grantee `anon`/`authenticated` — artinya diwarisi lewat grant ke pseudo-role `PUBLIC`. Konsekuensi penting: `REVOKE ... FROM anon, authenticated` **tidak akan berefek**; revoke harus menyertakan `FROM PUBLIC`, lalu grant ulang secara eksplisit per role.
+- Data langganan saat ini: 97 profil, **semuanya** `subscription_status='active'`. Dari yang berbayar: 15 premium + 1 VIP punya `subscription_expires_at IS NULL`, hanya 3 premium yang punya expiry. Jadi backfill otomatis `NULL -> permanen` akan memberi akses seumur hidup ke 16 akun — ini yang Anda tolak, dan angkanya membenarkan penolakan itu.
 
-Perbandingan:
+## 1. Arsitektur final: Opsi B (public catalog view) + payload table + RPC
 
-| Kriteria | A: tabel payload + RLS | B: view publik + RPC | C: payload table + RPC (pilihan) |
+Anda memilih B; saya setuju dan menjadikannya inti, dikombinasikan dengan payload table karena keduanya menjawab masalah berbeda.
+
+| | A: pindah+drop atomik | **B: catalog view + revoke base** | C: column-level GRANT |
 |---|---|---|---|
-| Keamanan | Baik, tapi RLS harus memanggil helper tier per baris | Baik, tapi tabel dasar tetap harus dicabut dari `anon` — kalau lupa, bocor | Terbaik: kolom sensitif fisik terpisah, `anon`/`authenticated` tanpa GRANT sama sekali, satu-satunya jalan masuk lewat RPC |
-| Kompleksitas migration | Sedang (5-9 tabel baru + backfill) | Rendah di DB, tapi revoke kolom sensitif tidak bisa granular via PostgREST tanpa view | Sedang, sama seperti A |
-| Perubahan frontend | Kecil (join manual) | Sedang (semua list ganti sumber ke view) | Sedang: list tetap dari tabel asli, tombol akses jadi async |
-| Kemudahan admin | Perlu edit 2 tabel | Sama seperti sekarang | Payload di-upsert lewat form yang sama (admin punya GRANT penuh) |
-| Performa | 1 extra join | View murah | Katalog = 1 query seperti sekarang; RPC hanya saat klik |
-| Risiko data lama | Backfill wajib, reversibel | Rendah | Backfill wajib, reversibel (kolom lama disimpan 1 fase) |
-| Konsisten semua kategori | Ya | Ya | Ya — pola identik per kategori |
+| Menutup `select=content` | ya | ya | ya |
+| Tahan schema berkembang | tidak — kolom sensitif baru otomatis publik | **ya — view adalah allowlist eksplisit** | tidak — kolom baru perlu grant/revoke manual, mudah lupa |
+| Auditability | perlu baca ulang semua kolom | **1 definisi view per kategori** | matriks kolom×role, sulit dibaca |
+| Risiko drop kolom | tinggi, tidak reversibel di satu langkah | rendah, drop bisa ditunda | tidak ada |
+| PostgREST | normal | normal (view di schema `public` = endpoint `/rest/v1/<view>`) | normal, tapi `select=*` error kalau ada kolom tanpa grant |
 
-Alasan memilih C: `prompts.content` NOT NULL dan sekarang terbaca `anon` lewat policy `Public can view published prompts`. Selama kolom masih ada di tabel yang dibaca `anon`, satu policy salah = bocor lagi. Memindahkan kolom secara fisik membuat kebocoran mustahil, bukan sekadar tidak terjadi. RPC dipakai untuk pengambilan payload agar validasi tier/expiry terpusat di satu fungsi dan bisa mengembalikan **alasan penolakan** yang dipakai UI (`need_login`, `pending_approval`, `need_upgrade`, `expired`, `not_available`) — sesuatu yang RLS murni tidak bisa lakukan (RLS hanya mengembalikan 0 baris).
+**Keputusan:** B sebagai security boundary utama; payload table tetap dipakai agar data sensitif tidak berada di tabel yang punya policy `USING (is_active = true)` sama sekali; A (drop kolom lama) dieksekusi di akhir Fase 1 **dalam migration yang sama**, sehingga tidak ada masa transisi terbuka (koreksi #1 & D5).
 
-## 2. Diagram alur akses
+Struktur per kategori bertier:
 
 ```text
-Katalog (publik)                 Klik "Dapatkan Akses" / buka prompt
-------------------               ------------------------------------
-SELECT * FROM prompts            supabase.rpc('get_resource_payload',
-  (metadata + public_excerpt)      { kind:'prompt', id })
-        |                                    |
-   render kartu + badge tier                 v
-        |                          resource_access_level(auth.uid())
-   canAccessTier() -> UX saja        - is_admin -> 'vip'
-                                     - profil? approved? tier?
-                                     - premium/vip valid HANYA jika
-                                       status='active' AND
-                                       (is_permanent OR expires_at > now())
-                                            |
-                                  tier_gte(level, required)?
-                                     ya -> { ok, payload }
-                                   tidak -> { ok:false, reason }
-                                            |
-                                  UI: buka link / tampilkan CTA sesuai reason
+public.prompts            <- base table. RLS on. REVOKE ALL FROM PUBLIC/anon/authenticated.
+                             hanya service_role + admin RPC yang menyentuhnya.
+public.prompt_catalog     <- VIEW security_invoker=on, hanya kolom aman.
+                             GRANT SELECT TO anon, authenticated.
+public.prompt_payloads    <- content, sections. RLS on. tanpa grant ke anon/authenticated.
+public.get_prompt_payload(uuid)   <- read RPC, SECURITY DEFINER
+public.admin_upsert_prompt(...)   <- write RPC, SECURITY DEFINER
 ```
 
-## 3. Access matrix final
+Pengamanan view: `WITH (security_invoker = on)` sehingga RLS base table tetap dievaluasi sebagai pemanggil — view bukan jalan pintas bypass RLS. Policy SELECT pada base table dipertahankan (`is_active = true`) agar view berfungsi untuk anon; yang dicabut adalah **privilege tabel**, bukan policy. Dengan begitu: policy mengizinkan baris, tapi anon tidak punya handle ke tabelnya, hanya ke view.
 
-| Level user | required=public | free | premium | vip |
+> Catatan teknis: `security_invoker` mensyaratkan pemanggil punya privilege pada base table. Karena kita justru mencabutnya, view harus **`security_invoker = off`** (default, berjalan sebagai owner) dengan filter baris ditulis eksplisit di dalam view (`WHERE is_active = true`). Ini disengaja dan didokumentasikan: view = satu-satunya definisi baris+kolom publik, diaudit sebagai satu unit. View owner adalah `postgres`, bukan `authenticator`, dan view tidak memuat kolom sensitif sehingga tidak ada eskalasi.
+
+## 2. Privilege matrix final
+
+| Object | anon | authenticated (member) | authenticated (admin) | service_role |
 |---|---|---|---|---|
-| Anon | ✅ | ❌ need_login | ❌ need_login | ❌ need_login |
-| Member belum approved | ✅ | ⚠️ keputusan D1 | ❌ need_upgrade | ❌ need_upgrade |
-| Free approved | ✅ | ✅ | ❌ need_upgrade | ❌ need_upgrade |
-| Premium aktif | ✅ | ✅ | ✅ | ❌ need_upgrade |
-| Premium expired/status≠active | ✅ | ✅ | ❌ expired | ❌ expired |
-| VIP aktif | ✅ | ✅ | ✅ | ✅ |
-| Admin (`user_roles.role='admin'`) | ✅ | ✅ | ✅ | ✅ |
+| `prompts` / `free_apps` / … (base) | — | — | — (lewat RPC) | ALL |
+| `prompt_catalog` / `free_app_catalog` / … (view) | SELECT | SELECT | SELECT | SELECT |
+| `prompt_payloads` / `free_app_payloads` / … | — | — | — (lewat RPC) | ALL |
+| `member_profiles` | — | SELECT/UPDATE own (RLS) | ALL (RLS `is_admin`) | ALL |
+| `resource_access_level()` | EXECUTE | EXECUTE | EXECUTE | EXECUTE |
+| `get_prompt_payload(uuid)` dll. | EXECUTE | EXECUTE | EXECUTE | EXECUTE |
+| `admin_upsert_*()` / `admin_delete_*()` | — | — | EXECUTE (dicek `is_admin` di dalam) | EXECUTE |
 
-## 4. Schema sebelum → sesudah
+Admin dan member berbagi role DB `authenticated`; pembedaan dilakukan di dalam fungsi via `public.is_admin(auth.uid())`, bukan lewat GRANT. Itu sebabnya admin **tidak** mendapat grant langsung ke payload table — **Opsi A pada koreksi #5**.
 
-**Sekarang:** `access_tier` ada di `prompts`, `tutorials`, `custom_gpts`, `free_apps`, `other_resources` (enum `prompt_access_tier`, NOT NULL default `public`). Semua punya policy SELECT `USING (is_active = true)` untuk role `public`, jadi `content`, `sections`, `url`, `access_url` terkirim ke anon. `claude_skills`, `free_resources`, `tools`, `products` tanpa `access_tier`.
+Semua REVOKE ditulis `REVOKE ALL ON public.<t> FROM PUBLIC, anon, authenticated;` karena privilege sekarang diwarisi dari `PUBLIC` (lihat §0).
 
-**Sesudah:**
+## 3. Read RPC: per kategori (bukan generic)
 
-- `member_profiles`: + `is_permanent boolean NOT NULL DEFAULT false` (penanda admin override permanen yang eksplisit — menggantikan makna ambigu `expires_at IS NULL`).
-- Tabel payload baru, satu per kategori bertier, PK = FK ke induk (1:1), **tanpa GRANT ke `anon`/`authenticated`**:
-  - `prompt_payloads(prompt_id, content, sections)`
-  - `free_app_payloads(free_app_id, member_access_url)`
-  - `tutorial_payloads(tutorial_id, member_access_url)`
-  - `custom_gpt_payloads(custom_gpt_id, member_access_url)`
-  - `other_resource_payloads(other_resource_id, member_access_url)`
-  - `claude_skill_payloads(claude_skill_id, skill_content)`
-- Tabel induk: kolom sensitif di-drop di fase akhir; ditambah kolom katalog aman:
-  - `preview_url text NULL` — demo publik
-  - `purchase_url text NULL` — link beli
-  - `locked_behavior text NOT NULL DEFAULT 'show_cta'` (`show_cta` | `hide`)
-  - `open_in_new_tab boolean NOT NULL DEFAULT true`
-  - `prompts`: + `public_excerpt text NULL` (kutipan aman, ditulis admin; bukan potongan otomatis dari `content`)
-- `upgrade_url` **tidak** jadi kolom: selalu rute internal `/member/subscription`.
+Setuju dengan Anda. `get_resource_payload(kind, id)` dibatalkan. Yang dibuat:
 
-Pemetaan field lama → baru (tanpa fallback diam-diam dari terlindungi ke publik):
+- `get_prompt_payload(p_id uuid) RETURNS TABLE(content text, sections jsonb)`
+- `get_free_app_access(p_id uuid) RETURNS TABLE(member_access_url text)`
+- `get_tutorial_access(p_id uuid)`, `get_custom_gpt_access(p_id uuid)`, `get_other_resource_access(p_id uuid)`
+- `get_claude_skill_payload(p_id uuid) RETURNS TABLE(skill_content text)`
 
-| Lama | Baru | Publik? | Wajib? |
-|---|---|---|---|
-| `url` (free_apps) | `preview_url` | ya | opsional |
-| `access_url` (free_apps) | `free_app_payloads.member_access_url` | tidak | opsional |
-| `url` (tutorials/custom_gpts/other_resources) | `preview_url` jika `access_tier='public'`, selain itu `*_payloads.member_access_url` | tergantung | lihat §9 |
-| — | `purchase_url` | ya | opsional |
-| `prompts.content`/`sections` | `prompt_payloads.*` | tidak | wajib |
-| — | `prompts.public_excerpt` | ya | opsional |
+Alasan: return type konkret → tipe TypeScript ter-generate berguna; allowlist kategori = daftar fungsi yang ada, tidak ada dispatch runtime; menambah kategori baru tidak bisa "kebetulan" ikut terekspos.
 
-## 5. Migration yang diperlukan (belum dijalankan)
+Penolakan dikembalikan sebagai **exception ber-kode**, bukan kolom payload nullable, agar payload secara struktural tidak mungkin ikut terkirim pada cabang gagal:
 
-1. `member_profiles.is_permanent` + backfill `true` untuk baris tier premium/vip yang `subscription_expires_at IS NULL`.
-2. Helper: `resource_access_level()`, `can_access_resource(prompt_access_tier)`.
-3. Tabel payload + GRANT (hanya `service_role`) + RLS + policy admin-only + trigger `updated_at`.
-4. Backfill payload dari kolom lama (`INSERT ... SELECT`), kolom lama **dibiarkan** dulu.
-5. Kolom katalog baru (`preview_url`, `purchase_url`, `locked_behavior`, `open_in_new_tab`, `public_excerpt`) + backfill dari `url`/`access_url` sesuai tabel di §4.
-6. RPC `get_resource_payload(kind text, id uuid)` + `GRANT EXECUTE` ke `anon, authenticated`.
-7. `access_tier` untuk `claude_skills` (dan `free_resources` bila disetujui — keputusan D2).
-8. Drop kolom lama (`prompts.content`, `prompts.sections`, `free_apps.access_url`, dst.) — **fase terpisah setelah verifikasi**.
+```
+RAISE EXCEPTION 'ACCESS_DENIED:need_login'   USING ERRCODE = '42501';
+... :profile_missing | :suspended | :need_upgrade | :expired | :not_available | :not_found
+```
 
-## 6. Desain helper / RPC / RLS
+Frontend mem-parse suffix setelah `ACCESS_DENIED:`.
+
+Kontrak keamanan tiap fungsi (koreksi #4):
+- `SECURITY DEFINER`, `STABLE`, `SET search_path = pg_catalog, public`, seluruh identifier ditulis fully-qualified (`public.prompts`, `public.prompt_payloads`, `auth.uid()`).
+- `REVOKE ALL ON FUNCTION ... FROM PUBLIC;` lalu `GRANT EXECUTE TO anon, authenticated;`.
+- Tidak menerima `user_id` dari klien — subjek selalu `auth.uid()`.
+- Tanpa dynamic SQL sama sekali.
+- Urutan wajib: (1) ambil `access_tier` + `is_active` dari base table; (2) `NOT FOUND` atau `is_active=false` → `not_found`; (3) evaluasi otorisasi; (4) **baru** SELECT dari payload table; (5) payload kosong/NULL → `not_available`. Payload tidak pernah dibaca sebelum langkah 3 lolos.
+- Fungsi owner bypass RLS — karena itu otorisasi ditulis eksplisit di badan fungsi, RLS tidak dijadikan pengaman utama.
+
+## 4. Admin write RPC transaksional (koreksi #2)
+
+Per kategori: `admin_upsert_prompt(...)`, `admin_upsert_free_app(...)`, `admin_upsert_tutorial(...)`, `admin_upsert_custom_gpt(...)`, `admin_upsert_other_resource(...)`, `admin_upsert_claude_skill(...)`.
+
+- Parameter `p_id uuid DEFAULT NULL` → NULL = create, terisi = update. Tidak ada mode implisit.
+- Baris pertama badan fungsi: `IF NOT public.is_admin(auth.uid()) THEN RAISE EXCEPTION 'FORBIDDEN' USING ERRCODE='42501'; END IF;`
+- Tidak ada parameter identitas admin; `created_by`/`updated_by` diisi dari `auth.uid()` di dalam fungsi.
+- Metadata + payload ditulis berurutan dalam satu badan fungsi = satu transaksi implisit; exception apa pun me-rollback seluruhnya. Tidak mungkin metadata tersimpan tanpa payload.
+- `SECURITY DEFINER`, `VOLATILE`, `SET search_path = pg_catalog, public`, `REVOKE ALL FROM PUBLIC`, `GRANT EXECUTE TO authenticated` (dijaga oleh cek `is_admin`).
+- **Delete juga perlu RPC**: `admin_delete_prompt(p_id)` dst. Meskipun FK `ON DELETE CASCADE` sudah menjaga konsistensi parent→payload, admin tidak punya privilege DELETE pada base table (§2), jadi tanpa RPC penghapusan tidak mungkin dilakukan sama sekali. RPC delete juga menjadi tempat audit.
+
+## 5. Model subscription & access level (koreksi #6, #7)
+
+**Pemisahan konsep.** `resource_access_level()` mengembalikan level efektif; alasan penolakan dihitung oleh fungsi pendamping `member_access_state()` yang mengembalikan `(level prompt_access_tier, reason text)` supaya UI bisa menampilkan pesan tepat tanpa menebak.
+
+**Perubahan enum/status minimal.** `subscription_status` sekarang bertipe `text` default `'active'` dan seluruh 97 baris bernilai `active` — jadi belum ada nilai yang perlu dimigrasi. Nilai yang diakui distandarkan menjadi:
+
+| status | arti | akses |
+|---|---|---|
+| `active` | berjalan normal | sampai `expires_at` |
+| `cancelled` | tidak auto-renew | **tetap ada sampai `expires_at`** |
+| `expired` | sudah lewat, sudah disinkronkan cron | tidak |
+| `revoked` | dicabut admin seketika | **tidak, walau `expires_at` masih jauh** |
+
+`revoked` adalah nilai baru — inilah "aksi revoke segera" yang Anda minta, terpisah dari `cancelled`. Dijaga dengan CHECK constraint pada nilai yang diizinkan.
+
+**Permanent override.** Memakai `access_mode text NOT NULL DEFAULT 'subscription'` dengan nilai `subscription | permanent` — lebih jelas daripada boolean, dan menyediakan ruang nilai ketiga di masa depan. `subscription_expires_at IS NULL` tidak lagi berarti apa pun soal akses.
+
+Aturan konsistensi (constraint yang diusulkan):
 
 ```sql
--- STABLE, SECURITY DEFINER, SET search_path = public
-resource_access_level() RETURNS prompt_access_tier
+CHECK (subscription_status IN ('active','cancelled','expired','revoked'))
+CHECK (access_mode IN ('subscription','permanent'))
+CHECK (access_mode = 'subscription' OR tier IN ('premium','vip'))   -- permanen hanya utk berbayar
+CHECK (tier = 'free' OR access_mode = 'permanent'
+       OR subscription_expires_at IS NOT NULL)                       -- berbayar non-permanen wajib expiry
 ```
-- Membaca `auth.uid()` **di dalam** fungsi; tidak menerima parameter user_id → user secara struktural tidak bisa memeriksa akses orang lain.
-- Urutan: `is_admin(auth.uid())` → `vip`; tanpa `auth.uid()` → `public`; profil tidak ada → `public`; `is_approved=false` → sesuai D1; tier `premium`/`vip` hanya diakui bila `subscription_status='active' AND (is_permanent OR subscription_expires_at > now())`, kalau tidak → `free`.
-- `can_access_resource(required)` = `tier_gte(resource_access_level(), required)` (memakai fungsi `tier_gte` yang sudah ada, IMMUTABLE).
-- **Recursion:** aman. `member_profiles` punya policy self-select `auth.uid() = user_id` dan `user_roles` dibaca lewat `is_admin` yang sudah `SECURITY DEFINER`; helper tidak dipakai di policy `member_profiles` itu sendiri.
-- **Privilege:** `REVOKE EXECUTE ... FROM public`, lalu `GRANT EXECUTE TO anon, authenticated`. Owner = postgres. `search_path` dipatok `public` (mencegah schema-shadowing).
-- **RPC** `get_resource_payload(kind, id)` → `jsonb`: validasi `kind` terhadap allowlist literal (bukan SQL dinamis dari input), baca `access_tier`+`is_active` induk, evaluasi akses, kembalikan `{ok:true, payload:{...}}` atau `{ok:false, reason:'need_login'|'pending_approval'|'need_upgrade'|'expired'|'not_available'|'not_found'}`. Tidak pernah membocorkan payload pada cabang penolakan.
-- Tabel payload: RLS on, policy `ALL` hanya `is_admin(auth.uid())`; GRANT ke `service_role` (+admin lewat `authenticated` GRANT terbatas untuk form admin). Klien biasa tidak punya jalur SELECT.
+Constraint terakhir baru bisa dipasang **setelah** review legacy (§6) selesai; sebelum itu dipasang sebagai `NOT VALID` agar berlaku untuk baris baru saja.
 
-## 7. Kontrak data frontend
+Transisi state:
 
-- Hook baru `useResourcePayload()` (mutation, bukan query auto-fetch) → `{ ok, payload?, reason? }`.
-- `canAccessTier()` tetap ada untuk UX, ditambah cek expiry lokal (`subscription_status`, `is_permanent`, `expires_at`) agar UI tidak menjanjikan akses yang akan ditolak server.
-- Reason → aksi UI: `need_login` → `/member/login`; `pending_approval` → badge "menunggu approval"; `need_upgrade`/`expired` → `/member/subscription`; `not_available` → state "akses belum tersedia" (CTA tetap tampil, disabled + penjelasan).
+| Kejadian | Efek |
+|---|---|
+| Admin beri akses permanen | `access_mode='permanent'`, `subscription_status='active'`, `expires_at` dibiarkan sebagai catatan |
+| Admin cabut akses | `subscription_status='revoked'`, `access_mode='subscription'` |
+| Member beli subscription baru | trigger `apply_paid_subscription` **wajib** menulis `access_mode='subscription'` — mencegah pewarisan permanen lama; hanya form admin yang bisa memilih permanen secara eksplisit |
+| Perpanjangan | `expires_at` di-extend, `access_mode='subscription'`, status `active` |
+| Premium → VIP | tier diubah, `access_mode` diset ulang ke `subscription` kecuali admin memilih permanen |
+| Turun ke Free | `tier='free'`, `access_mode='subscription'`, `status='expired'` |
 
-## 8. Perubahan per file
+Trigger `apply_paid_subscription()` yang ada sekarang tidak menyentuh `access_mode`, jadi perlu diubah — ini penting agar kasus "transaksi mewarisi permanent override" tidak terjadi.
 
-**Baru:** `src/hooks/useResourcePayload.ts`, `src/hooks/useAccessLevel.ts`, `src/lib/upgradeCta.ts` (satu-satunya sumber nomor WA + template, dari `profiles_config.whatsapp`), `src/components/ResourceAccessButton.tsx`.
+**Tabel keputusan `member_access_state()`:**
 
-**Diedit:**
-- `src/lib/promptAccess.ts` — tambah expiry-aware check.
-- `src/hooks/useMemberAuth.ts` — refetch on window focus + expose field langganan.
-- `src/components/TierGate.tsx` — hapus `wa.me/6285172385644`, CTA utama ke `/member/subscription`.
-- `src/pages/BankPromptDetail.tsx` — hapus `wa.me` hardcoded; render `public_excerpt`, panggil RPC untuk konten.
-- `src/pages/BankPrompt.tsx`, `Tutorials.tsx`, `CustomGpts.tsx`, `FreeApps.tsx`, `OtherResources.tsx`, `ClaudeSkills.tsx`, `ClaudeSkillDetail.tsx` — pakai `ResourceAccessButton`.
-- `src/pages/AdminPrompts.tsx`, `AdminTutorials.tsx`, `AdminCustomGpts.tsx`, `AdminFreeApps.tsx`, `AdminOtherResources.tsx`, `AdminClaudeSkills.tsx` — field baru + upsert payload.
-- `src/hooks/usePrompts.ts`, `useTutorials.ts`, `useCustomGpts.ts`, `useFreeApps.ts`, `useOtherResources.ts`, `useClaudeSkills.ts` — buang kolom sensitif dari tipe & select.
-- `src/pages/MemberSubscription.tsx`, `MemberDashboard.tsx`, `MemberBonus.tsx`, `MemberMaterialDetail.tsx`, `MemberPrivateClass.tsx`, `CompactContactCard.tsx`, `ProfileHeader.tsx`, `components/member/PromoMaterialsView.tsx` — semua ambil WA dari `upgradeCta.ts` (saat ini ada 2 nomor berbeda tersebar: `6288228511309` dan `6285172385644`).
-- `src/pages/AdminProfile.tsx` — pastikan `whatsapp` terisi; tampilkan peringatan bila kosong (fallback: sembunyikan tombol WA, CTA tetap ke `/member/subscription`).
+| Kondisi | level | reason |
+|---|---|---|
+| `auth.uid()` NULL | `public` | `need_login` |
+| profil tidak ada | `public` | `profile_missing` |
+| `is_admin` | `vip` | — (dicek paling awal setelah uid) |
+| `subscription_status='revoked'` | `public` | `suspended` |
+| tier `free` | `free` | — (D1: `is_approved` tidak lagi menggerbangi Free) |
+| tier premium/vip, `access_mode='permanent'` | tier apa adanya | — |
+| tier premium/vip, status `active`/`cancelled`, `expires_at > now()` | tier apa adanya | — |
+| tier premium/vip, `expires_at <= now()` (cron belum jalan) | `free` | `expired` |
+| tier premium/vip, status `expired` | `free` | `expired` |
+| tier premium/vip, `expires_at IS NULL` & bukan permanent | `free` | `expired` (fail-closed) |
 
-## 9. Keputusan per kategori
+**`is_approved` (D1).** Tidak lagi dipakai sebagai gerbang akses. Semantiknya diubah menjadi flag moderasi murni dan **tidak** diperkenalkan field baru — `subscription_status='revoked'` sudah menjadi kanal suspensi. `is_approved` tetap ditampilkan di admin sebagai penanda verifikasi manual. Reason `pending_approval` dihapus dari kontrak frontend.
 
-| Kategori | Metadata publik | Payload sensitif | Perlu tier? | Migration | Catatan |
-|---|---|---|---|---|---|
-| `prompts` | title, description, image, tags, kategori, badge, `public_excerpt` | `content`, `sections` | sudah ada | payload + excerpt | **Prioritas #1 — bocor sekarang** |
-| `free_apps` | title, desc, image, `pricing_type`, `price`, `preview_url`, `purchase_url` | `member_access_url` | sudah ada | payload + rename URL | lihat §10 |
-| `tutorials` | title, duration, platform, thumbnail | `member_access_url` (jika tier≠public) | sudah ada | payload + `preview_url` | URL video publik tetap `preview_url` |
-| `custom_gpts` | title, desc, image | `member_access_url` | sudah ada | payload | — |
-| `other_resources` | title, desc, image | `member_access_url` | sudah ada | payload | — |
-| `claude_skills` | title, desc, use_case, tags | `skill_content` | **belum ada → tambah** | `access_tier` + payload | isi skill = aset utama, sekarang 100% publik |
-| `free_resources` | title, image, link | — | **keputusan D2** | opsional | namanya "free"; mungkin memang publik |
-| `tools` | semua | — | **tidak** (D3) | tidak ada | `content` adalah materi tool, ada `section_passwords` sebagai mekanisme terpisah |
-| `products` | semua | — | **tidak** | tidak ada | katalog jualan; menggate = merugikan konversi |
+## 6. Legacy permanent: report dulu, bukan backfill (koreksi #3)
 
-## 10. Matriks perilaku Free Apps
+Tidak ada backfill otomatis. Urutan:
 
-| pricing | access_tier | Preview | Beli | Dapatkan Akses |
-|---|---|---|---|---|
-| free | public | tampil jika `preview_url` ada | sembunyi | buka `member_access_url` langsung (semua boleh) |
-| paid | public | tampil | tampil (`purchase_url`) | buka langsung |
-| free | premium | tampil | sembunyi | RPC; tidak berhak → CTA sesuai reason |
-| paid | premium | tampil | tampil | RPC; tidak berhak → CTA + opsi beli |
-| — | — | `preview_url` kosong → tombol Preview tidak dirender | `purchase_url` kosong → tombol Beli tidak dirender | `member_access_url` kosong → tombol disabled "Akses belum tersedia" (bukan hilang) |
+1. Tambah `access_mode` dengan default `'subscription'` untuk **semua** baris (fail-closed).
+2. Jalankan report kandidat:
+   ```sql
+   SELECT id, full_name, tier, subscription_status, subscription_expires_at,
+          subscription_started_at, created_at,
+          (SELECT count(*) FROM public.subscription_transactions t
+            WHERE t.member_id = m.id AND t.status='paid') AS paid_tx
+     FROM public.member_profiles m
+    WHERE tier IN ('premium','vip') AND subscription_expires_at IS NULL;
+   ```
+   Berdasarkan data sekarang: **16 baris** (15 premium, 1 VIP).
+3. Klasifikasi: `paid_tx > 0` → kemungkinan besar langganan nyata yang belum ter-set expiry → **beri expiry**, bukan permanen. `paid_tx = 0` → grant manual admin → **perlu review satu per satu**.
+4. Default aman untuk yang ambigu: tetap `subscription` + admin menetapkan `expires_at` (usulan: tanggal tetap yang disepakati, mis. 90 hari sejak go-live) sehingga tidak ada yang kehilangan akses mendadak, tapi juga tidak ada yang dapat akses seumur hidup diam-diam.
+5. UI review: tab baru **"Legacy tanpa expiry"** di `AdminSubscriptions.tsx` berisi 16 baris tersebut dengan aksi "Set expiry" atau "Tandai permanen" — aktivasi permanen hanya lewat klik admin eksplisit.
+6. Setelah daftar kosong → `VALIDATE CONSTRAINT` untuk CHECK expiry.
 
-Preview **tidak pernah** memakai `member_access_url`. Tombol Beli **tidak pernah** memakai `member_access_url`.
+## 7. Katalog view: kolom aman per kategori
 
-## 11. Subscription expiry
+`prompt_catalog`: id, category_id, title, description, image_url, tags, status, order_index, preview_type, preview_url, access_tier, `public_excerpt`, created_at.
+`free_app_catalog`: id, title, description, image_url, pricing_type, price, preview_url, purchase_url, locked_behavior, open_in_new_tab, access_tier, order_index.
+`tutorial_catalog`: id, title, duration, platform, thumbnail_url, preview_url, access_tier, order_index.
+`custom_gpt_catalog`, `other_resource_catalog`: id, title, description, image_url, preview_url, purchase_url, access_tier, order_index.
+`claude_skill_catalog`: id, category_id, title, description, use_case, tags, image_url, segment, access_tier, order_index.
 
-- Server: `resource_access_level()` mengevaluasi `now()` setiap panggilan → expired kehilangan akses instan, cron `expire-subscriptions-hourly` (aktif, `0 * * * *`) tetap jalan hanya untuk sinkronisasi kolom `tier`/`subscription_status` demi laporan admin.
-- Kasus "tier masih premium tapi expiry lewat" dan "status expired tapi tier belum berubah" → keduanya jatuh ke `free` oleh helper.
-- Admin override permanen → `is_permanent = true` (eksplisit), bukan `expires_at IS NULL`.
-- Frontend: `refetchOnWindowFocus`, invalidasi `['profile']`/member profile setelah perubahan langganan, cek expiry lokal untuk UX, dan bila RPC menolak dengan `expired` → invalidasi profil lalu tampilkan banner + arahkan ke `/member/subscription`.
+Tidak satu pun memuat `content`, `sections`, `skill_content`, `member_access_url`, atau `url`/`access_url` lama. `public_excerpt` adalah teks yang **ditulis admin**, bukan potongan otomatis dari `content`.
 
-## 12. Strategi data lama, risiko & rollback
+Model URL (tidak ada fallback diam-diam dari terlindungi ke publik):
 
-- Backfill copy (bukan move): kolom lama tetap ada sepanjang Fase 1-3. Verifikasi `count(payload) = count(induk)` sebelum drop.
-- Rollback Fase 1-3: revert kode + hentikan pemakaian RPC; data lama masih utuh. Rollback setelah drop kolom: restore dari tabel payload (`UPDATE ... FROM payload`).
-- Risiko: (a) admin form lupa menulis payload → konten hilang di UI; dimitigasi validasi wajib di form prompt; (b) RPC jadi single point of failure → tambahkan error state jelas, bukan silent fail; (c) `open_in_new_tab` + popup blocker karena RPC async → buka tab setelah respons dengan `window.open` di handler yang sama.
+| Field | Lokasi | Publik | Wajib |
+|---|---|---|---|
+| `preview_url` | base/catalog | ya | opsional |
+| `purchase_url` | base/catalog | ya | opsional |
+| `member_access_url` | payload table | tidak | opsional |
+| `locked_behavior` (`show_cta`\|`hide`) | catalog | ya | wajib, default `show_cta` |
+| `open_in_new_tab` | catalog | ya | wajib, default `true` |
+| upgrade | tidak disimpan — selalu `/member/subscription` | — | — |
+
+Perilaku Free Apps per kombinasi (Preview hanya dari `preview_url`; Beli hanya dari `purchase_url`; Akses hanya dari RPC): pricing free+public → Preview bila ada, tanpa Beli, Akses langsung. paid+public → Preview + Beli + Akses langsung. free+premium → Preview + Akses ber-RPC. paid+premium → Preview + Beli + Akses ber-RPC. `preview_url` kosong → tombol Preview tidak dirender. `purchase_url` kosong → tombol Beli tidak dirender. `member_access_url` kosong → tombol Akses **tetap dirender, disabled**, label "Akses belum tersedia".
+
+## 8. Popup blocker (koreksi #8)
+
+Klaim lama salah dan dicabut. Perilaku final:
+
+- **Default: navigasi di tab yang sama** setelah RPC berhasil (`window.location.href = url`) ketika `open_in_new_tab = false`.
+- Ketika `open_in_new_tab = true`: pada event click (sinkron, sebelum `await`) buka `const w = window.open('', '_blank')` berisi halaman tunggu minimal. Setelah RPC sukses → `w.location = url`. Jika RPC gagal → `w.close()` dan tampilkan toast di tab asal.
+- Jika `w` bernilai `null` (popup diblokir) → jangan gagal diam-diam: setelah RPC sukses tampilkan tautan hasil sebagai tombol "Buka" di dalam dialog, sehingga klik kedua adalah gesture pengguna langsung.
+
+## 9. Urutan deploy backward-compatible (koreksi #9)
+
+Tidak boleh ada jendela di mana frontend lama rusak total **atau** data sensitif terbuka. Urutan dalam satu fase rilis:
+
+1. **DB step 1 (aditif, tak merusak):** buat payload table + backfill dari kolom lama + kolom katalog baru + backfill + helper + read RPC + admin RPC + view katalog + GRANT ke view. Base table **belum** dicabut. Frontend lama masih jalan.
+2. **Verifikasi:** hitung `count(payload) = count(parent)`, smoke test RPC untuk tiap role.
+3. **Deploy frontend baru:** listing pindah ke view, tombol akses pakai RPC, admin pakai admin RPC. Karena base table masih terbaca, tidak ada downtime.
+4. **DB step 2 (satu migration atomik):** `REVOKE ALL ... FROM PUBLIC, anon, authenticated` pada base table + `DROP COLUMN` kolom sensitif lama. Setelah step ini kebocoran tertutup, dan frontend yang sudah di-deploy tidak menyentuh base table sama sekali.
+
+Jendela paparan = antara step 1 dan step 4, sama persis dengan kondisi hari ini (tidak lebih buruk), dan step 4 berada di fase yang sama — bukan ditunda ke Fase 3 (D5).
+
+## 10. Perubahan per file
+
+**Baru:** `src/hooks/useResourceAccess.ts` (wrapper RPC per kategori + parsing `ACCESS_DENIED:*`), `src/hooks/useAccessState.ts`, `src/lib/upgradeCta.ts`, `src/lib/openProtectedUrl.ts` (logika §8), `src/components/ResourceAccessButton.tsx`, tab legacy di `src/pages/AdminSubscriptions.tsx`.
+
+**Diedit:** `src/lib/promptAccess.ts` (expiry+`access_mode`-aware, UX saja); `src/hooks/useMemberAuth.ts` (refetch on focus, expose `access_mode`); `src/hooks/usePrompts.ts`, `useTutorials.ts`, `useCustomGpts.ts`, `useFreeApps.ts`, `useOtherResources.ts`, `useClaudeSkills.ts` (baca dari `*_catalog`); `src/pages/BankPrompt.tsx`, `BankPromptDetail.tsx`, `Tutorials.tsx`, `CustomGpts.tsx`, `FreeApps.tsx`, `OtherResources.tsx`, `ClaudeSkills.tsx`, `ClaudeSkillDetail.tsx`; `src/components/TierGate.tsx`; admin: `AdminPrompts.tsx`, `AdminTutorials.tsx`, `AdminCustomGpts.tsx`, `AdminFreeApps.tsx`, `AdminOtherResources.tsx`, `AdminClaudeSkills.tsx`, `AdminMembers.tsx` (aksi revoke + permanen), `AdminSubscriptions.tsx`.
+
+**WA (D4):** `profiles_config.whatsapp` jadi sumber tunggal. Hardcode yang harus dihapus: `TierGate.tsx` & `BankPromptDetail.tsx` (`6285172385644`); `CompactContactCard.tsx`, `ProfileHeader.tsx`, `MemberDashboard.tsx`, `MemberPrivateClass.tsx`, `MemberSubscription.tsx` (`6288228511309`). Bila konfigurasi kosong → tombol WA tidak dirender dan CTA tetap ke `/member/subscription`.
+
+## 11. Kategori (keputusan terkini)
+
+Digate: `prompts`, `free_apps`, `tutorials`, `custom_gpts`, `other_resources`, `claude_skills` (+`access_tier` baru).
+Tidak diubah: `products`, `tools` (D3), `free_resources` (D2 — tetap publik).
+
+## 12. Audit lanjutan terpisah: `section_passwords`
+
+Dicatat, **tidak** dikerjakan di iterasi ini dan tidak digabung ke sistem tier. Yang harus diperiksa nanti: apakah kolom `password` ikut terkirim ke frontend, apakah konten terlindungi ikut dalam response yang sama, apakah validasi hanya di klien, dan apakah satu password dipakai bersama banyak pengguna.
 
 ## 13. Fase & acceptance criteria
 
-**Fase 1 — tutup kebocoran prompt & skill**
-Helper, `prompt_payloads`, `claude_skill_payloads`, `public_excerpt`, `access_tier` untuk `claude_skills`, RPC, update Bank Prompt + Claude Skills + admin-nya.
-AC: request anon ke `/rest/v1/prompts` tidak lagi memuat `content`/`sections`; prompt premium mengembalikan `need_upgrade` untuk akun Free; VIP mendapat konten; akun premium yang `expires_at` dimundurkan manual langsung ditolak tanpa menunggu cron.
+**Fase 1 — tutup kebocoran (prompts + claude_skills), termasuk revoke & drop.**
+AC yang diuji sebagai request nyata:
+- `GET /rest/v1/prompts?select=*` sebagai anon → error privilege, bukan data.
+- Idem sebagai authenticated Free; idem untuk `select=content`, `select=sections`, dan untuk `prompt_payloads`.
+- `GET /rest/v1/prompt_catalog?select=*` → 200, dan tidak ada key `content`/`sections`/`url` pada hasil.
+- `get_prompt_payload` premium oleh Free → `ACCESS_DENIED:need_upgrade`, response tidak memuat teks prompt.
+- Akun premium yang `expires_at`-nya dimundurkan manual → `ACCESS_DENIED:expired` seketika tanpa menunggu cron.
+- Akun `cancelled` dengan `expires_at` di masa depan → **berhasil**.
+- Akun `revoked` → `ACCESS_DENIED:suspended`.
+- VIP aktif → payload lengkap.
+- `admin_upsert_prompt` dengan payload sengaja invalid → tidak ada baris metadata baru tertinggal.
+- Non-admin memanggil `admin_upsert_prompt` → `FORBIDDEN`.
 
-**Fase 2 — standardisasi URL & Free Apps**
-`preview_url`/`purchase_url`/`locked_behavior`/`open_in_new_tab`, payload untuk apps/tutorials/gpts/others, `ResourceAccessButton`.
-AC: semua kombinasi di §10 berperilaku sesuai tabel; tidak ada `member_access_url` di payload publik; `member_access_url` kosong menampilkan state "belum tersedia".
+**Fase 2 — standardisasi URL + Free Apps, tutorials, custom_gpts, other_resources.**
+AC: seluruh kombinasi §7 sesuai tabel; tidak ada `member_access_url` dalam response katalog mana pun; `member_access_url` kosong → tombol disabled dengan penjelasan; popup-blocked path menampilkan tombol "Buka", bukan gagal senyap.
 
-**Fase 3 — kategori tambahan + drop kolom lama**
-Terapkan keputusan D2/D3; drop kolom sensitif lama setelah verifikasi count.
-AC: audit ulang seluruh response anon bersih; tidak ada regresi di Products/Tools.
+**Fase 3 — subscription semantics.**
+`access_mode`, status `revoked`, ubah `apply_paid_subscription()`, tab legacy, constraint `NOT VALID` → `VALIDATE` setelah 16 baris selesai direview.
+AC: transaksi paid baru selalu menghasilkan `access_mode='subscription'`; revoke admin memutus akses pada request berikutnya; tidak ada baris berbayar non-permanen tanpa expiry.
 
-**Fase 4 — session refresh & polishing**
-Refetch on focus, invalidasi cache, `upgradeCta.ts`, banner expiry.
-AC: `rg "wa\.me/62"` hanya menemukan `src/lib/upgradeCta.ts`; tab yang dibiarkan terbuka >1 jam memperbarui tier saat difokuskan; `profiles_config.whatsapp` kosong tidak memunculkan link WA rusak.
+**Fase 4 — session/cache & CTA.**
+AC: `rg "wa\.me/62"` hanya cocok di `src/lib/upgradeCta.ts`; tab yang dibiarkan terbuka memperbarui state saat difokuskan; RPC yang menolak dengan `expired` memicu invalidasi profil + banner.
 
-## 14. Test cases
+## 14. Risiko & rollback
 
-Anon, Free-approved, Free-unapproved, Premium aktif, Premium expired (status masih active + expires lewat), Premium status `cancelled`, VIP aktif, VIP `is_permanent`, Admin — masing-masing terhadap resource `public/free/premium/vip`. Plus: payload kosong, `is_active=false`, id tidak ada, `kind` tidak valid, RPC dipanggil tanpa JWT, dan percobaan SELECT langsung ke tabel payload sebagai `anon`/`authenticated` (harus permission denied).
+- Rollback Fase 1 setelah DB step 4 memerlukan restore kolom dari payload table (`ALTER TABLE ADD COLUMN` + `UPDATE ... FROM payload` + regrant). Karena itu step 4 dijalankan hanya setelah AC step 2-3 hijau.
+- Risiko terbesar: admin form belum sepenuhnya pindah ke RPC saat privilege dicabut → admin tidak bisa menyimpan apa pun. Mitigasi: step 3 (frontend) mendahului step 4, dan smoke test admin create/update/delete masuk gate sebelum step 4.
+- `REVOKE` yang lupa menyertakan `PUBLIC` akan tampak berhasil tapi tidak menutup apa pun (§0). Masuk checklist verifikasi via `has_table_privilege('anon', ...)`.
 
-## 15. Keputusan yang perlu Anda jawab
+## 15. Yang masih perlu Anda putuskan
 
-- **D1 — `is_approved` untuk tier Free:** (1) Free aktif otomatis setelah registrasi — onboarding mulus, `is_approved` hanya jadi flag moderasi; helper mengabaikannya untuk `free` tapi tetap wajib untuk premium/vip. (2) Free tetap butuh approval admin — kontrol penuh, tapi setiap pendaftar baru melihat "menunggu approval" di semua resource dan admin harus memproses manual. Perilaku saat ini = opsi 2.
-- **D2 — `free_resources`:** tambahkan `access_tier` atau biarkan publik?
-- **D3 — `tools`:** biarkan tanpa tier (mengandalkan `section_passwords`) atau ikut digate?
-- **D4 — nomor WhatsApp kanonik:** sekarang ada `6288228511309` dan `6285172385644`. Mana yang benar, dan ambil dari `profiles_config.whatsapp` saja?
-- **D5 — urutan drop kolom lama:** langsung di Fase 3 atau tunda sampai satu siklus verifikasi penuh?
+- **P1:** default expiry untuk 16 akun legacy ambigu — usulan 90 hari sejak go-live. Setuju, atau tanggal lain?
+- **P2:** apakah `is_approved` dipertahankan sebagai flag moderasi non-fungsional, atau dihapus sekalian dari skema?
+- **P3:** apakah `tutorials` yang ber-tier `public` tetap menyimpan URL video di `preview_url` (terbuka), atau semua URL tutorial dipindah ke payload apa pun tier-nya?
