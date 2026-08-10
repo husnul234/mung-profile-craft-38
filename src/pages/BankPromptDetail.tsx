@@ -165,7 +165,7 @@ const BankPromptDetail = () => {
 
           {/* Right: Prompt content(s) */}
           <div className="space-y-4">
-            {!hasAccess && !authLoading ? (
+            {!hasAccess && !authLoading && access ? (
               <LockedPromptCard
                 accessTier={accessTier}
                 isLoggedIn={!!user}
@@ -177,12 +177,13 @@ const BankPromptDetail = () => {
             ) : (
               (() => {
                 const allSections: { label: string; text: string }[] = [];
-                if (prompt.content) {
-                  allSections.push({ label: sections ? 'Prompt 1' : 'Prompt', text: prompt.content });
+                if (access?.content) {
+                  allSections.push({ label: sections ? 'Prompt 1' : 'Prompt', text: access.content });
                 }
                 if (sections) {
                   allSections.push(...sections);
                 }
+
                 return allSections.map((section, idx) => (
                   <div key={idx} className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
                     <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
