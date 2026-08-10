@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { usePromptDetail } from '@/hooks/usePrompts';
+import { usePromptDetail, usePromptAccess } from '@/hooks/usePrompts';
 import { useToast } from '@/hooks/use-toast';
 import { getPromptThumbnail } from '@/lib/promptThumbnail';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
@@ -19,6 +19,7 @@ const getYouTubeEmbedUrl = (url: string) => {
 const BankPromptDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: prompt, isLoading } = usePromptDetail(id!);
+  const { data: access } = usePromptAccess(id!);
   const { toast } = useToast();
   const navigate = useNavigate();
   const { user, profile, loading: authLoading } = useMemberAuth();

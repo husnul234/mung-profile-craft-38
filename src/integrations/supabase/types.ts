@@ -1267,6 +1267,7 @@ export type Database = {
       }
       member_profiles: {
         Row: {
+          access_mode: string
           auto_downgraded_at: string | null
           created_at: string
           full_name: string
@@ -1282,6 +1283,7 @@ export type Database = {
           whatsapp: string | null
         }
         Insert: {
+          access_mode?: string
           auto_downgraded_at?: string | null
           created_at?: string
           full_name: string
@@ -1297,6 +1299,7 @@ export type Database = {
           whatsapp?: string | null
         }
         Update: {
+          access_mode?: string
           auto_downgraded_at?: string | null
           created_at?: string
           full_name?: string
@@ -2057,6 +2060,42 @@ export type Database = {
         }
         Relationships: []
       }
+      prompt_payloads: {
+        Row: {
+          content: string
+          prompt_id: string
+          sections: Json | null
+          updated_at: string
+        }
+        Insert: {
+          content?: string
+          prompt_id: string
+          sections?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          prompt_id?: string
+          sections?: Json | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prompt_payloads_prompt_id_fkey"
+            columns: ["prompt_id"]
+            isOneToOne: true
+            referencedRelation: "prompt_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prompt_payloads_prompt_id_fkey"
+            columns: ["prompt_id"]
+            isOneToOne: true
+            referencedRelation: "prompts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prompts: {
         Row: {
           access_tier: Database["public"]["Enums"]["prompt_access_tier"]
@@ -2238,6 +2277,38 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      subscription_legacy_grants: {
+        Row: {
+          created_at: string
+          granted_expires_at: string
+          member_id: string
+          note: string | null
+          tier: Database["public"]["Enums"]["member_tier"]
+        }
+        Insert: {
+          created_at?: string
+          granted_expires_at: string
+          member_id: string
+          note?: string | null
+          tier: Database["public"]["Enums"]["member_tier"]
+        }
+        Update: {
+          created_at?: string
+          granted_expires_at?: string
+          member_id?: string
+          note?: string | null
+          tier?: Database["public"]["Enums"]["member_tier"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_legacy_grants_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "member_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       subscription_plans: {
         Row: {
@@ -2569,8 +2640,153 @@ export type Database = {
         }
         Relationships: []
       }
+      prompt_catalog: {
+        Row: {
+          access_tier: Database["public"]["Enums"]["prompt_access_tier"] | null
+          category_id: string | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          image_url: string | null
+          is_active: boolean | null
+          is_auto_generated: boolean | null
+          order_index: number | null
+          preview_type: string | null
+          preview_url: string | null
+          status: string | null
+          tags: string[] | null
+          title: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"] | null
+          category_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          image_url?: string | null
+          is_active?: boolean | null
+          is_auto_generated?: boolean | null
+          order_index?: number | null
+          preview_type?: string | null
+          preview_url?: string | null
+          status?: string | null
+          tags?: string[] | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          access_tier?: Database["public"]["Enums"]["prompt_access_tier"] | null
+          category_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          image_url?: string | null
+          is_active?: boolean | null
+          is_auto_generated?: boolean | null
+          order_index?: number | null
+          preview_type?: string | null
+          preview_url?: string | null
+          status?: string | null
+          tags?: string[] | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prompts_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "prompt_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      admin_delete_prompt: { Args: { p_id: string }; Returns: undefined }
+      admin_list_prompts: {
+        Args: never
+        Returns: {
+          access_tier: Database["public"]["Enums"]["prompt_access_tier"]
+          category_id: string
+          content: string
+          created_at: string
+          description: string
+          id: string
+          image_url: string
+          is_active: boolean
+          is_auto_generated: boolean
+          order_index: number
+          preview_type: string
+          preview_url: string
+          sections: Json
+          status: string
+          tags: string[]
+          title: string
+          updated_at: string
+        }[]
+      }
+      admin_revoke_member_subscription: {
+        Args: { p_member_id: string }
+        Returns: undefined
+      }
+      admin_set_member_approved: {
+        Args: { p_is_approved: boolean; p_member_id: string }
+        Returns: undefined
+      }
+      admin_set_member_permanent: {
+        Args: {
+          p_member_id: string
+          p_tier: Database["public"]["Enums"]["member_tier"]
+        }
+        Returns: undefined
+      }
+      admin_set_member_subscription: {
+        Args: {
+          p_expires_at: string
+          p_member_id: string
+          p_tier: Database["public"]["Enums"]["member_tier"]
+        }
+        Returns: undefined
+      }
+      admin_update_member_contact: {
+        Args: { p_full_name: string; p_member_id: string; p_whatsapp: string }
+        Returns: undefined
+      }
+      admin_upsert_prompt: {
+        Args: {
+          p_access_tier: Database["public"]["Enums"]["prompt_access_tier"]
+          p_category_id: string
+          p_content: string
+          p_description: string
+          p_id: string
+          p_image_url: string
+          p_is_active: boolean
+          p_order_index: number
+          p_preview_type: string
+          p_preview_url: string
+          p_sections: Json
+          p_status: string
+          p_tags: string[]
+          p_title: string
+        }
+        Returns: string
+      }
+      effective_member_tier: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["member_tier"]
+      }
+      evaluate_resource_access: {
+        Args: {
+          p_required_tier: Database["public"]["Enums"]["prompt_access_tier"]
+        }
+        Returns: {
+          effective_level: string
+          granted: boolean
+          reason: string
+        }[]
+      }
       expire_subscriptions: { Args: never; Returns: number }
       generate_referral_code: { Args: never; Returns: string }
       get_contest_leaderboard: {
@@ -2594,6 +2810,15 @@ export type Database = {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["member_tier"]
       }
+      get_prompt_access: {
+        Args: { p_prompt_id: string }
+        Returns: {
+          content: string
+          granted: boolean
+          reason: string
+          sections: Json
+        }[]
+      }
       is_admin: { Args: { user_id: string }; Returns: boolean }
       recalc_affiliate_counters: {
         Args: { _affiliate_id: string }
@@ -2605,6 +2830,13 @@ export type Database = {
           _user_tier: Database["public"]["Enums"]["member_tier"]
         }
         Returns: boolean
+      }
+      update_my_profile: {
+        Args: { p_full_name: string; p_whatsapp: string }
+        Returns: {
+          full_name: string
+          whatsapp: string
+        }[]
       }
     }
     Enums: {

@@ -81,13 +81,8 @@ export function useMemberAuth() {
       return false;
     }
 
-    // Update member profile with whatsapp if provided
-    if (data.user && whatsapp) {
-      await supabase
-        .from('member_profiles')
-        .update({ whatsapp, full_name: fullName })
-        .eq('user_id', data.user.id);
-    }
+    // Profil Free dibuat otomatis oleh trigger signup (nama + WhatsApp dari metadata).
+
 
     toast({ title: 'Registrasi berhasil!', description: 'Silakan cek email untuk verifikasi akun.' });
     return true;
@@ -102,11 +97,26 @@ export function useMemberAuth() {
     return true;
   };
 
+  // Satu-satunya jalur member mengubah profilnya sendiri (hanya nama & WhatsApp).
+  const updateMyProfile = async (fullName: string, whatsapp?: string | null) => {
+    const { error } = await (supabase.rpc as any)('update_my_profile', {
+      p_full_name: fullName,
+      p_whatsapp: whatsapp ?? null,
+    });
+    if (error) {
+      toast({ title: 'Gagal menyimpan profil', description: error.message, variant: 'destructive' });
+      return false;
+    }
+    await fetchProfile();
+    toast({ title: 'Profil diperbarui' });
+    return true;
+  };
+
   const logout = async () => {
     await supabase.auth.signOut();
     setProfile(null);
     navigate('/member/login');
   };
 
-  return { user, session, profile, loading, register, login, logout, fetchProfile };
+  return { user, session, profile, loading, register, login, logout, fetchProfile, updateMyProfile };
 }

@@ -266,7 +266,8 @@ const ActiveTab = () => {
 
   const revoke = async (id: string) => {
     if (!confirm('Cabut akses sekarang? Tier akan diturunkan ke Free.')) return;
-    await supabase.from('member_profiles').update({ tier: 'free', subscription_status: 'cancelled', subscription_expires_at: new Date().toISOString() } as any).eq('id', id);
+    const { error } = await (supabase.rpc as any)('admin_revoke_member_subscription', { p_member_id: id });
+    if (error) { alert(`Gagal mencabut: ${error.message}`); return; }
     location.reload();
   };
 

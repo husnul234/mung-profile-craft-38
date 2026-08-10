@@ -36,13 +36,8 @@ const MemberRegister = () => {
       return;
     }
 
-    // Update member profile with extra data
-    if (data.user) {
-      await supabase
-        .from('member_profiles')
-        .update({ whatsapp, full_name: fullName } as any)
-        .eq('user_id', data.user.id);
-    }
+    // Profil Free dibuat otomatis oleh trigger signup (termasuk WhatsApp dari metadata).
+
 
     toast({ title: 'Registrasi berhasil!', description: 'Silakan cek email untuk verifikasi akun Anda.' });
     setLoading(false);
