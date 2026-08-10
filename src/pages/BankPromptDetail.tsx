@@ -56,12 +56,12 @@ const BankPromptDetail = () => {
     );
   }
 
-  const sections = prompt.sections && prompt.sections.length > 0 ? prompt.sections : null;
+  const sections = access?.sections && access.sections.length > 0 ? access.sections : null;
   const previewType = prompt.preview_type || 'image';
   const previewUrl = prompt.preview_url || '';
   const accessTier = ((prompt as any).access_tier ?? 'public') as 'public' | 'free' | 'premium' | 'vip';
   const isApproved = !!profile?.is_approved;
-  const hasAccess = canAccessPrompt(accessTier, !!user, profile?.tier, isApproved);
+  const hasAccess = !!access?.granted;
 
   const renderMediaPreview = () => {
     if (previewType === 'video' && previewUrl) {
