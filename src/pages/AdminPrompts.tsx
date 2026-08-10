@@ -16,7 +16,7 @@ import { Plus, Pencil, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  usePromptCategories, usePrompts,
+  usePromptCategories, useAdminPrompts,
   useCreateCategory, useUpdateCategory, useDeleteCategory,
   useCreatePrompt, useUpdatePrompt, useDeletePrompt,
   type PromptCategory, type Prompt, type PromptSection,
@@ -96,7 +96,7 @@ const CategoriesTab = () => {
 // ---- Prompt Management ----
 const PromptsTab = () => {
   const { data: categories } = usePromptCategories();
-  const { data: prompts, isLoading } = usePrompts();
+  const { data: prompts, isLoading } = useAdminPrompts();
   const createPrompt = useCreatePrompt();
   const updatePrompt = useUpdatePrompt();
   const deletePrompt = useDeletePrompt();

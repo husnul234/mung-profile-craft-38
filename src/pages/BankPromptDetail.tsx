@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { usePromptDetail } from '@/hooks/usePrompts';
+import { usePromptDetail, usePromptAccess } from '@/hooks/usePrompts';
 import { useToast } from '@/hooks/use-toast';
 import { getPromptThumbnail } from '@/lib/promptThumbnail';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
@@ -19,6 +19,7 @@ const getYouTubeEmbedUrl = (url: string) => {
 const BankPromptDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: prompt, isLoading } = usePromptDetail(id!);
+  const { data: access } = usePromptAccess(id!);
   const { toast } = useToast();
   const navigate = useNavigate();
   const { user, profile, loading: authLoading } = useMemberAuth();
@@ -55,12 +56,12 @@ const BankPromptDetail = () => {
     );
   }
 
-  const sections = prompt.sections && prompt.sections.length > 0 ? prompt.sections : null;
+  const sections = access?.sections && access.sections.length > 0 ? access.sections : null;
   const previewType = prompt.preview_type || 'image';
   const previewUrl = prompt.preview_url || '';
   const accessTier = ((prompt as any).access_tier ?? 'public') as 'public' | 'free' | 'premium' | 'vip';
   const isApproved = !!profile?.is_approved;
-  const hasAccess = canAccessPrompt(accessTier, !!user, profile?.tier, isApproved);
+  const hasAccess = !!access?.granted;
 
   const renderMediaPreview = () => {
     if (previewType === 'video' && previewUrl) {
@@ -164,7 +165,7 @@ const BankPromptDetail = () => {
 
           {/* Right: Prompt content(s) */}
           <div className="space-y-4">
-            {!hasAccess && !authLoading ? (
+            {!hasAccess && !authLoading && access ? (
               <LockedPromptCard
                 accessTier={accessTier}
                 isLoggedIn={!!user}
@@ -176,12 +177,13 @@ const BankPromptDetail = () => {
             ) : (
               (() => {
                 const allSections: { label: string; text: string }[] = [];
-                if (prompt.content) {
-                  allSections.push({ label: sections ? 'Prompt 1' : 'Prompt', text: prompt.content });
+                if (access?.content) {
+                  allSections.push({ label: sections ? 'Prompt 1' : 'Prompt', text: access.content });
                 }
                 if (sections) {
                   allSections.push(...sections);
                 }
+
                 return allSections.map((section, idx) => (
                   <div key={idx} className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
                     <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">

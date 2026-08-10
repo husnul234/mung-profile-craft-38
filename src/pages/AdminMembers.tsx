@@ -151,14 +151,56 @@ const AdminMembers = () => {
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const paginatedMembers = filteredMembers.slice((safeCurrentPage - 1) * ITEMS_PER_PAGE, safeCurrentPage * ITEMS_PER_PAGE);
 
-  const updateMember = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: Record<string, any> }) => {
-      const { error } = await supabase.from('member_profiles').update(updates as any).eq('id', id);
+  // All entitlement writes go through SECURITY DEFINER admin RPCs.
+  const setTier = useMutation({
+    mutationFn: async ({ id, tier }: { id: string; tier: MemberTier }) => {
+      if (tier === 'free') {
+        const { error } = await (supabase.rpc as any)('admin_set_member_subscription', {
+          p_member_id: id, p_tier: 'free', p_expires_at: null,
+        });
+        if (error) throw error;
+        return;
+      }
+      const input = window.prompt('Durasi langganan (bulan). Kosongkan & isi 0 untuk akses permanen.', '1');
+      if (input === null) return;
+      const months = Number(input);
+      if (!Number.isFinite(months) || months < 0) throw new Error('Durasi tidak valid');
+      if (months === 0) {
+        const { error } = await (supabase.rpc as any)('admin_set_member_permanent', { p_member_id: id, p_tier: tier });
+        if (error) throw error;
+        return;
+      }
+      const expires = new Date();
+      expires.setMonth(expires.getMonth() + months);
+      const { error } = await (supabase.rpc as any)('admin_set_member_subscription', {
+        p_member_id: id, p_tier: tier, p_expires_at: expires.toISOString(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-members'] }); toast({ title: 'Tier member diperbarui' }); },
+    onError: (e: Error) => { toast({ title: 'Gagal update', description: e.message, variant: 'destructive' }); },
+  });
+
+  const setApproved = useMutation({
+    mutationFn: async ({ id, is_approved }: { id: string; is_approved: boolean }) => {
+      const { error } = await (supabase.rpc as any)('admin_set_member_approved', { p_member_id: id, p_is_approved: is_approved });
+      if (error) throw error;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-members'] }); toast({ title: 'Status member diperbarui' }); },
+    onError: (e: Error) => { toast({ title: 'Gagal update', description: e.message, variant: 'destructive' }); },
+  });
+
+  const updateContact = useMutation({
+    mutationFn: async ({ id, full_name, whatsapp }: { id: string; full_name: string; whatsapp: string | null }) => {
+      const { error } = await (supabase.rpc as any)('admin_update_member_contact', {
+        p_member_id: id, p_full_name: full_name, p_whatsapp: whatsapp,
+      });
       if (error) throw error;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-members'] }); toast({ title: 'Member berhasil diupdate' }); },
     onError: (e: Error) => { toast({ title: 'Gagal update', description: e.message, variant: 'destructive' }); },
   });
+
 
   // Reset password
   const handleResetPassword = (member: MemberProfile) => { setResetDialog({ open: true, member, loading: false }); setNewPassword(''); setShowPassword(false); };
@@ -197,7 +239,7 @@ const AdminMembers = () => {
   const openEditDialog = (m: MemberProfile) => { setEditDialog({ open: true, member: m }); setEditForm({ full_name: m.full_name, whatsapp: m.whatsapp || '' }); };
   const submitEditMember = () => {
     if (!editDialog.member) return;
-    updateMember.mutate({ id: editDialog.member.id, updates: { full_name: editForm.full_name, whatsapp: editForm.whatsapp || null } });
+    updateContact.mutate({ id: editDialog.member.id, full_name: editForm.full_name, whatsapp: editForm.whatsapp || null });
     setEditDialog({ open: false, member: null });
   };
 
@@ -258,7 +300,7 @@ const AdminMembers = () => {
                       <p className="text-xs text-muted-foreground md:hidden">{new Date(member.created_at).toLocaleDateString('id-ID')}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Select value={member.tier} onValueChange={(value) => updateMember.mutate({ id: member.id, updates: { tier: value } })}>
+                      <Select value={member.tier} onValueChange={(value) => setTier.mutate({ id: member.id, tier: value as MemberTier })}>
                         <SelectTrigger className="w-28 h-8"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="free">Free</SelectItem>
@@ -266,7 +308,7 @@ const AdminMembers = () => {
                           <SelectItem value="vip">VIP</SelectItem>
                         </SelectContent>
                       </Select>
-                      <Button variant="ghost" size="sm" className="h-8" onClick={() => updateMember.mutate({ id: member.id, updates: { is_approved: !member.is_approved } })}>
+                      <Button variant="ghost" size="sm" className="h-8" onClick={() => setApproved.mutate({ id: member.id, is_approved: !member.is_approved })}>
                         {member.is_approved ? <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</> : <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>}
                       </Button>
                       <Button variant="ghost" size="sm" className="h-8" onClick={() => openEditDialog(member)}><Pencil className="w-4 h-4 mr-1" /> Edit</Button>
