@@ -312,6 +312,14 @@ Deno.serve(async (req) => {
       insertedId = inserted.id;
       insertedTitle = inserted.title;
 
+      // Payload table adalah sumber kanonik isi prompt (dibaca via get_prompt_access)
+      await supabase.from('prompt_payloads').upsert({
+        prompt_id: inserted.id,
+        content: String(parsed.content || ''),
+        sections: Array.isArray(parsed.sections) ? parsed.sections : null,
+      }, { onConflict: 'prompt_id' });
+
+
       await supabase.from('auto_prompt_logs').insert({
         time_slot: slot, segment, topic, status: 'success', content_type: 'prompt',
         used_key_label: success.key.label, used_model: success.model,
