@@ -7,8 +7,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useOtherResources } from '@/hooks/useOtherResources';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
-import { canAccessTier, ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
-import { LockedActionButton } from '@/components/TierGate';
+import { canAccessTier } from '@/lib/promptAccess';
+import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
+
 
 const OtherResources = () => {
   const { data: items, isLoading } = useOtherResources();
@@ -51,10 +52,7 @@ const OtherResources = () => {
                       ) : (
                         <div className="w-full h-full flex items-center justify-center"><FolderOpen className="w-12 h-12 text-muted-foreground/40" /></div>
                       )}
-                      <Badge variant="outline" className={`absolute top-2 left-2 gap-1 text-[10px] ${ACCESS_TIER_BADGE_CLASS[tier]}`}>
-                        {tier !== 'public' && <Lock className="w-3 h-3" />}
-                        {ACCESS_TIER_LABELS[tier]}
-                      </Badge>
+                      <MembershipBadge tier={tier} className="absolute top-2 left-2" />
                       {!hasAccess && (
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                           <div className="w-12 h-12 rounded-full bg-amber-500/90 flex items-center justify-center">
@@ -67,17 +65,17 @@ const OtherResources = () => {
                       <h3 className="font-semibold text-foreground line-clamp-2">{item.title}</h3>
                       {item.description && <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>}
                       <div className="mt-auto pt-2">
-                        {hasAccess ? (
-                          <a href={item.url} target="_blank" rel="noopener noreferrer"
-                            onClick={() => trackClick('other_resources_page', 'resource_click', item.id, item.title)}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors w-full justify-center">
-                            Buka Resource <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        ) : (
-                          <LockedActionButton accessTier={tier} isLoggedIn={!!user} isApproved={isApproved} />
-                        )}
+                        <ResourceAccessButton
+                          accessTier={tier}
+                          isLoggedIn={!!user}
+                          memberTier={profile?.tier}
+                          isApproved={isApproved}
+                          href={hasAccess ? item.url : null}
+                          onOpen={() => trackClick('other_resources_page', 'resource_click', item.id, item.title)}
+                        />
                       </div>
                     </div>
+
                   </div>
                 );
               })}

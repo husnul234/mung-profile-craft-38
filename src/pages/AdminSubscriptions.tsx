@@ -15,8 +15,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { useSubscriptionPlans, type SubscriptionPlan } from '@/hooks/useSubscriptionPlans';
 import { useAdminSubscriptionTransactions } from '@/hooks/useSubscriptionTransactions';
 import { supabase } from '@/integrations/supabase/client';
-import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, XCircle, Plus, Pencil, Trash2, CreditCard } from 'lucide-react';
+import { useAdminMembersWithEmail, matchMemberQuery, type AdminMemberWithEmail } from '@/hooks/useAdminMembersWithEmail';
+import { MemberIdentity } from '@/components/admin/MemberIdentity';
 
 const fmtIDR = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(Number(n || 0));
 const fmtDate = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
@@ -117,20 +118,18 @@ const TransactionsTab = () => {
   const [form, setForm] = useState<any>({ member_id: '', user_id: '', tier: 'premium', duration_months: 1, amount: 0, payment_method: 'manual_transfer', payment_reference: '', notes: '', status: 'paid' });
   const [memberQuery, setMemberQuery] = useState('');
 
-  const { data: members } = useQuery({
-    queryKey: ['members-lookup'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('member_profiles').select('id, user_id, full_name, whatsapp').order('full_name');
-      if (error) throw error;
-      return data as any[];
-    },
-  });
+  const { data: members } = useAdminMembersWithEmail();
+  const memberById = useMemo(() => {
+    const map: Record<string, AdminMemberWithEmail> = {};
+    (members || []).forEach(m => { map[m.member_id] = m; });
+    return map;
+  }, [members]);
 
   const filtered = useMemo(() => (txs || []).filter(t => statusFilter === 'all' || t.status === statusFilter), [txs, statusFilter]);
-  const filteredMembers = useMemo(() => {
-    const q = memberQuery.toLowerCase();
-    return (members || []).filter(m => !q || m.full_name?.toLowerCase().includes(q) || m.whatsapp?.toLowerCase().includes(q)).slice(0, 8);
-  }, [members, memberQuery]);
+  const filteredMembers = useMemo(
+    () => (members || []).filter(m => matchMemberQuery(m, memberQuery)).slice(0, 8),
+    [members, memberQuery],
+  );
 
   const submit = () => {
     if (!form.member_id || !form.user_id) return;
@@ -167,7 +166,13 @@ const TransactionsTab = () => {
               {filtered.map(t => (
                 <TableRow key={t.id}>
                   <TableCell>{fmtDate(t.created_at)}</TableCell>
-                  <TableCell>{t.member?.full_name || '-'}<div className="text-xs text-muted-foreground">{t.member?.whatsapp || ''}</div></TableCell>
+                  <TableCell>
+                    <MemberIdentity
+                      fullName={t.member?.full_name || memberById[t.member_id]?.full_name}
+                      email={memberById[t.member_id]?.email}
+                      whatsapp={t.member?.whatsapp || memberById[t.member_id]?.whatsapp}
+                    />
+                  </TableCell>
                   <TableCell className="uppercase">{t.tier}</TableCell>
                   <TableCell>{t.duration_months} bln</TableCell>
                   <TableCell>{fmtIDR(t.amount)}</TableCell>
@@ -200,13 +205,14 @@ const TransactionsTab = () => {
           <div className="space-y-3">
             <div>
               <Label>Cari Member</Label>
-              <Input value={memberQuery} onChange={e => setMemberQuery(e.target.value)} placeholder="Nama atau WA..." />
+              <Input value={memberQuery} onChange={e => setMemberQuery(e.target.value)} placeholder="Nama, email, atau WhatsApp..." />
               {memberQuery && (
                 <div className="border rounded mt-1 max-h-40 overflow-y-auto">
                   {filteredMembers.map(m => (
-                    <button key={m.id} type="button" onClick={() => { setForm((f: any) => ({ ...f, member_id: m.id, user_id: m.user_id })); setMemberQuery(m.full_name); }}
-                      className={`block w-full text-left px-2 py-1.5 text-sm hover:bg-accent ${form.member_id === m.id ? 'bg-accent' : ''}`}>
-                      {m.full_name} <span className="text-xs text-muted-foreground">{m.whatsapp || ''}</span>
+                    <button key={m.member_id} type="button"
+                      onClick={() => { setForm((f: any) => ({ ...f, member_id: m.member_id, user_id: m.user_id })); setMemberQuery(m.full_name || m.email || ''); }}
+                      className={`block w-full text-left px-2 py-1.5 text-sm hover:bg-accent ${form.member_id === m.member_id ? 'bg-accent' : ''}`}>
+                      <MemberIdentity fullName={m.full_name} email={m.email} whatsapp={m.whatsapp} className="max-w-full" />
                     </button>
                   ))}
                 </div>
@@ -252,17 +258,13 @@ const TransactionsTab = () => {
 
 // ---------- Active members tab ----------
 const ActiveTab = () => {
-  const { data, isLoading } = useQuery({
-    queryKey: ['active-subscribers'],
-    queryFn: async () => {
-      const { data, error } = await (supabase.from('member_profiles') as any)
-        .select('id, user_id, full_name, whatsapp, tier, subscription_started_at, subscription_expires_at, subscription_status')
-        .in('tier', ['premium', 'vip'])
-        .order('subscription_expires_at', { ascending: true });
-      if (error) throw error;
-      return data as any[];
-    },
-  });
+  const { data: allMembers, isLoading } = useAdminMembersWithEmail();
+  const data = useMemo(
+    () => (allMembers || [])
+      .filter(m => m.tier === 'premium' || m.tier === 'vip')
+      .sort((a, b) => (a.subscription_expires_at || '9999').localeCompare(b.subscription_expires_at || '9999')),
+    [allMembers],
+  );
 
   const revoke = async (id: string) => {
     if (!confirm('Cabut akses sekarang? Tier akan diturunkan ke Free.')) return;
@@ -278,31 +280,32 @@ const ActiveTab = () => {
         <div className="overflow-x-auto">
           <Table>
             <TableHeader><TableRow>
-              <TableHead>Nama</TableHead><TableHead>WA</TableHead><TableHead>Tier</TableHead><TableHead>Mulai</TableHead><TableHead>Berakhir</TableHead><TableHead>Sisa</TableHead><TableHead>Status</TableHead><TableHead>Aksi</TableHead>
+              <TableHead>Member</TableHead><TableHead>Tier</TableHead><TableHead>Mulai</TableHead><TableHead>Berakhir</TableHead><TableHead>Sisa</TableHead><TableHead>Status</TableHead><TableHead>Aksi</TableHead>
             </TableRow></TableHeader>
             <TableBody>
-              {(data || []).map((m: any) => {
+              {data.map((m: any) => {
                 const exp = m.subscription_expires_at ? new Date(m.subscription_expires_at) : null;
                 const days = exp ? Math.ceil((exp.getTime() - Date.now()) / (86400000)) : null;
                 const color = days === null ? '' : days < 0 ? 'text-red-500' : days <= 7 ? 'text-amber-500' : 'text-emerald-500';
                 return (
-                  <TableRow key={m.id}>
-                    <TableCell>{m.full_name}</TableCell>
-                    <TableCell>{m.whatsapp || '-'}</TableCell>
+                  <TableRow key={m.member_id}>
+                    <TableCell>
+                      <MemberIdentity fullName={m.full_name} email={m.email} whatsapp={m.whatsapp} />
+                    </TableCell>
                     <TableCell className="uppercase">{m.tier}</TableCell>
                     <TableCell>{fmtDate(m.subscription_started_at)}</TableCell>
                     <TableCell>{exp ? fmtDate(m.subscription_expires_at) : <span className="text-xs text-muted-foreground">permanen</span>}</TableCell>
                     <TableCell className={color}>{days === null ? '-' : days < 0 ? 'expired' : `${days} hari`}</TableCell>
                     <TableCell><Badge variant="outline">{m.subscription_status || 'active'}</Badge></TableCell>
                     <TableCell>
-                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => revoke(m.id)}>Cabut</Button>
+                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => revoke(m.member_id)}>Cabut</Button>
                     </TableCell>
                   </TableRow>
                 );
               })}
             </TableBody>
           </Table>
-          {(!data || data.length === 0) && <p className="text-center py-8 text-sm text-muted-foreground">Belum ada member berlangganan.</p>}
+          {data.length === 0 && <p className="text-center py-8 text-sm text-muted-foreground">Belum ada member berlangganan.</p>}
         </div>
       )}
     </div>

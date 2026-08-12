@@ -2705,6 +2705,22 @@ export type Database = {
     }
     Functions: {
       admin_delete_prompt: { Args: { p_id: string }; Returns: undefined }
+      admin_list_members_with_email: {
+        Args: never
+        Returns: {
+          access_mode: string
+          email: string
+          full_name: string
+          is_approved: boolean
+          member_id: string
+          subscription_expires_at: string
+          subscription_started_at: string
+          subscription_status: string
+          tier: Database["public"]["Enums"]["member_tier"]
+          user_id: string
+          whatsapp: string
+        }[]
+      }
       admin_list_prompts: {
         Args: never
         Returns: {

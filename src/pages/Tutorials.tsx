@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useTutorials } from '@/hooks/useTutorials';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
-import { canAccessTier, ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
-import { LockedActionButton } from '@/components/TierGate';
+import { canAccessTier } from '@/lib/promptAccess';
+import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
+
 
 const getYouTubeThumbnail = (url: string): string | null => {
   const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
@@ -109,10 +110,8 @@ const Tutorials = () => {
                         </div>
                       </div>
                     )}
-                    <Badge variant="outline" className={`absolute top-2 left-2 gap-1 text-[10px] ${ACCESS_TIER_BADGE_CLASS[tier]}`}>
-                      {tier !== 'public' && <Lock className="w-3 h-3" />}
-                      {ACCESS_TIER_LABELS[tier]}
-                    </Badge>
+                    <MembershipBadge tier={tier} className="absolute top-2 left-2" />
+
                     {tutorial.duration && (
                       <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-white text-xs flex items-center gap-1">
                         <Clock className="w-3 h-3" />{tutorial.duration}
@@ -129,9 +128,15 @@ const Tutorials = () => {
                     </div>
                     {!hasAccess && (
                       <div className="pt-2">
-                        <LockedActionButton accessTier={tier} isLoggedIn={!!user} isApproved={isApproved} />
+                        <ResourceAccessButton
+                          accessTier={tier}
+                          isLoggedIn={!!user}
+                          memberTier={profile?.tier}
+                          isApproved={isApproved}
+                        />
                       </div>
                     )}
+
                   </div>
                 </>
               );
