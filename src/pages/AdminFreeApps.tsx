@@ -26,7 +26,7 @@ import { ADMIN_TIER_OPTIONS, MEMBERSHIP_BADGE_CLASS, MEMBERSHIP_BADGE_LABELS } f
 const freeAppSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
   description: z.string().trim().optional().or(z.literal('')),
-  url: z.string().trim().url('URL harus valid').min(1, 'URL wajib diisi'),
+  url: z.string().trim().url('URL harus valid').optional().or(z.literal('')),
   access_url: z.string().trim().url('URL harus valid').optional().or(z.literal('')),
   image_url: z.string().trim().optional().or(z.literal('')),
   order_index: z.coerce.number().int().min(0).default(0),
@@ -61,7 +61,7 @@ const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio, isInPortfol
                 ? 'bg-amber-500/20 text-amber-600 border border-amber-500/30'
                 : 'bg-emerald-500/20 text-emerald-600 border border-emerald-500/30'
             }`}>
-              {item.pricing_type === 'paid' ? 'PAID' : 'FREE'}
+              {item.pricing_type === 'paid' ? 'DIJUAL TERPISAH' : 'TERMASUK BENEFIT'}
             </span>
             <Badge variant="outline" className={`gap-1 text-[10px] ${MEMBERSHIP_BADGE_CLASS[item.access_tier ?? 'public']}`}>
               {(item.access_tier ?? 'public') !== 'public' && <Lock className="w-3 h-3" />}
@@ -71,9 +71,14 @@ const SortableAppItem = ({ item, onEdit, onDelete, onAddToPortfolio, isInPortfol
           {item.description && (
             <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>
           )}
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 break-all inline-flex items-center gap-1 hover:underline">
-            {item.url} <ExternalLink className="w-3 h-3 shrink-0" />
-          </a>
+          {item.url ? (
+            <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 break-all inline-flex items-center gap-1 hover:underline">
+              Preview: {item.url} <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+          ) : (
+            <p className="text-xs text-muted-foreground mt-1">Preview: (kosong)</p>
+          )}
+          <p className="text-xs text-muted-foreground mt-1 break-all">Akses: {item.access_url || '(kosong)'}</p>
           <p className="text-xs text-muted-foreground mt-1">
             {item.is_active ? 'Aktif' : 'Nonaktif'}
             {item.pricing_type === 'paid' && item.price ? ` • Rp ${item.price.toLocaleString('id-ID')}` : ''}
@@ -118,7 +123,7 @@ export default function AdminFreeApps() {
       const { error } = await supabase.from('free_apps').insert([{
         title: formData.title,
         description: formData.description || null,
-        url: formData.url,
+        url: formData.url || '',
         image_url: formData.image_url || null,
         access_url: formData.access_url || null,
         order_index: apps?.length || 0,
@@ -143,7 +148,7 @@ export default function AdminFreeApps() {
       const { error } = await supabase.from('free_apps').update({
         title: formData.title,
         description: formData.description || null,
-        url: formData.url,
+        url: formData.url || '',
         image_url: formData.image_url || null,
         access_url: formData.access_url || null,
         pricing_type: formData.pricing_type,
@@ -290,20 +295,22 @@ export default function AdminFreeApps() {
               <Textarea id="description" {...register('description')} placeholder="Deskripsi singkat aplikasi..." />
             </div>
             <div>
-              <Label htmlFor="url">URL Aplikasi *</Label>
+              <Label htmlFor="url">Link Preview / Demo Publik</Label>
               <Input id="url" {...register('url')} placeholder="https://..." />
+              <p className="text-xs text-muted-foreground mt-1">Opsional. Dapat dibuka siapa pun. Isi hanya dengan demo atau halaman informasi yang memang aman untuk publik.</p>
               {errors.url && <p className="text-sm text-destructive mt-1">{errors.url.message}</p>}
             </div>
             <div>
-              <Label htmlFor="access_url">Link Beli / Dapatkan Akses</Label>
+              <Label htmlFor="access_url">Link Akses App</Label>
               <Input id="access_url" {...register('access_url')} placeholder="https://..." />
+              <p className="text-xs text-muted-foreground mt-1">Link utama yang dibuka setelah pengguna memenuhi Level Akses.</p>
             </div>
             <div>
               <Label htmlFor="image_url">Image URL</Label>
               <Input id="image_url" {...register('image_url')} placeholder="https://..." />
             </div>
             <div>
-              <Label>Tipe Pricing</Label>
+              <Label>Model Akses/Harga</Label>
               <Controller
                 control={control}
                 name="pricing_type"
@@ -313,8 +320,8 @@ export default function AdminFreeApps() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="free">Free</SelectItem>
-                      <SelectItem value="paid">Paid</SelectItem>
+                      <SelectItem value="free">Termasuk benefit</SelectItem>
+                      <SelectItem value="paid">Dijual terpisah</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -327,7 +334,7 @@ export default function AdminFreeApps() {
               </div>
             )}
             <div>
-              <Label>Level Akses</Label>
+              <Label>Minimum Membership</Label>
               <Controller
                 control={control}
                 name="access_tier"
@@ -342,7 +349,7 @@ export default function AdminFreeApps() {
                   </Select>
                 )}
               />
-              <p className="text-xs text-muted-foreground mt-1">Konten tetap muncul untuk pengunjung, tapi tombol akses dikunci jika tier belum memenuhi.</p>
+              <p className="text-xs text-muted-foreground mt-1">Minimum Membership menentukan siapa yang boleh membuka App. Model Akses/Harga hanya menjelaskan apakah App termasuk benefit atau dijual terpisah.</p>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
