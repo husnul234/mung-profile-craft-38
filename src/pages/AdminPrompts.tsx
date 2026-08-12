@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ADMIN_TIER_OPTIONS } from '@/lib/resourceAccess';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAdmin } from '@/hooks/useAdmin';
 import { useNavigate } from 'react-router-dom';
@@ -267,10 +268,9 @@ const PromptsTab = () => {
               <Select value={accessTier} onValueChange={(v) => setAccessTier(v as any)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="public">🌐 Publik (semua orang)</SelectItem>
-                  <SelectItem value="free">🆓 Member Free (harus login)</SelectItem>
-                  <SelectItem value="premium">💎 Premium (Premium + VIP)</SelectItem>
-                  <SelectItem value="vip">👑 VIP saja</SelectItem>
+                  {ADMIN_TIER_OPTIONS.map(o => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground mt-1">Isi prompt akan dikunci untuk user yang tier-nya belum memenuhi.</p>

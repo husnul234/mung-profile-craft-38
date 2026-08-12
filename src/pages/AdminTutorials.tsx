@@ -15,7 +15,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTutorials, Tutorial } from '@/hooks/useTutorials';
-import { ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
+import { ADMIN_TIER_OPTIONS, MEMBERSHIP_BADGE_CLASS, MEMBERSHIP_BADGE_LABELS } from '@/lib/resourceAccess';
 
 const tutorialSchema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
@@ -174,9 +174,9 @@ export default function AdminTutorials() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-semibold text-sm break-words">{item.title}</p>
-                  <Badge variant="outline" className={`gap-1 text-[10px] ${ACCESS_TIER_BADGE_CLASS[item.access_tier ?? 'public']}`}>
+                  <Badge variant="outline" className={`gap-1 text-[10px] ${MEMBERSHIP_BADGE_CLASS[item.access_tier ?? 'public']}`}>
                     {(item.access_tier ?? 'public') !== 'public' && <Lock className="w-3 h-3" />}
-                    {ACCESS_TIER_LABELS[item.access_tier ?? 'public']}
+                    {MEMBERSHIP_BADGE_LABELS[item.access_tier ?? 'public']}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 break-all">{item.url}</p>
@@ -246,10 +246,9 @@ export default function AdminTutorials() {
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="public">Publik (semua bisa akses)</SelectItem>
-                      <SelectItem value="free">Member Free ke atas</SelectItem>
-                      <SelectItem value="premium">Premium ke atas</SelectItem>
-                      <SelectItem value="vip">VIP saja</SelectItem>
+                      {ADMIN_TIER_OPTIONS.map(o => (
+                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}
