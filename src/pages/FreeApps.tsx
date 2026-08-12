@@ -7,8 +7,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useFreeApps } from '@/hooks/useFreeApps';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
-import { canAccessTier, ACCESS_TIER_BADGE_CLASS, ACCESS_TIER_LABELS } from '@/lib/promptAccess';
-import { LockedActionButton } from '@/components/TierGate';
+import { canAccessTier } from '@/lib/promptAccess';
+import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
+
 
 const FreeApps = () => {
   const { data: apps, isLoading } = useFreeApps();
@@ -68,17 +69,12 @@ const FreeApps = () => {
                         <AppWindow className="w-12 h-12 text-muted-foreground/40" />
                       </div>
                     )}
-                    <span className={`absolute top-2 right-2 text-[11px] px-2 py-0.5 rounded-full font-semibold ${
-                      app.pricing_type === 'paid' ? 'bg-amber-500 text-white' : 'bg-emerald-500 text-white'
-                    }`}>
-                      {app.pricing_type === 'paid'
-                        ? (app.price ? `Rp ${app.price.toLocaleString('id-ID')}` : 'PAID')
-                        : 'FREE'}
-                    </span>
-                    <Badge variant="outline" className={`absolute top-2 left-2 gap-1 text-[10px] ${ACCESS_TIER_BADGE_CLASS[tier]}`}>
-                      {tier !== 'public' && <Lock className="w-3 h-3" />}
-                      {ACCESS_TIER_LABELS[tier]}
-                    </Badge>
+                    {app.pricing_type === 'paid' && (
+                      <span className="absolute top-2 right-2 text-[11px] px-2 py-0.5 rounded-full font-semibold bg-amber-500 text-white">
+                        {app.price ? `Rp ${app.price.toLocaleString('id-ID')}` : 'BERBAYAR'}
+                      </span>
+                    )}
+                    <MembershipBadge tier={tier} className="absolute top-2 left-2" />
                   </div>
 
                   <div className="p-4 flex flex-col flex-1 gap-2">
@@ -91,27 +87,27 @@ const FreeApps = () => {
                         </button>
                       </div>
                     )}
-                    <div className="flex items-center gap-2 mt-auto pt-3">
-                      <a href={app.url} target="_blank" rel="noopener noreferrer"
-                        onClick={() => trackClick('free_apps_page', 'app_preview', app.id, app.title)}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors">
-                        <ExternalLink className="w-3.5 h-3.5" /> Preview
-                      </a>
-                      {app.access_url && (
-                        hasAccess ? (
-                          <a href={app.access_url} target="_blank" rel="noopener noreferrer"
-                            onClick={() => trackClick('free_apps_page', 'app_access', app.id, app.title)}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-                            Dapatkan Akses
-                          </a>
-                        ) : (
-                          <div className="flex-1">
-                            <LockedActionButton accessTier={tier} isLoggedIn={!!user} isApproved={isApproved} />
-                          </div>
-                        )
+                    <div className="flex flex-col gap-2 mt-auto pt-3">
+                      {app.url && (
+                        <a href={app.url} target="_blank" rel="noopener noreferrer"
+                          onClick={() => trackClick('free_apps_page', 'app_preview', app.id, app.title)}
+                          className="inline-flex items-center justify-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors">
+                          <ExternalLink className="w-3.5 h-3.5" /> Preview / Demo
+                        </a>
                       )}
+                      <ResourceAccessButton
+                        accessTier={tier}
+                        isLoggedIn={!!user}
+                        memberTier={profile?.tier}
+                        isApproved={isApproved}
+                        href={hasAccess ? app.access_url : null}
+                        openLabel="Buka App"
+                        unavailableLabel="Akses belum tersedia"
+                        onOpen={() => trackClick('free_apps_page', 'app_access', app.id, app.title)}
+                      />
                     </div>
                   </div>
+
                 </div>
                 );
               })}
