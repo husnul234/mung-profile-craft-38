@@ -93,7 +93,7 @@ const BankPrompt = () => {
 
         {/* Grid */}
         {isLoading || catLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-72 rounded-xl" />
             ))}
@@ -101,7 +101,7 @@ const BankPrompt = () => {
         ) : filtered.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">Tidak ada prompt ditemukan.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
             {filtered.map(prompt => (
               <div key={prompt.id} className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow relative">
                 {(() => {
