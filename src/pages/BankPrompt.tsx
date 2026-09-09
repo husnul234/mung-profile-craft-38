@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
 import { Search, Eye, ArrowLeft, Bot } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -33,7 +34,7 @@ const BankPrompt = () => {
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       {/* Header */}
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
@@ -141,7 +142,7 @@ const BankPrompt = () => {
           </div>
         )}
       </main>
-    </div>
+    </PublicLayout>
   );
 };
 

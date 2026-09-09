@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { useProducts } from '@/hooks/useProducts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -47,7 +48,7 @@ const AllProducts = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       <div className="max-w-5xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
@@ -190,7 +191,7 @@ const AllProducts = () => {
           </div>
         )}
       </div>
-    </div>
+    </PublicLayout>
   );
 };
 

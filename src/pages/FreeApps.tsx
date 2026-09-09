@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, AppWindow, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -23,7 +24,7 @@ const FreeApps = () => {
   const activeApps = apps?.filter(a => a.is_active) ?? [];
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
           <Link to="/">
@@ -115,7 +116,7 @@ const FreeApps = () => {
           </>
         )}
       </main>
-    </div>
+    </PublicLayout>
   );
 };
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
 import { Search, ArrowLeft, Play, ExternalLink, Clock, Monitor, Lock } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -46,7 +47,7 @@ const Tutorials = () => {
   }, [tutorials, search, platformFilter]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
           <Link to="/"><Button variant="ghost" className="gap-2 mb-3"><ArrowLeft className="w-4 h-4" /> Kembali ke Beranda</Button></Link>
@@ -156,7 +157,7 @@ const Tutorials = () => {
           </div>
         )}
       </main>
-    </div>
+    </PublicLayout>
   );
 };
 

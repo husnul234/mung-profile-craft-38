@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
 import { Search, Eye, ArrowLeft, BookOpen } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -20,7 +21,7 @@ const ClaudeSkills = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
           <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
@@ -115,7 +116,7 @@ const ClaudeSkills = () => {
           </div>
         )}
       </main>
-    </div>
+    </PublicLayout>
   );
 };
 

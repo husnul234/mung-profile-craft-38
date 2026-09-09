@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, Sparkles, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ const CustomGpts = () => {
   const activeItems = items?.filter(a => a.is_active) ?? [];
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
           <Link to="/"><Button variant="ghost" className="gap-2 mb-3"><ArrowLeft className="w-4 h-4" /> Kembali ke Beranda</Button></Link>
@@ -84,7 +85,7 @@ const CustomGpts = () => {
           </>
         )}
       </main>
-    </div>
+    </PublicLayout>
   );
 };
 
