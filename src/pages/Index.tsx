@@ -52,9 +52,9 @@ const Index = () => {
             />
           </div>
 
-          <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
+          <div className="space-y-4">
             {/* CTA Buttons */}
-            <div className="space-y-3 lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
+            <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
               <button
                 onClick={() => navigate('/portfolio')}
                 className="w-full flex items-center gap-3 p-4 rounded-xl bg-gradient-to-br from-amber-500/90 to-orange-500/80 text-white shadow-lg hover:shadow-xl transition-shadow text-left lg:col-span-2"
@@ -72,69 +72,74 @@ const Index = () => {
               <GuruMahirCard />
             </div>
 
-            {/* Featured Services Header */}
-            <div className="flex items-center justify-between pt-1 lg:col-span-2">
-              <h2 className="text-sm font-bold text-foreground/80">Featured Services</h2>
-              <a href="#" className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors">
-                View all <ExternalLink className="w-2.5 h-2.5" />
-              </a>
-            </div>
-
-            <CompactWorkshopCard />
-            <SesiPrivateCard />
-            <div className="lg:col-span-2">
-              <CompactProductsCard />
-            </div>
-
-            <CompactResourcesCard />
-            <CompactTutorialCard />
-
-            {/* Bank Prompt + Claude Skills */}
-            <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:gap-4">
-              <button
-                onClick={() => navigate('/bank-prompt')}
-                className="flex flex-col items-start gap-2 p-3 rounded-xl bg-gradient-to-br from-purple-600/90 to-fuchsia-600/80 text-white shadow-lg hover:shadow-xl transition-shadow text-left"
-              >
-                <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5" />
+            <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
+              {/* Left column */}
+              <div className="space-y-4">
+                {/* Featured Services Header */}
+                <div className="flex items-center justify-between pt-1">
+                  <h2 className="text-sm font-bold text-foreground/80">Featured Services</h2>
+                  <a href="#" className="text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors">
+                    View all <ExternalLink className="w-2.5 h-2.5" />
+                  </a>
                 </div>
-                <div>
-                  <p className="text-sm font-bold">Bank Prompt</p>
-                  <p className="text-[10px] text-white/90 leading-tight">Koleksi prompt siap pakai</p>
-                </div>
-              </button>
-              <button
-                onClick={() => navigate('/claude-skills')}
-                className="flex flex-col items-start gap-2 p-3 rounded-xl bg-gradient-to-br from-blue-600/90 to-indigo-600/80 text-white shadow-lg hover:shadow-xl transition-shadow text-left"
-              >
-                <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
-                  <Bot className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold">Claude Skills</p>
-                  <p className="text-[10px] text-white/90 leading-tight">System prompt siap tempel</p>
-                </div>
-              </button>
-            </div>
 
-            {/* Member Area CTA */}
-            <button
-              onClick={() => navigate('/member/login')}
-              className="w-full flex items-center gap-3 p-3 rounded-xl bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors text-left lg:hidden"
-            >
-              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
-                <Users className="w-5 h-5 text-primary" />
+                <CompactWorkshopCard />
+                <SesiPrivateCard />
+                <CompactProductsCard />
               </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground">Member Area</p>
-                <p className="text-xs text-muted-foreground">Akses materi promosi produk digital</p>
-              </div>
-            </button>
 
-            <div className="lg:col-span-2">
-              <CompactContactCard />
+              {/* Right column */}
+              <div className="space-y-4">
+                <CompactResourcesCard />
+                <CompactTutorialCard />
+
+                {/* Bank Prompt + Claude Skills */}
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => navigate('/bank-prompt')}
+                    className="flex flex-col items-start gap-2 p-3 rounded-xl bg-gradient-to-br from-purple-600/90 to-fuchsia-600/80 text-white shadow-lg hover:shadow-xl transition-shadow text-left"
+                  >
+                    <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold">Bank Prompt</p>
+                      <p className="text-[10px] text-white/90 leading-tight">Koleksi prompt siap pakai</p>
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => navigate('/claude-skills')}
+                    className="flex flex-col items-start gap-2 p-3 rounded-xl bg-gradient-to-br from-blue-600/90 to-indigo-600/80 text-white shadow-lg hover:shadow-xl transition-shadow text-left"
+                  >
+                    <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
+                      <Bot className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold">Claude Skills</p>
+                      <p className="text-[10px] text-white/90 leading-tight">System prompt siap tempel</p>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Member Area CTA (desktop punya tombol di sidebar) */}
+                <button
+                  onClick={() => navigate('/member/login')}
+                  className="w-full flex items-center gap-3 p-3 rounded-xl bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors text-left lg:hidden"
+                >
+                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
+                    <Users className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Member Area</p>
+                    <p className="text-xs text-muted-foreground">Akses materi promosi produk digital</p>
+                  </div>
+                </button>
+
+                <CompactContactCard />
+              </div>
             </div>
           </div>
+
 
         </div>
       </div>
