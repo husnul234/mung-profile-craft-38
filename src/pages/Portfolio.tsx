@@ -55,7 +55,7 @@ export default function Portfolio() {
 
   return (
     <PublicLayout>
-      <div className="max-w-2xl mx-auto p-4 pt-6 pb-8">
+      <div className="max-w-2xl lg:max-w-5xl mx-auto p-4 pt-6 pb-8">
         <button onClick={() => navigate('/')} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Kembali
         </button>
