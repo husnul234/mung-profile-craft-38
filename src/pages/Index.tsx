@@ -1,6 +1,6 @@
 import React from 'react';
 import { ProfileHeader } from '@/components/ProfileHeader';
-import { Footer } from '@/components/Footer';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
 import { ExternalLink, Users, Briefcase, BookOpen, Bot } from 'lucide-react';
