@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, FolderOpen, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ const OtherResources = () => {
   const activeItems = items?.filter(a => a.is_active) ?? [];
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
           <Link to="/"><Button variant="ghost" className="gap-2 mb-3"><ArrowLeft className="w-4 h-4" /> Kembali ke Beranda</Button></Link>
@@ -32,7 +33,7 @@ const OtherResources = () => {
       </header>
       <main className="max-w-7xl mx-auto px-4 py-6">
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
             {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
           </div>
         ) : activeItems.length === 0 ? (
@@ -40,7 +41,7 @@ const OtherResources = () => {
         ) : (
           <>
             <p className="text-sm text-muted-foreground mb-6">{activeItems.length} resource tersedia</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
               {activeItems.map(item => {
                 const tier = item.access_tier ?? 'public';
                 const hasAccess = canAccessTier(tier, !!user, profile?.tier, isApproved);
@@ -83,7 +84,7 @@ const OtherResources = () => {
           </>
         )}
       </main>
-    </div>
+    </PublicLayout>
   );
 };
 

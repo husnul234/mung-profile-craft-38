@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
 import { Search, ArrowLeft, Play, ExternalLink, Clock, Monitor, Lock } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -46,7 +47,7 @@ const Tutorials = () => {
   }, [tutorials, search, platformFilter]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
           <Link to="/"><Button variant="ghost" className="gap-2 mb-3"><ArrowLeft className="w-4 h-4" /> Kembali ke Beranda</Button></Link>
@@ -77,13 +78,13 @@ const Tutorials = () => {
         )}
 
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
             {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-72 rounded-xl" />)}
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">Tidak ada tutorial ditemukan.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
             {filtered.map(tutorial => {
               const thumbnail = tutorial.thumbnail_url || getYouTubeThumbnail(tutorial.url);
               const tier = tutorial.access_tier ?? 'public';
@@ -156,7 +157,7 @@ const Tutorials = () => {
           </div>
         )}
       </main>
-    </div>
+    </PublicLayout>
   );
 };
 

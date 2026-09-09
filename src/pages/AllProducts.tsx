@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { useProducts } from '@/hooks/useProducts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -47,7 +48,7 @@ const AllProducts = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       <div className="max-w-5xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">
@@ -78,14 +79,14 @@ const AllProducts = () => {
 
         {/* Content */}
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-64 w-full rounded-xl" />
             ))}
           </div>
         ) : paginated.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
               {paginated.map(product => {
                 const Icon = iconMap[product.button_icon as string] || ShoppingCart;
                 const btnColor = colorMap[product.button_color as string] || colorMap.green;
@@ -190,7 +191,7 @@ const AllProducts = () => {
           </div>
         )}
       </div>
-    </div>
+    </PublicLayout>
   );
 };
 

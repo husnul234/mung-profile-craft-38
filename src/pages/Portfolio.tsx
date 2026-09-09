@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { ArrowLeft, ExternalLink, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
@@ -7,7 +8,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { usePortfolios, Portfolio as PortfolioItem } from '@/hooks/usePortfolios';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
-import { Footer } from '@/components/Footer';
 
 const CATEGORIES = [
   { value: 'all', label: 'Semua' },
@@ -54,8 +54,8 @@ export default function Portfolio() {
   const getCategoryLabel = (val: string) => CATEGORIES.find(c => c.value === val)?.label || val;
 
   return (
-    <div className="min-h-screen text-foreground">
-      <div className="max-w-2xl mx-auto p-4 pt-6 pb-8">
+    <PublicLayout>
+      <div className="max-w-2xl lg:max-w-5xl mx-auto p-4 pt-6 pb-8">
         <button onClick={() => navigate('/')} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Kembali
         </button>
@@ -129,7 +129,6 @@ export default function Portfolio() {
           </div>
         )}
       </div>
-      <Footer />
-    </div>
+    </PublicLayout>
   );
 }

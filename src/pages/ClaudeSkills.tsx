@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
 import { Search, Eye, ArrowLeft, BookOpen } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -20,7 +21,7 @@ const ClaudeSkills = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <PublicLayout>
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 py-6">
           <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
@@ -69,7 +70,7 @@ const ClaudeSkills = () => {
         </div>
 
         {isLoading || catLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-72 rounded-xl" />
             ))}
@@ -77,7 +78,7 @@ const ClaudeSkills = () => {
         ) : !skills || skills.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">Belum ada Claude Skill tersedia.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
             {skills.map(skill => (
               <div key={skill.id} className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow">
                 {skill.image_url ? (
@@ -115,7 +116,7 @@ const ClaudeSkills = () => {
           </div>
         )}
       </main>
-    </div>
+    </PublicLayout>
   );
 };
 
