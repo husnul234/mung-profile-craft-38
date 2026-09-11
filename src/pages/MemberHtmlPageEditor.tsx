@@ -297,6 +297,7 @@ function PreviewPane({
           ref={iframeRef}
           title="Preview"
           srcDoc={doc}
+          allow="camera; microphone; fullscreen"
           sandbox="allow-scripts allow-forms allow-popups"
           style={{ width: VIEWPORT_WIDTHS[viewport], height: 600, background: 'white' }}
           className="border rounded shadow-sm"
