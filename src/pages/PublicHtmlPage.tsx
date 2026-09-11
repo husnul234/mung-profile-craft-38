@@ -59,6 +59,7 @@ export default function PublicHtmlPage() {
       <iframe
         title={title}
         srcDoc={html}
+        allow="camera; microphone; fullscreen"
         sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
         className="w-full min-h-screen border-0 block"
         style={{ height: '100vh' }}
