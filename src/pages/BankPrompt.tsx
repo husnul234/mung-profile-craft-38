@@ -93,7 +93,7 @@ const BankPrompt = () => {
 
         {/* Grid */}
         {isLoading || catLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-72 rounded-xl" />
             ))}
@@ -101,41 +101,50 @@ const BankPrompt = () => {
         ) : filtered.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">Tidak ada prompt ditemukan.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
             {filtered.map(prompt => (
-              <div key={prompt.id} className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow relative">
-                {(() => {
-                  const tier = ((prompt as any).access_tier ?? 'public') as AccessTier;
-                  return <MembershipBadge tier={tier} className="absolute top-2 right-2 z-10" />;
-                })()}
+              <div key={prompt.id} className="portfolio-theme font-manrope flex flex-col h-full group bg-transparent">
+                <div className="relative w-full aspect-[4/3] bg-portfolio-surface/20 rounded-xl overflow-hidden mb-5 shrink-0 border border-portfolio-surface/50 transition-colors group-hover:border-portfolio-accent/50 shadow-sm">
+                  {(() => {
+                    const tier = ((prompt as any).access_tier ?? 'public') as AccessTier;
+                    return <MembershipBadge tier={tier} className="absolute top-2 right-2 z-10" />;
+                  })()}
 
-                {(() => {
-                  const thumb = getPromptThumbnail(prompt.image_url, prompt.prompt_categories?.name);
-                  return thumb ? (
-                    <img src={thumb} alt={prompt.title} loading="lazy" className="w-full h-44 object-cover" />
-                  ) : (
-                    <div className="w-full h-44 bg-muted flex items-center justify-center text-4xl">🧠</div>
-                  );
-                })()}
-                <div className="p-4 flex flex-col flex-1 gap-2">
+                  {(() => {
+                    const thumb = getPromptThumbnail(prompt.image_url, prompt.prompt_categories?.name);
+                    return thumb ? (
+                      <img src={thumb} alt={prompt.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-portfolio-accent opacity-30 text-4xl">🧠</div>
+                    );
+                  })()}
+                </div>
+
+                <div className="flex flex-col flex-1 px-1">
                   {prompt.prompt_categories && (
-                    <Badge variant="secondary" className="w-fit bg-purple-600/20 text-purple-400 border-purple-500/30">
-                      {prompt.prompt_categories.name}
-                    </Badge>
-                  )}
-                  <h3 className="font-semibold text-foreground line-clamp-2">{prompt.title}</h3>
-                  {(prompt.tags ?? []).length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-auto">
-                      {prompt.tags.map(tag => (
-                        <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
-                      ))}
+                    <div className="flex items-center gap-2 mb-2.5 text-[10px] font-bold uppercase tracking-wider text-portfolio-accent">
+                      <span>{prompt.prompt_categories.name}</span>
                     </div>
                   )}
-                  <Link to={`/bank-prompt/${prompt.id}`} className="mt-2">
-                    <Button variant="default" size="sm" className="w-full gap-2">
-                      <Eye className="w-4 h-4" /> View Details
-                    </Button>
-                  </Link>
+                  
+                  <h3 className="font-sora text-sm sm:text-base font-bold text-portfolio-highlight mb-3 line-clamp-2 group-hover:text-portfolio-accent transition-colors leading-tight">
+                    {prompt.title}
+                  </h3>
+                  
+                  <div className="mt-auto flex flex-col gap-3 pt-2 border-t border-portfolio-surface/30">
+                    {(prompt.tags ?? []).length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {prompt.tags.map(tag => (
+                          <span key={tag} className="text-[10px] px-2 py-1 rounded bg-portfolio-surface text-portfolio-highlight/90 font-medium">{tag}</span>
+                        ))}
+                      </div>
+                    )}
+                    <Link to={`/bank-prompt/${prompt.id}`} className="mt-2 w-full">
+                      <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
+                        <Eye className="w-4 h-4" /> View Details
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}

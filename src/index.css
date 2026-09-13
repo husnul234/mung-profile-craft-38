@@ -1,12 +1,15 @@
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
+    /* === WARNA SEMANTIC (status) === */
+    --clr-success:  #4CAF82;
+    --clr-warning:  #E8A838;
+    --clr-danger:   #E05252;
+    --clr-info:     #5B8DEF;
+
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
 
@@ -84,6 +87,8 @@
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
+
+
 
   .dark-blue {
     --background: 222 47% 11%;
@@ -189,46 +194,23 @@
     @apply text-foreground;
     background: hsl(var(--background));
     min-height: 100vh;
+    font-family: 'Manrope', sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Sora', sans-serif;
   }
 }
 
-/* Bento Grid System - Proper 2-column layout */
-.bento-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
+/* Reduced motion — wajib di semua file CSS */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
-.bento-grid > * {
-  min-width: 0; /* Prevent overflow */
-}
 
-.bento-full,
-.col-span-2 {
-  grid-column: span 2;
-}
-
-.bento-half,
-.col-span-1 {
-  grid-column: span 1;
-}
-
-/* Minimalist Card Styles */
-.expandable-section {
-  @apply bg-white/[0.03] rounded-xl overflow-hidden transition-all duration-200 border border-white/[0.06];
-}
-
-.expandable-header {
-  @apply flex items-center justify-between p-3 text-white cursor-pointer;
-}
-
-.expandable-content {
-  @apply bg-white/[0.02] overflow-hidden transition-all duration-200;
-}
-
-.app-card {
-  @apply rounded-xl overflow-hidden transition-all duration-200 hover:bg-white/[0.04];
-}
 
 .btn {
   @apply rounded-lg px-4 py-2 font-medium transition-all duration-200;

@@ -8,7 +8,7 @@ interface AppCardProps {
 
 export const AppCard = React.memo(({ imageUrl, alt }: AppCardProps) => {
   return (
-    <div className="app-card">
+    <div className="rounded-xl overflow-hidden transition-all duration-200 border border-border bg-card hover:shadow-sm">
       <img
         src={imageUrl}
         alt={alt}

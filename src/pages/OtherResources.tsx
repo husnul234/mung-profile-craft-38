@@ -33,7 +33,7 @@ const OtherResources = () => {
       </header>
       <main className="max-w-7xl mx-auto px-4 py-6">
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
             {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
           </div>
         ) : activeItems.length === 0 ? (
@@ -41,19 +41,19 @@ const OtherResources = () => {
         ) : (
           <>
             <p className="text-sm text-muted-foreground mb-6">{activeItems.length} resource tersedia</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
               {activeItems.map(item => {
                 const tier = item.access_tier ?? 'public';
                 const hasAccess = canAccessTier(tier, !!user, profile?.tier, isApproved);
                 return (
-                  <div key={item.id} className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow">
-                    <div className="relative w-full aspect-video bg-muted overflow-hidden">
+                  <div key={item.id} className="portfolio-theme font-manrope flex flex-col h-full group bg-transparent">
+                    <div className="relative w-full aspect-video bg-portfolio-surface/20 rounded-xl overflow-hidden mb-5 shrink-0 border border-portfolio-surface/50 transition-colors group-hover:border-portfolio-accent/50 shadow-sm">
                       {item.image_url ? (
-                        <img src={item.image_url} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                        <img src={item.image_url} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" loading="lazy" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center"><FolderOpen className="w-12 h-12 text-muted-foreground/40" /></div>
+                        <div className="w-full h-full flex items-center justify-center"><FolderOpen className="w-12 h-12 text-portfolio-accent opacity-30" /></div>
                       )}
-                      <MembershipBadge tier={tier} className="absolute top-2 left-2" />
+                      <MembershipBadge tier={tier} className="absolute top-2 left-2 z-10" />
                       {!hasAccess && (
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                           <div className="w-12 h-12 rounded-full bg-amber-500/90 flex items-center justify-center">
@@ -62,10 +62,10 @@ const OtherResources = () => {
                         </div>
                       )}
                     </div>
-                    <div className="p-4 flex flex-col flex-1 gap-2">
-                      <h3 className="font-semibold text-foreground line-clamp-2">{item.title}</h3>
-                      {item.description && <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>}
-                      <div className="mt-auto pt-2">
+                    <div className="flex flex-col flex-1 px-1">
+                      <h3 className="font-sora text-sm sm:text-base font-bold text-portfolio-highlight mb-3 line-clamp-2 group-hover:text-portfolio-accent transition-colors leading-tight">{item.title}</h3>
+                      {item.description && <p className="text-portfolio-highlight/70 text-sm line-clamp-2">{item.description}</p>}
+                      <div className="mt-auto pt-4 border-t border-portfolio-surface/30">
                         <ResourceAccessButton
                           accessTier={tier}
                           isLoggedIn={!!user}

@@ -53,16 +53,16 @@ const FreeApps = () => {
             <p className="text-sm text-muted-foreground mb-6">
               {activeApps.length} aplikasi tersedia
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
               {activeApps.map(app => {
                 const tier = app.access_tier ?? 'public';
                 const hasAccess = canAccessTier(tier, !!user, profile?.tier, isApproved);
                 return (
                 <div
                   key={app.id}
-                  className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow"
+                  className="portfolio-theme font-manrope flex flex-col h-full group bg-transparent"
                 >
-                  <div className="relative w-full aspect-video bg-muted overflow-hidden">
+                  <div className="relative w-full aspect-video bg-portfolio-surface/20 rounded-xl overflow-hidden mb-5 shrink-0 border border-portfolio-surface/50 transition-colors group-hover:border-portfolio-accent/50 shadow-sm">
                     {app.image_url ? (
                       <img src={app.image_url} alt={app.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
                     ) : (
@@ -75,24 +75,24 @@ const FreeApps = () => {
                         {app.price ? `Rp ${app.price.toLocaleString('id-ID')}` : 'BERBAYAR'}
                       </span>
                     )}
-                    <MembershipBadge tier={tier} className="absolute top-2 left-2" />
+                      <MembershipBadge tier={tier} className="absolute top-2 left-2 z-10" />
                   </div>
 
-                  <div className="p-4 flex flex-col flex-1 gap-2">
-                    <h3 className="font-semibold text-foreground line-clamp-2">{app.title}</h3>
+                  <div className="flex flex-col flex-1 px-1">
+                    <h3 className="font-sora text-sm sm:text-base font-bold text-portfolio-highlight mb-3 line-clamp-2 group-hover:text-portfolio-accent transition-colors leading-tight">{app.title}</h3>
                     {app.description && (
                       <div>
-                        <p className={`text-sm text-muted-foreground ${expandedId === app.id ? '' : 'line-clamp-2'}`}>{app.description}</p>
-                        <button onClick={() => setExpandedId(expandedId === app.id ? null : app.id)} className="text-xs text-primary hover:underline mt-1">
+                        <p className={`text-portfolio-highlight/70 text-sm mb-5 leading-relaxed ${expandedId === app.id ? '' : 'line-clamp-2'}`}>{app.description}</p>
+                        <button onClick={() => setExpandedId(expandedId === app.id ? null : app.id)} className="text-xs text-portfolio-accent hover:underline mt-1 font-semibold tracking-wider uppercase">
                           {expandedId === app.id ? 'Lebih sedikit' : 'Selengkapnya'}
                         </button>
                       </div>
                     )}
-                    <div className="flex flex-col gap-2 mt-auto pt-3">
+                    <div className="flex flex-col gap-3 mt-auto pt-4 border-t border-portfolio-surface/30">
                       {app.url && (
                         <a href={app.url} target="_blank" rel="noopener noreferrer"
                           onClick={() => trackClick('free_apps_page', 'app_preview', app.id, app.title)}
-                          className="inline-flex items-center justify-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md border border-border hover:bg-muted transition-colors">
+                          className="inline-flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider px-3 py-2 rounded-md border border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent transition-colors">
                           <ExternalLink className="w-3.5 h-3.5" /> Preview / Demo
                         </a>
                       )}

@@ -60,7 +60,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none min-h-[120px] p-3 focus:outline-none',
+        class: 'prose prose-sm dark:prose-invert text-foreground max-w-none min-h-[120px] p-3 focus:outline-none',
       },
     },
   });

@@ -2804,7 +2804,6 @@ export type Database = {
         }[]
       }
       expire_subscriptions: { Args: never; Returns: number }
-      export_table_data: { Args: { p_table: string }; Returns: Json }
       generate_referral_code: { Args: never; Returns: string }
       get_contest_leaderboard: {
         Args: { p_contest_id: string }

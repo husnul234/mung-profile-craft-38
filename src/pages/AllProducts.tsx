@@ -2,33 +2,20 @@ import { useState, useMemo } from 'react';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { useProducts } from '@/hooks/useProducts';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { AspectRatio } from '@/components/ui/aspect-ratio';
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
-import { ShoppingBag, ArrowLeft, Search, ShoppingCart, Lock, ExternalLink, ArrowRight, Download } from 'lucide-react';
-import { Link } from 'react-router-dom';
-
-const ITEMS_PER_PAGE = 9;
+import { ArrowLeft, Search, ShoppingCart, Lock, ExternalLink, ArrowRight, Download, ArrowUpRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useTheme } from '@/hooks/useTheme';
 
 const iconMap: Record<string, any> = { ShoppingCart, Lock, ExternalLink, ArrowRight, Download };
-const colorMap: Record<string, string> = {
-  green: 'bg-green-600 hover:bg-green-700 text-white',
-  blue: 'bg-blue-600 hover:bg-blue-700 text-white',
-  red: 'bg-red-600 hover:bg-red-700 text-white',
-  purple: 'bg-purple-600 hover:bg-purple-700 text-white',
-  orange: 'bg-orange-600 hover:bg-orange-700 text-white',
-  pink: 'bg-pink-600 hover:bg-pink-700 text-white',
-};
 
 const formatPrice = (price: number) =>
   new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(price);
 
-const AllProducts = () => {
+export default function AllProducts() {
+  const navigate = useNavigate();
   const { data: products, isLoading } = useProducts();
   const [search, setSearch] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  useTheme(); // to handle any global themes, though we override locally
 
   const filtered = useMemo(() => {
     if (!products) return [];
@@ -39,160 +26,125 @@ const AllProducts = () => {
     );
   }, [products, search]);
 
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-  const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
-
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
-    setCurrentPage(1);
-  };
-
   return (
-    <PublicLayout>
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
+    <PublicLayout hideMobileHeader>
+      <div className="portfolio-theme min-h-screen bg-portfolio-bg text-portfolio-highlight pb-24 font-manrope">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-12">
+          
+          <button 
+            onClick={() => navigate('/')}
+            className="md:hidden flex items-center gap-2 text-portfolio-highlight/70 hover:text-portfolio-highlight mb-8 transition-colors"
+          >
             <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <ShoppingBag className="w-6 h-6 text-amber-400" />
-          <h1 className="text-2xl font-bold text-foreground">Semua Produk</h1>
-        </div>
+            <span>Kembali</span>
+          </button>
 
-        {/* Search */}
-        <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Cari produk..."
-            value={search}
-            onChange={e => handleSearchChange(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-
-        {/* Count */}
-        {!isLoading && filtered.length > 0 && (
-          <p className="text-sm text-muted-foreground mb-4">
-            {filtered.length} produk ditemukan
-          </p>
-        )}
-
-        {/* Content */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-64 w-full rounded-xl" />
-            ))}
+          {/* Header Editorial */}
+          <div className="mb-10 pt-4">
+            <h1 className="font-sora text-4xl font-bold mb-4 tracking-tight">Produk Digital</h1>
+            <p className="text-lg opacity-80 max-w-2xl mb-8 leading-relaxed">
+              Koleksi premium tools, template, dan materi pembelajaran untuk meningkatkan produktivitas Anda.
+            </p>
+            
+            <div className="flex flex-wrap items-center justify-between gap-8 border-t border-portfolio-surface/30 pt-6">
+              <div className="flex gap-8">
+                <div className="flex flex-col gap-1">
+                  <span className="text-3xl font-sora font-bold">{products?.length || 0}</span>
+                  <span className="text-portfolio-accent uppercase tracking-wider text-xs font-bold">Produk Tersedia</span>
+                </div>
+              </div>
+              
+              {/* Search Box */}
+              <div className="relative w-full md:w-auto md:min-w-[300px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-portfolio-accent" />
+                <input
+                  type="text"
+                  placeholder="Cari produk..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  className="w-full bg-portfolio-surface/20 border border-portfolio-surface/50 text-portfolio-highlight placeholder:text-portfolio-accent/70 text-sm rounded-full pl-10 pr-4 py-2.5 focus:outline-none focus:border-portfolio-accent/50 transition-colors"
+                />
+              </div>
+            </div>
           </div>
-        ) : paginated.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
-              {paginated.map(product => {
+
+          {/* Grid Products (Match Portfolio Regular Grid) */}
+          {isLoading ? (
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-x-8 md:gap-y-12 animate-pulse mt-12 md:mt-16">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="w-full aspect-[4/3] rounded-xl bg-portfolio-surface/50" />
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="text-center py-32">
+              <p className="text-portfolio-accent text-lg mb-2">Tidak ada produk ditemukan.</p>
+              <p className="text-portfolio-highlight/50 text-sm">Coba gunakan kata kunci lain.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-x-8 md:gap-y-12 mt-12 md:mt-16">
+              {filtered.map((product, index) => {
                 const Icon = iconMap[product.button_icon as string] || ShoppingCart;
-                const btnColor = colorMap[product.button_color as string] || colorMap.green;
-                const isExpanded = expandedId === product.id;
-
+                
                 return (
-                  <div key={product.id} className="bg-card rounded-xl border border-border overflow-hidden shadow-md hover:shadow-lg transition-all duration-300 flex flex-col">
-                    <AspectRatio ratio={4 / 3}>
-                      <img
-                        src={product.image_url}
-                        alt={product.title}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
-                    </AspectRatio>
-
-                    <div className="p-4 flex flex-col flex-1 gap-2">
-                      <h3 className="font-bold text-sm text-foreground line-clamp-2">{product.title}</h3>
-
-                      {product.description && (
-                        <div>
-                          <p className={`text-xs text-muted-foreground ${isExpanded ? '' : 'line-clamp-2'}`}>
-                            {product.description}
-                          </p>
-                          {product.description.length > 80 && (
-                            <button
-                              onClick={() => setExpandedId(isExpanded ? null : product.id)}
-                              className="text-xs text-primary hover:underline mt-1"
-                            >
-                              {isExpanded ? 'Lebih sedikit' : 'Selengkapnya'}
-                            </button>
-                          )}
+                  <div 
+                    key={product.id} 
+                    className="flex flex-col group"
+                  >
+                    <div className="relative w-full aspect-[4/3] bg-portfolio-surface/20 rounded-xl overflow-hidden mb-5 border border-portfolio-surface/50 transition-colors group-hover:border-portfolio-accent/50 shadow-sm">
+                      {product.image_url ? (
+                        <img 
+                          src={product.image_url} 
+                          alt={product.title} 
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-portfolio-accent opacity-30">
+                          <ShoppingCart className="w-10 h-10" />
                         </div>
                       )}
-
-                      <div className="flex items-end justify-between gap-2 mt-auto pt-2">
-                        <div className="flex flex-col leading-tight">
-                          {product.original_price && product.original_price > 0 && (
-                            <span className="text-[10px] text-red-500 line-through">
-                              {formatPrice(product.original_price)}
-                            </span>
-                          )}
-                          {product.price && product.price > 0 && (
-                            <span className="text-sm font-bold text-foreground">
-                              {formatPrice(product.price)}
-                            </span>
-                          )}
-                        </div>
-                        <Button
-                          onClick={() => window.open(product.link, '_blank', 'noopener,noreferrer')}
-                          className={`${btnColor} h-8 px-3 text-[11px] font-bold flex-shrink-0`}
-                          size="sm"
+                    </div>
+                    
+                    <div className="flex flex-col flex-1 px-1">
+                      <div className="flex items-center gap-2 mb-2.5 text-[10px] font-bold uppercase tracking-wider text-portfolio-accent">
+                        <span>{product.original_price && product.original_price > 0 ? (
+                          <span className="line-through opacity-70 mr-1">{formatPrice(product.original_price)}</span>
+                        ) : null}</span>
+                        <span className="text-portfolio-highlight">
+                          {product.price && product.price > 0 ? formatPrice(product.price) : 'GRATIS'}
+                        </span>
+                      </div>
+                      
+                      <h3 className="font-sora text-sm sm:text-base font-bold mb-3 group-hover:text-portfolio-accent transition-colors line-clamp-2 leading-tight">
+                        {product.title}
+                      </h3>
+                      
+                      {product.description && (
+                        <p className="text-sm opacity-70 mb-5 line-clamp-2 leading-relaxed">
+                          {product.description}
+                        </p>
+                      )}
+                      
+                      <div className="mt-auto">
+                        <a 
+                          href={product.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-portfolio-highlight border-b border-portfolio-highlight/30 pb-1 hover:border-portfolio-highlight hover:text-portfolio-accent transition-all group/link"
                         >
-                          <Icon className="w-3.5 h-3.5 mr-1.5" />
-                          {product.button_text}
-                        </Button>
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>Dapatkan Sekarang</span>
+                          <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
+                        </a>
                       </div>
                     </div>
                   </div>
                 );
               })}
             </div>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="mt-8">
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                        className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                      />
-                    </PaginationItem>
-                    {Array.from({ length: totalPages }).map((_, i) => (
-                      <PaginationItem key={i}>
-                        <PaginationLink
-                          isActive={currentPage === i + 1}
-                          onClick={() => setCurrentPage(i + 1)}
-                          className="cursor-pointer"
-                        >
-                          {i + 1}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ))}
-                    <PaginationItem>
-                      <PaginationNext
-                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                        className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="bg-card rounded-lg border border-border p-8 text-center">
-            <p className="text-muted-foreground">
-              {search ? 'Tidak ada produk yang cocok dengan pencarian.' : 'Belum ada produk yang ditampilkan.'}
-            </p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </PublicLayout>
   );
-};
-
-export default AllProducts;
+}

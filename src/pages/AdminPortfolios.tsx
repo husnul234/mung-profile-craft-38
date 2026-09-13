@@ -144,6 +144,15 @@ export default function AdminPortfolios() {
     onError: (error: any) => toast.error(`Gagal: ${error.message}`),
   });
 
+  const toggleFeaturedMutation = useMutation({
+    mutationFn: async ({ id, is_featured }: { id: string; is_featured: boolean }) => {
+      const { error } = await supabase.from('portfolios' as any).update({ is_featured }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['portfolios'] }),
+    onError: (error: any) => toast.error(`Gagal: ${error.message}`),
+  });
+
   const reorderMutation = useMutation({
     mutationFn: async ({ id, newOrder }: { id: string; newOrder: number }) => {
       const { error } = await supabase.from('portfolios' as any).update({ order_index: newOrder }).eq('id', id);
@@ -216,8 +225,8 @@ export default function AdminPortfolios() {
 
         <ul className="space-y-3 overflow-hidden">
           {items?.map((item, index) => (
-            <li key={item.id} className={`border rounded-lg p-3 flex flex-col gap-2 overflow-hidden ${!item.is_active ? 'opacity-50' : ''}`}>
-              <div className="min-w-0">
+            <li key={item.id} className={`border border-border bg-card rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:shadow-sm ${!item.is_active ? 'opacity-50' : ''}`}>
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap mb-1">
                   {item.is_featured && <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />}
                   <p className="font-semibold text-sm break-words">{item.title}</p>
@@ -241,7 +250,10 @@ export default function AdminPortfolios() {
                   Order: {item.order_index} • {item.is_active ? 'Aktif' : 'Nonaktif'}
                 </p>
               </div>
-              <div className="flex justify-end gap-2 flex-wrap">
+              <div className="flex items-center justify-end gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+                <Button variant="outline" size="sm" className="text-xs hidden md:flex" onClick={() => toggleFeaturedMutation.mutate({ id: item.id, is_featured: !item.is_featured })}>
+                  {item.is_featured ? 'Hapus Unggulan' : 'Jadikan Unggulan'}
+                </Button>
                 <Button variant="outline" size="sm" className="text-xs" onClick={() => toggleActiveMutation.mutate({ id: item.id, is_active: !item.is_active })}>
                   {item.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                 </Button>
@@ -264,7 +276,7 @@ export default function AdminPortfolios() {
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingItem ? 'Edit Portfolio' : 'Tambah Portfolio'}</DialogTitle>
             <DialogDescription>{editingItem ? 'Update informasi karya.' : 'Tambahkan karya baru ke portfolio.'}</DialogDescription>

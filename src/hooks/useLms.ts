@@ -10,6 +10,9 @@ export interface LmsCourse {
   sale_url: string | null;
   order_index: number;
   is_active: boolean;
+  level?: string | null;
+  estimated_duration?: string | null;
+  category?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -26,6 +29,13 @@ export interface LmsModule {
   updated_at: string;
 }
 
+export interface LmsLessonAttachment {
+  name: string;
+  url: string;
+  size?: string;
+  type?: string;
+}
+
 export interface LmsLesson {
   id: string;
   course_id: string;
@@ -35,10 +45,23 @@ export interface LmsLesson {
   content_type: string;
   content: string | null;
   video_url: string | null;
+  duration_minutes?: number | null;
+  attachments?: LmsLessonAttachment[] | null;
+  is_free_preview?: boolean | null;
   order_index: number;
   is_active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface LmsProgress {
+  id: string;
+  user_id: string;
+  course_id: string;
+  lesson_id: string;
+  is_completed: boolean;
+  completed_at: string | null;
+  last_accessed_at: string | null;
 }
 
 export function useLmsCourses() {
@@ -62,6 +85,23 @@ export function useMyEnrollments() {
       const { data: userRes } = await supabase.auth.getUser();
       const uid = userRes.user?.id;
       if (!uid) return [];
+      
+      // Check tier
+      const { data: profile } = await supabase
+        .from('member_profiles')
+        .select('tier')
+        .eq('user_id', uid)
+        .maybeSingle();
+
+      const isVipOrPremium = profile?.tier === 'vip' || profile?.tier === 'premium';
+
+      if (isVipOrPremium) {
+        // Return all active course IDs
+        const { data: allCourses } = await supabase.from('lms_courses').select('id').eq('is_active', true);
+        return (allCourses || []).map((c: any) => c.id as string);
+      }
+
+      // Check explicit enrollments
       const { data, error } = await supabase
         .from('lms_enrollments')
         .select('course_id')
@@ -104,6 +144,21 @@ export function useLmsLessons(courseId: string | undefined) {
     },
   });
 }
+
+export function useAllLmsLessons() {
+  return useQuery({
+    queryKey: ['lms-all-lessons'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('lms_lessons')
+        .select('id, course_id, is_active, parent_lesson_id, title')
+        .eq('is_active', true);
+      if (error) throw error;
+      return (data || []) as { id: string; course_id: string; is_active: boolean; parent_lesson_id: string | null; title: string }[];
+    },
+  });
+}
+
 
 export function useLmsCourseMutations() {
   const queryClient = useQueryClient();
@@ -207,3 +262,208 @@ export function useLmsLessonMutations() {
 
   return { create, update, remove };
 }
+
+export function useCourseProgress(courseId: string | undefined) {
+  return useQuery({
+    queryKey: ['lms-progress', courseId],
+    enabled: !!courseId,
+    queryFn: async () => {
+      const { data: userRes } = await supabase.auth.getUser();
+      const uid = userRes.user?.id;
+      if (!uid) return [];
+      const { data, error } = await supabase
+        .from('lms_progress' as any)
+        .select('*')
+        .eq('user_id', uid)
+        .eq('course_id', courseId!);
+      if (error) {
+        console.warn('Error fetching lms_progress:', error.message);
+        return [];
+      }
+      return (data || []) as LmsProgress[];
+    },
+  });
+}
+
+export function useAllLmsProgress() {
+  return useQuery({
+    queryKey: ['lms-all-progress'],
+    queryFn: async () => {
+      const { data: userRes } = await supabase.auth.getUser();
+      const uid = userRes.user?.id;
+      if (!uid) return [];
+      const { data, error } = await supabase
+        .from('lms_progress' as any)
+        .select('*')
+        .eq('user_id', uid);
+      if (error) {
+        console.warn('Error fetching all lms_progress:', error.message);
+        return [];
+      }
+      return (data || []) as LmsProgress[];
+    },
+  });
+}
+
+export function useToggleLessonComplete() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({
+      courseId,
+      lessonId,
+      isCompleted,
+    }: {
+      courseId: string;
+      lessonId: string;
+      isCompleted: boolean;
+    }) => {
+      const { data: userRes } = await supabase.auth.getUser();
+      const uid = userRes.user?.id;
+      if (!uid) throw new Error('User not authenticated');
+
+      const { error } = await supabase.from('lms_progress' as any).upsert(
+        {
+          user_id: uid,
+          course_id: courseId,
+          lesson_id: lessonId,
+          is_completed: isCompleted,
+          completed_at: isCompleted ? new Date().toISOString() : null,
+          last_accessed_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,lesson_id' }
+      );
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['lms-progress', variables.courseId] });
+      queryClient.invalidateQueries({ queryKey: ['lms-all-progress'] });
+      toast({
+        title: variables.isCompleted ? 'Materi ditandai selesai! 🎉' : 'Status materi direset',
+      });
+    },
+    onError: (e: Error) => {
+      toast({ title: 'Gagal mengubah status', description: e.message, variant: 'destructive' });
+    },
+  });
+}
+
+export function useRecordLessonAccess() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ courseId, lessonId }: { courseId: string; lessonId: string }) => {
+      const { data: userRes } = await supabase.auth.getUser();
+      const uid = userRes.user?.id;
+      if (!uid) return;
+
+      await supabase.from('lms_progress' as any).upsert(
+        {
+          user_id: uid,
+          course_id: courseId,
+          lesson_id: lessonId,
+          last_accessed_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,lesson_id' }
+      );
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['lms-progress', variables.courseId] });
+    },
+  });
+}
+
+export function useReorderLmsModules() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (updates: { id: string; order_index: number }[]) => {
+      const { error } = await supabase.from('lms_modules' as any).upsert(updates);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['lms-modules'] });
+      toast({ title: 'Urutan modul berhasil disimpan', duration: 2000 });
+    },
+    onError: (e: Error) => toast({ title: 'Gagal', description: e.message, variant: 'destructive' }),
+  });
+}
+
+export function useReorderLmsLessons() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (updates: { id: string; order_index: number; module_id?: string | null; parent_lesson_id?: string | null }[]) => {
+      const { error } = await supabase.from('lms_lessons').upsert(updates);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['lms-lessons'] });
+      toast({ title: 'Urutan materi berhasil disimpan', duration: 2000 });
+    },
+    onError: (e: Error) => toast({ title: 'Gagal', description: e.message, variant: 'destructive' }),
+  });
+}
+
+export function useCourseProgressAdmin(courseId: string | undefined) {
+  return useQuery({
+    queryKey: ['admin-lms-progress', courseId],
+    enabled: !!courseId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('lms_progress' as any)
+        .select('*')
+        .eq('course_id', courseId!);
+      if (error) {
+        console.warn('Error fetching all lms_progress for admin:', error.message);
+        return [];
+      }
+      return (data || []) as LmsProgress[];
+    },
+  });
+}
+
+export function useResetCourseProgressAdmin() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ courseId, userId }: { courseId: string; userId: string }) => {
+      const { error } = await supabase
+        .from('lms_progress' as any)
+        .delete()
+        .eq('course_id', courseId)
+        .eq('user_id', userId);
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-lms-progress', variables.courseId] });
+      toast({ title: 'Progres siswa berhasil direset' });
+    },
+    onError: (e: Error) => {
+      toast({ title: 'Gagal mereset progres', description: e.message, variant: 'destructive' });
+    },
+  });
+}
+
+export function useCourseEnrollmentsAdmin(courseId: string | undefined) {
+  return useQuery({
+    queryKey: ['admin-lms-enrollments', courseId],
+    enabled: !!courseId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('lms_enrollments')
+        .select('*')
+        .eq('course_id', courseId!);
+      if (error) {
+        console.warn('Error fetching lms_enrollments for admin:', error.message);
+        return [];
+      }
+      return data as { id: string; user_id: string; course_id: string }[];
+    },
+  });
+}
+

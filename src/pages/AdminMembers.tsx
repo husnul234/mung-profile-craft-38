@@ -291,9 +291,9 @@ const AdminMembers = () => {
           <>
             <div className="space-y-3">
               {paginatedMembers.map(member => (
-                <div key={member.id} className="border rounded-lg p-3 space-y-3">
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                    <div className="min-w-0">
+                <div key={member.id} className="border border-border bg-card rounded-lg p-4 transition-all hover:shadow-sm space-y-3">
+                  <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                    <div className="min-w-0 flex-1">
                       <p className="font-semibold truncate">{member.full_name}</p>
                       <p className="text-xs text-muted-foreground truncate">{member.email || '-'}</p>
                       <p className="text-sm text-muted-foreground">{member.whatsapp || '-'}</p>

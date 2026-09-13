@@ -71,7 +71,7 @@ const SortableProductRow = ({ item, index, totalItems, onMoveUp, onMoveDown, onE
         </button>
       </TableCell>
       <TableCell>
-        <img src={item.image_url} alt={item.title} className="w-12 h-12 object-cover rounded" />
+        <img src={item.image_url} alt={item.title} className="w-12 h-12 object-cover rounded" loading="lazy" />
       </TableCell>
       <TableCell>
         <p className="font-medium text-sm">{item.title}</p>
@@ -477,6 +477,7 @@ const AdminProducts = () => {
                 src={item.image_url} 
                 alt={item.title} 
                 className="w-full h-48 object-cover"
+                loading="lazy"
               />
               <div className="p-4">
                 <p className="font-semibold mb-1">{item.title}</p>

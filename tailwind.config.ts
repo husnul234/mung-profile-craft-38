@@ -41,6 +41,10 @@ export default {
 					DEFAULT: 'hsl(var(--muted))',
 					foreground: 'hsl(var(--muted-foreground))'
 				},
+				info: 'var(--clr-info)',
+				success: 'var(--clr-success)',
+				warning: 'var(--clr-warning)',
+				danger: 'var(--clr-danger)',
 				accent: {
 					DEFAULT: 'hsl(var(--accent))',
 					foreground: 'hsl(var(--accent-foreground))'
@@ -75,6 +79,12 @@ export default {
 					dark: '#1E293B', 
 					DEFAULT: '#2563EB',
 					light: '#3B82F6',
+				},
+				portfolio: {
+					bg: '#222831',
+					surface: '#393E46',
+					accent: '#948979',
+					highlight: '#DFD0B8',
 				}
 			},
 			backgroundImage: {
@@ -123,6 +133,8 @@ export default {
 			},
 			fontFamily: {
 				sans: ['Inter', 'sans-serif'],
+				sora: ['Sora', 'sans-serif'],
+				manrope: ['Manrope', 'sans-serif'],
 			}
 		}
 	},

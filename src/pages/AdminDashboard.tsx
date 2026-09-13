@@ -1,9 +1,6 @@
-import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
-import { Eye, MousePointerClick, Clock, TrendingUp, Users, UserPlus, Download, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
+import { Eye, MousePointerClick, Clock, TrendingUp, Users, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -164,51 +161,9 @@ const AdminDashboard = () => {
     },
   });
 
-  const [isExporting, setIsExporting] = useState(false);
-
-  const handleExportDatabase = async () => {
-    setIsExporting(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('Sesi tidak ditemukan, silakan login ulang.');
-
-      const res = await fetch(
-        `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/export-all-database`,
-        { headers: { Authorization: `Bearer ${session.access_token}` } }
-      );
-
-      if (!res.ok) {
-        const msg = await res.text();
-        throw new Error(msg || 'Gagal mengunduh data.');
-      }
-
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `database-export-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast.success('Data database berhasil diunduh');
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
   return (
     <AdminLayout title="Admin Dashboard">
       <div className="space-y-8">
-        <div className="flex justify-end">
-          <Button onClick={handleExportDatabase} disabled={isExporting} variant="outline">
-            {isExporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
-            {isExporting ? 'Menyiapkan...' : 'Download All Database'}
-          </Button>
-        </div>
-
         {/* Stat cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <Card>

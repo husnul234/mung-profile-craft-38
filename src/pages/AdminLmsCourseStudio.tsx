@@ -1,0 +1,437 @@
+import React, { useState, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { AdminLayout } from '@/components/admin/AdminLayout';
+import {
+  useLmsCourses, useLmsModules, useLmsLessons,
+  useLmsCourseMutations, useLmsModuleMutations, useLmsLessonMutations,
+  useReorderLmsModules, useReorderLmsLessons,
+  useCourseProgressAdmin, useCourseEnrollmentsAdmin, useResetCourseProgressAdmin,
+  type LmsModule, type LmsLesson
+} from '@/hooks/useLms';
+import { useAdminMembersWithEmail } from '@/hooks/useAdminMembersWithEmail';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Progress } from '@/components/ui/progress';
+import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react';
+import { RichTextEditor } from '@/components/RichTextEditor';
+
+import {
+  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent
+} from '@dnd-kit/core';
+import {
+  arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { toast } from 'sonner';
+
+// --- Sortable Module Item ---
+function SortableModuleItem({
+  module,
+  lessons,
+  isActive,
+  onSelect,
+  onSelectLesson,
+  onAddLesson
+}: {
+  module: LmsModule;
+  lessons: LmsLesson[];
+  isActive: boolean;
+  onSelect: () => void;
+  onSelectLesson: (l: LmsLesson) => void;
+  onAddLesson: () => void;
+}) {
+  const [isExpanded, setIsExpanded] = useState(true);
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: 'mod-' + module.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+
+  return (
+    <div ref={setNodeRef} style={style} className={`border rounded-md mb-2 overflow-hidden shrink-0 bg-background ${isActive ? 'ring-1 ring-primary' : ''}`}>
+      <div className={`flex items-center gap-2 p-2 ${isActive ? 'bg-primary/10' : 'bg-muted/30'}`}>
+        <div {...attributes} {...listeners} className="cursor-grab p-1 hover:bg-muted rounded"><GripVertical className="w-4 h-4 text-muted-foreground" /></div>
+        <div className="flex-1 min-w-0 cursor-pointer flex items-center gap-2 pr-1" onClick={onSelect}>
+          <FolderOpen className="w-4 h-4 shrink-0 text-primary" />
+          <span className="font-semibold text-sm leading-tight line-clamp-2 flex-1" title={module.title || 'Modul Tanpa Judul'}>{module.title || 'Modul Tanpa Judul'}</span>
+          {!module.is_active && <Badge variant="secondary" className="text-[10px] shrink-0">Draft</Badge>}
+        </div>
+        <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }}>
+          {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+        </Button>
+      </div>
+      {isExpanded && (
+        <div className="p-2 space-y-1 bg-muted/5 border-t">
+          {lessons.length === 0 && <p className="text-xs text-muted-foreground p-1">Belum ada materi.</p>}
+          {lessons.map(l => (
+            <div key={l.id} className="flex items-start gap-2 p-1.5 rounded cursor-pointer hover:bg-muted text-sm group" onClick={() => onSelectLesson(l)}>
+              {l.content_type === 'video' ? <Video className="w-3 h-3 text-muted-foreground shrink-0 mt-1" /> : <FileText className="w-3 h-3 text-muted-foreground shrink-0 mt-1" />}
+              <span className="flex-1 leading-tight break-words">{l.title || 'Materi Tanpa Judul'}</span>
+              {!l.is_active && <Badge variant="outline" className="text-[8px] shrink-0">Draft</Badge>}
+            </div>
+          ))}
+          <Button variant="ghost" size="sm" className="w-full h-7 text-xs justify-start text-muted-foreground mt-1" onClick={onAddLesson}>
+            <Plus className="w-3 h-3 mr-1" /> Tambah Materi
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AdminLmsCourseStudio() {
+  const { courseId } = useParams();
+  const navigate = useNavigate();
+  
+  const { data: courses, isLoading: loadingCourses } = useLmsCourses();
+  const course = courses?.find(c => c.id === courseId);
+
+  const { data: modules = [], isLoading: loadingModules } = useLmsModules(courseId);
+  const { data: lessons = [], isLoading: loadingLessons } = useLmsLessons(courseId);
+  
+  // Analitik & Peserta Hooks
+  const { data: progressRecords = [] } = useCourseProgressAdmin(courseId);
+  const { data: explicitEnrollments = [] } = useCourseEnrollmentsAdmin(courseId);
+  const { data: allMembers = [] } = useAdminMembersWithEmail();
+  const resetProgress = useResetCourseProgressAdmin();
+
+  const { create: createModule, update: updateModule, remove: removeModule } = useLmsModuleMutations();
+  const { create: createLesson, update: updateLesson, remove: removeLesson } = useLmsLessonMutations();
+  const reorderModules = useReorderLmsModules();
+
+  const [activeItem, setActiveItem] = useState<{ type: 'course' | 'module' | 'lesson'; id?: string; data?: any }>({ type: 'course' });
+  const [editorData, setEditorData] = useState<any>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  React.useEffect(() => {
+    if (activeItem.type === 'course' && course) setEditorData({ ...course });
+    else if (activeItem.type === 'module' && activeItem.data) setEditorData({ ...activeItem.data });
+    else if (activeItem.type === 'lesson' && activeItem.data) setEditorData({ ...activeItem.data });
+    else setEditorData(null);
+  }, [activeItem, course]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleDragEndModules = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      const oldIndex = modules.findIndex(m => 'mod-' + m.id === active.id);
+      const newIndex = modules.findIndex(m => 'mod-' + m.id === over.id);
+      const newOrder = arrayMove(modules, oldIndex, newIndex);
+      
+      const updates = newOrder.map((m, idx) => ({ id: m.id, order_index: idx }));
+      reorderModules.mutate(updates);
+    }
+  };
+
+  const handleSave = () => {
+    if (!editorData) return;
+    if (activeItem.type === 'module') {
+      if (editorData.id) updateModule.mutate(editorData);
+      else createModule.mutate(editorData, { onSuccess: () => setActiveItem({ type: 'course' }) });
+    } else if (activeItem.type === 'lesson') {
+      if (editorData.id) updateLesson.mutate(editorData);
+      else createLesson.mutate(editorData, { onSuccess: () => setActiveItem({ type: 'course' }) });
+    }
+  };
+
+  const handleDelete = () => {
+    if (!editorData || !editorData.id) return;
+    if (confirm('Yakin ingin menghapus item ini permanen?')) {
+      if (activeItem.type === 'module') removeModule.mutate(editorData.id, { onSuccess: () => setActiveItem({ type: 'course' }) });
+      else if (activeItem.type === 'lesson') removeLesson.mutate(editorData.id, { onSuccess: () => setActiveItem({ type: 'course' }) });
+    }
+  };
+
+  const onSelectFromMenu = (type: any, data: any, id: string) => {
+    setActiveItem({ type, data, id });
+    setMobileMenuOpen(false);
+  };
+
+  const sortedModules = [...modules].sort((a, b) => a.order_index - b.order_index);
+
+  // Analitik & Peserta Data
+  const analyticsData = useMemo(() => {
+    const enrolledUserIds = new Set(explicitEnrollments.map(e => e.user_id));
+    const totalLessons = lessons.length;
+    
+    // Gabungkan pengguna VIP/Premium dan mereka yang secara eksplisit Enroll / punya progres
+    const usersWithAccess = allMembers.filter(m => 
+      m.tier === 'vip' || m.tier === 'premium' || enrolledUserIds.has(m.user_id) || progressRecords.some(p => p.user_id === m.user_id)
+    );
+
+    const students = usersWithAccess.map(u => {
+      const uProgress = progressRecords.filter(p => p.user_id === u.user_id && p.is_completed);
+      const completedCount = uProgress.length;
+      const percent = totalLessons > 0 ? Math.min(100, Math.round((completedCount / totalLessons) * 100)) : 0;
+      return { ...u, completedCount, percent };
+    });
+
+    const activeStudents = students.filter(s => s.completedCount > 0).length;
+    const avgPercent = students.length > 0 
+      ? Math.round(students.reduce((acc, s) => acc + s.percent, 0) / students.length)
+      : 0;
+
+    return { totalLessons, students, activeStudents, avgPercent };
+  }, [lessons, explicitEnrollments, allMembers, progressRecords]);
+
+  if (loadingCourses || loadingModules || loadingLessons) {
+    return <AdminLayout title="Studio"><Skeleton className="w-full h-[calc(100vh-100px)]" /></AdminLayout>;
+  }
+
+  if (!course) {
+    return <AdminLayout title="Error"><div className="p-8 text-center">Kursus tidak ditemukan.</div></AdminLayout>;
+  }
+
+  const CurriculumTree = (
+    <>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndModules}>
+        <SortableContext items={sortedModules.map(m => 'mod-' + m.id)} strategy={verticalListSortingStrategy}>
+          {sortedModules.map(mod => {
+            const modLessons = lessons.filter(l => l.module_id === mod.id && !l.parent_lesson_id).sort((a,b) => a.order_index - b.order_index);
+            return (
+              <SortableModuleItem
+                key={mod.id}
+                module={mod}
+                lessons={modLessons}
+                isActive={activeItem.type === 'module' && activeItem.data?.id === mod.id}
+                onSelect={() => onSelectFromMenu('module', mod, mod.id)}
+                onSelectLesson={(l) => onSelectFromMenu('lesson', l, l.id)}
+                onAddLesson={() => onSelectFromMenu('lesson', { course_id: course.id, module_id: mod.id, title: '', content_type: 'text', content: '', is_active: true, order_index: modLessons.length }, 'new')}
+              />
+            );
+          })}
+        </SortableContext>
+      </DndContext>
+      {sortedModules.length === 0 && (
+        <div className="text-center p-8 text-sm text-muted-foreground border-2 border-dashed rounded-lg mt-4">
+          Belum ada modul.<br/>Buat modul pertama Anda.
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <AdminLayout title={`Studio: ${course.title}`}>
+      <div className="flex flex-col h-[calc(100vh-80px)] -m-6 bg-muted/20 overflow-hidden">
+        {/* Topbar */}
+        <div className="h-14 border-b bg-background flex items-center justify-between px-4 shrink-0">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/admin/lms')} className="hidden md:flex"><ChevronLeft className="w-5 h-5" /></Button>
+            
+            {/* Mobile Nav Trigger */}
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="icon" className="md:hidden"><Menu className="w-5 h-5" /></Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[85vw] p-0 flex flex-col">
+                <SheetHeader className="p-4 border-b text-left">
+                  <SheetTitle className="text-sm font-bold truncate">Kurikulum Kursus</SheetTitle>
+                </SheetHeader>
+                <div className="flex-1 overflow-y-auto p-4 bg-muted/10">
+                  {CurriculumTree}
+                </div>
+              </SheetContent>
+            </Sheet>
+
+            <div>
+              <h1 className="font-semibold text-sm leading-none line-clamp-1">{course.title}</h1>
+              <p className="text-xs text-muted-foreground mt-1 hidden md:block">LMS Studio Workspace</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setActiveItem({ type: 'course' })} className="hidden sm:flex">Setting</Button>
+            <Button variant="default" size="sm" onClick={() => onSelectFromMenu('module', { course_id: course.id, title: '', order_index: modules.length, is_active: true }, 'new')}>
+              <Plus className="w-4 h-4 sm:mr-1" /> <span className="hidden sm:inline">Modul Baru</span>
+            </Button>
+          </div>
+        </div>
+
+        <Tabs defaultValue="curriculum" className="flex-1 flex flex-col min-h-0">
+          <div className="bg-background px-4 pt-2 border-b overflow-x-auto">
+            <TabsList>
+              <TabsTrigger value="curriculum">Kurikulum & Materi</TabsTrigger>
+              <TabsTrigger value="students">Peserta & Analitik</TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="curriculum" className="flex-1 flex flex-col md:flex-row min-h-0 m-0 data-[state=inactive]:hidden">
+            {/* Left Pane: Curriculum Tree (Desktop) */}
+            <div className="w-[220px] border-r bg-background hidden md:flex flex-col overflow-y-auto p-3 shrink-0">
+              {CurriculumTree}
+            </div>
+
+            {/* Right Pane: Editor Workspace */}
+            <div className="flex-1 bg-background overflow-y-auto relative p-4 md:p-8 pb-32">
+              {editorData ? (
+                <div className="max-w-5xl mx-auto">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 pb-4 border-b gap-4">
+                    <h2 className="text-xl font-bold">
+                      {activeItem.type === 'course' ? 'Pengaturan Kursus' : activeItem.type === 'module' ? (editorData.id ? 'Edit Modul' : 'Modul Baru') : (editorData.id ? 'Edit Materi' : 'Materi Baru')}
+                    </h2>
+                    <div className="flex items-center gap-2 self-end sm:self-auto">
+                      {editorData.id && activeItem.type !== 'course' && (
+                        <Button variant="ghost" size="sm" className="text-destructive" onClick={handleDelete}><Trash2 className="w-4 h-4 md:mr-1"/> <span className="hidden md:inline">Hapus</span></Button>
+                      )}
+                      {activeItem.type !== 'course' && (
+                        <Button size="sm" onClick={handleSave}><Save className="w-4 h-4 mr-1"/> Simpan</Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {activeItem.type === 'course' && (
+                    <div className="text-muted-foreground text-sm space-y-4">
+                      <p>Pengaturan utama kursus (Cover, Deskripsi, dll) dapat diakses dari halaman utama LMS.</p>
+                      <Button variant="outline" onClick={() => navigate('/admin/lms')}>Kembali ke Daftar Kursus</Button>
+                    </div>
+                  )}
+
+                  {activeItem.type === 'module' && (
+                    <div className="space-y-4">
+                      <div><Label>Judul Modul</Label><Input value={editorData.title || ''} onChange={e => setEditorData({...editorData, title: e.target.value})} placeholder="Contoh: Bab 1 - Pendahuluan" className="text-lg font-medium" /></div>
+                      <div><Label>Deskripsi (Opsional)</Label><RichTextEditor content={editorData.description || ''} onChange={html => setEditorData({...editorData, description: html})} /></div>
+                      <div className="flex items-center gap-2 mt-4 pt-4 border-t"><Switch checked={editorData.is_active} onCheckedChange={v => setEditorData({...editorData, is_active: v})} /><Label>Publikasikan Modul (Aktif)</Label></div>
+                    </div>
+                  )}
+
+                  {activeItem.type === 'lesson' && (
+                    <div className="space-y-5">
+                      <div><Label>Judul Materi</Label><Input value={editorData.title || ''} onChange={e => setEditorData({...editorData, title: e.target.value})} placeholder="Judul materi..." className="text-lg font-medium" /></div>
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div><Label>Tipe Konten</Label>
+                          <Select value={editorData.content_type || 'text'} onValueChange={v => setEditorData({...editorData, content_type: v})}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent><SelectItem value="text">Teks / Artikel</SelectItem><SelectItem value="video">Video</SelectItem></SelectContent>
+                          </Select>
+                        </div>
+                        <div><Label>Durasi Estimasi (Menit)</Label><Input type="number" value={editorData.duration_minutes || ''} onChange={e => setEditorData({...editorData, duration_minutes: parseInt(e.target.value) || 0})} placeholder="Misal: 15" /></div>
+                      </div>
+
+                      {editorData.content_type === 'video' && (
+                        <div><Label>URL Video (YouTube / Vimeo / MP4)</Label><Input value={editorData.video_url || ''} onChange={e => setEditorData({...editorData, video_url: e.target.value})} placeholder="https://youtube.com/..." /></div>
+                      )}
+
+                      <div><Label>{editorData.content_type === 'video' ? 'Catatan / Ringkasan Materi' : 'Isi Materi (Artikel)'}</Label>
+                        <div className="border rounded-md mt-1 overflow-hidden">
+                          <RichTextEditor content={editorData.content || ''} onChange={html => setEditorData({...editorData, content: html})} />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between mt-4 pt-4 border-t gap-4">
+                        <div className="flex items-center gap-2"><Switch checked={editorData.is_active} onCheckedChange={v => setEditorData({...editorData, is_active: v})} /><Label>Publikasikan Materi</Label></div>
+                        <div className="flex items-center gap-2"><Switch checked={editorData.is_free_preview || false} onCheckedChange={v => setEditorData({...editorData, is_free_preview: v})} /><Label>Gratis Preview</Label></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="h-full flex items-center justify-center text-muted-foreground flex-col">
+                  <Video className="w-12 h-12 mb-4 opacity-20" />
+                  <p className="text-center px-4">Pilih modul atau materi dari panel kurikulum untuk mulai mengedit.</p>
+                  <Button variant="outline" className="mt-4 md:hidden" onClick={() => setMobileMenuOpen(true)}>Buka Kurikulum</Button>
+                </div>
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="students" className="flex-1 overflow-y-auto m-0 p-4 md:p-6 bg-background data-[state=inactive]:hidden">
+            <div className="max-w-5xl mx-auto space-y-6">
+              
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div className="border rounded-xl p-4 shadow-sm bg-card">
+                  <p className="text-sm text-muted-foreground mb-1">Total Peserta Akses</p>
+                  <p className="text-3xl font-bold">{analyticsData.students.length}</p>
+                </div>
+                <div className="border rounded-xl p-4 shadow-sm bg-card">
+                  <p className="text-sm text-muted-foreground mb-1">Peserta Aktif Belajar</p>
+                  <p className="text-3xl font-bold">{analyticsData.activeStudents}</p>
+                </div>
+                <div className="border rounded-xl p-4 shadow-sm bg-card">
+                  <p className="text-sm text-muted-foreground mb-1">Rata-rata Penyelesaian</p>
+                  <p className="text-3xl font-bold">{analyticsData.avgPercent}%</p>
+                </div>
+              </div>
+
+              <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
+                <div className="p-4 border-b bg-muted/20 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                  <div>
+                    <h3 className="font-semibold text-lg">Daftar Progres Peserta</h3>
+                    <p className="text-sm text-muted-foreground">Termasuk member Tier Premium/VIP dan peserta khusus.</p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => navigate('/admin/members')}>Ke Manajemen Member Global</Button>
+                </div>
+                
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left bg-muted/10 text-muted-foreground">
+                        <th className="p-3 font-medium">Peserta</th>
+                        <th className="p-3 font-medium">Status Akses</th>
+                        <th className="p-3 font-medium">Progres Belajar</th>
+                        <th className="p-3 font-medium text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {analyticsData.students.length === 0 ? (
+                        <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">Belum ada data peserta untuk kursus ini.</td></tr>
+                      ) : (
+                        analyticsData.students.map(student => (
+                          <tr key={student.user_id} className="border-b last:border-0 hover:bg-muted/5">
+                            <td className="p-3">
+                              <p className="font-medium">{student.full_name || 'Tanpa Nama'}</p>
+                              <p className="text-xs text-muted-foreground">{student.email}</p>
+                            </td>
+                            <td className="p-3">
+                              {student.tier === 'vip' || student.tier === 'premium' ? (
+                                <Badge variant="secondary" className="bg-amber-100 text-amber-800 border-amber-200">Tier {student.tier.toUpperCase()}</Badge>
+                              ) : (
+                                <Badge variant="outline">Akses Khusus</Badge>
+                              )}
+                            </td>
+                            <td className="p-3 min-w-[200px]">
+                              <div className="flex items-center gap-3">
+                                <Progress value={student.percent} className="h-2 flex-1" />
+                                <span className="text-xs font-medium w-8 text-right">{student.percent}%</span>
+                              </div>
+                              <p className="text-[10px] text-muted-foreground mt-1">{student.completedCount} / {analyticsData.totalLessons} Materi Selesai</p>
+                            </td>
+                            <td className="p-3 text-right">
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="text-destructive h-8 px-2"
+                                onClick={() => {
+                                  if (confirm(`Yakin ingin me-reset 0% progres belajar untuk ${student.full_name}?`)) {
+                                    resetProgress.mutate({ courseId: course.id, userId: student.user_id });
+                                  }
+                                }}
+                                disabled={student.completedCount === 0 || resetProgress.isPending}
+                                title="Reset Progres Belajar"
+                              >
+                                <RefreshCw className={`w-3 h-3 md:mr-2 ${resetProgress.isPending ? 'animate-spin' : ''}`} />
+                                <span className="hidden md:inline">Reset</span>
+                              </Button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </AdminLayout>
+  );
+}

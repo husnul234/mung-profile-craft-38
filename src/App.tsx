@@ -37,6 +37,7 @@ import MemberDashboard from "./pages/MemberDashboard";
 import MemberPromoMaterials from "./pages/MemberPromoMaterials";
 import MemberMaterialDetail from "./pages/MemberMaterialDetail";
 import AdminLmsCourses from "./pages/AdminLmsCourses";
+import AdminLmsCourseStudio from "./pages/AdminLmsCourseStudio";
 import MemberLms from "./pages/MemberLms";
 import MemberLmsLesson from "./pages/MemberLmsLesson";
 import MemberAffiliate from "./pages/MemberAffiliate";
@@ -126,6 +127,7 @@ const App = () => (
           <Route path="/admin/private-class-students" element={<Navigate to="/admin/private-classes" replace />} />
           <Route path="/member/private-class" element={<MemberPrivateClass />} />
           <Route path="/admin/lms" element={<AdminLmsCourses />} />
+          <Route path="/admin/lms/:courseId" element={<AdminLmsCourseStudio />} />
           <Route path="/admin/lms-students" element={<Navigate to="/admin/members" replace />} />
           <Route path="/lms" element={<Navigate to="/member/lms" replace />} />
           <Route path="/lms/login" element={<Navigate to="/member/login" replace />} />

@@ -78,13 +78,13 @@ const Tutorials = () => {
         )}
 
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
             {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-72 rounded-xl" />)}
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">Tidak ada tutorial ditemukan.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
             {filtered.map(tutorial => {
               const thumbnail = tutorial.thumbnail_url || getYouTubeThumbnail(tutorial.url);
               const tier = tutorial.access_tier ?? 'public';
@@ -92,16 +92,16 @@ const Tutorials = () => {
 
               const cardInner = (
                 <>
-                  <div className="relative w-full aspect-video bg-muted overflow-hidden">
+                  <div className="relative w-full aspect-video bg-portfolio-surface/20 rounded-xl overflow-hidden mb-5 shrink-0 border border-portfolio-surface/50 transition-colors group-hover:border-portfolio-accent/50 shadow-sm">
                     {thumbnail ? (
-                      <img src={thumbnail} alt={tutorial.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                      <img src={thumbnail} alt={tutorial.title} className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" loading="lazy" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl">🎬</div>
+                      <div className="w-full h-full flex items-center justify-center text-4xl opacity-50">🎬</div>
                     )}
                     {hasAccess ? (
                       <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <div className="w-14 h-14 rounded-full bg-red-600 flex items-center justify-center">
-                          <Play className="w-6 h-6 text-white fill-white ml-0.5" />
+                        <div className="w-14 h-14 rounded-full bg-portfolio-accent flex items-center justify-center">
+                          <Play className="w-6 h-6 text-portfolio-bg fill-portfolio-bg ml-0.5" />
                         </div>
                       </div>
                     ) : (
@@ -111,33 +111,40 @@ const Tutorials = () => {
                         </div>
                       </div>
                     )}
-                    <MembershipBadge tier={tier} className="absolute top-2 left-2" />
+                    <MembershipBadge tier={tier} className="absolute top-2 left-2 z-10" />
 
                     {tutorial.duration && (
-                      <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-white text-xs flex items-center gap-1">
+                      <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-portfolio-surface/90 text-portfolio-highlight text-xs flex items-center gap-1 border border-portfolio-surface">
                         <Clock className="w-3 h-3" />{tutorial.duration}
                       </div>
                     )}
                   </div>
-                  <div className="p-4 flex flex-col flex-1 gap-2">
-                    <h3 className="font-semibold text-foreground line-clamp-2 group-hover:text-primary transition-colors">{tutorial.title}</h3>
-                    <div className="flex items-center gap-2 mt-auto">
-                      <Badge variant="secondary" className="text-xs">
-                        <Monitor className="w-3 h-3 mr-1" />{tutorial.platform || 'YouTube'}
-                      </Badge>
-                      <ExternalLink className="w-3.5 h-3.5 text-muted-foreground ml-auto" />
+                  
+                  <div className="flex flex-col flex-1 px-1">
+                    <div className="flex items-center gap-2 mb-2.5 text-[10px] font-bold uppercase tracking-wider text-portfolio-accent">
+                      <span>{tutorial.platform || 'YouTube'}</span>
                     </div>
-                    {!hasAccess && (
-                      <div className="pt-2">
-                        <ResourceAccessButton
-                          accessTier={tier}
-                          isLoggedIn={!!user}
-                          memberTier={profile?.tier}
-                          isApproved={isApproved}
-                        />
-                      </div>
-                    )}
-
+                    
+                    <h3 className="font-sora text-sm sm:text-base font-bold text-portfolio-highlight mb-3 line-clamp-2 group-hover:text-portfolio-accent transition-colors leading-tight">
+                      {tutorial.title}
+                    </h3>
+                    
+                    <div className="mt-auto pt-2 border-t border-portfolio-surface/30">
+                      {!hasAccess ? (
+                        <div className="pt-2">
+                          <ResourceAccessButton
+                            accessTier={tier}
+                            isLoggedIn={!!user}
+                            memberTier={profile?.tier}
+                            isApproved={isApproved}
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 text-portfolio-highlight/70 text-sm">
+                          <ExternalLink className="w-4 h-4" /> Tonton Video
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </>
               );
@@ -145,11 +152,11 @@ const Tutorials = () => {
               return hasAccess ? (
                 <a key={tutorial.id} href={tutorial.url} target="_blank" rel="noopener noreferrer"
                   onClick={() => trackClick('tutorials_page', 'tutorial_click', tutorial.id, tutorial.title)}
-                  className="rounded-xl border bg-card overflow-hidden flex flex-col group hover:shadow-lg transition-shadow">
+                  className="portfolio-theme font-manrope flex flex-col h-full group bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portfolio-accent rounded-xl">
                   {cardInner}
                 </a>
               ) : (
-                <div key={tutorial.id} className="rounded-xl border bg-card overflow-hidden flex flex-col group">
+                <div key={tutorial.id} className="portfolio-theme font-manrope flex flex-col h-full group bg-transparent">
                   {cardInner}
                 </div>
               );
