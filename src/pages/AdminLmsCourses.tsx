@@ -15,7 +15,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { GraduationCap, Plus, Pencil, Trash2, LayoutDashboard } from 'lucide-react';
+import { GraduationCap, Plus, Pencil, Trash2, LayoutDashboard, ExternalLink } from 'lucide-react';
 
 const AdminLmsCourses = () => {
   const navigate = useNavigate();
@@ -68,10 +68,15 @@ const AdminLmsCourses = () => {
                   </div>
                 </div>
                 
-                <div className="mt-auto flex items-center justify-between pt-4 border-t">
-                  <Button variant="default" onClick={() => navigate('/admin/lms/' + c.id)}>
-                    <LayoutDashboard className="w-4 h-4 mr-2" /> Buka Studio
-                  </Button>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 border-t">
+                  <div className="flex items-center gap-2">
+                    <Button variant="default" size="sm" onClick={() => navigate('/admin/lms/' + c.id)}>
+                      <LayoutDashboard className="w-4 h-4 mr-1.5" /> Buka Studio
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => window.open('/kelas/' + c.id, '_blank')}>
+                      <ExternalLink className="w-3.5 h-3.5 mr-1" /> Halaman Publik
+                    </Button>
+                  </div>
                   <div className="flex items-center gap-1">
                     <Button variant="ghost" size="icon" onClick={() => openEdit(c)}><Pencil className="w-4 h-4 text-muted-foreground hover:text-foreground" /></Button>
                     <AlertDialog>
@@ -108,8 +113,19 @@ const AdminLmsCourses = () => {
               <div><Label>Level / Tingkat</Label><Input value={dialog.course?.level || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, level: e.target.value } }))} placeholder="Misal: Pemula" /></div>
             </div>
 
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label>Kategori (opsional)</Label><Input value={dialog.course?.category || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, category: e.target.value } }))} placeholder="Misal: AI & No-Code" /></div>
+              <div><Label>Badge Tag (opsional)</Label><Input value={dialog.course?.badge_tag || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, badge_tag: e.target.value } }))} placeholder="Misal: Best Seller / Populer" /></div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label>Harga Coret / Normal (Rp)</Label><Input type="number" value={dialog.course?.original_price ?? ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, original_price: e.target.value ? parseFloat(e.target.value) : null } }))} placeholder="Misal: 890000" /></div>
+              <div><Label>Harga Promo / Jual (Rp)</Label><Input type="number" value={dialog.course?.price ?? ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, price: e.target.value ? parseFloat(e.target.value) : 0 } }))} placeholder="0 untuk Gratis" /></div>
+            </div>
+
+            <div><Label>URL Video Trailer / Demo (YouTube)</Label><Input value={dialog.course?.trailer_video_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, trailer_video_url: e.target.value } }))} placeholder="https://youtube.com/watch?v=..." /></div>
             <div><Label>URL Gambar Cover (opsional)</Label><Input value={dialog.course?.image_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, image_url: e.target.value } }))} placeholder="https://..." /></div>
-            <div><Label>URL Halaman Penjualan (opsional)</Label><Input value={dialog.course?.sale_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, sale_url: e.target.value } }))} placeholder="Bila user non-akses klik kursus" /></div>
+            <div><Label>URL Halaman Penjualan / Checkout (opsional)</Label><Input value={dialog.course?.sale_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, sale_url: e.target.value } }))} placeholder="Misal Lynk.id / checkout link" /></div>
 
             <div className="flex items-center justify-between pt-2 border-t mt-4">
               <div className="flex items-center gap-2"><Switch checked={dialog.course?.is_active !== false} onCheckedChange={v => setDialog(p => ({ ...p, course: { ...p.course!, is_active: v } }))} /><Label>Status Aktif</Label></div>

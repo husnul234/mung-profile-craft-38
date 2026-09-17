@@ -3,7 +3,7 @@ import { ProfileHeader } from '@/components/ProfileHeader';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
-import { ExternalLink, Users, Briefcase, BookOpen, Bot } from 'lucide-react';
+import { ExternalLink, Users, Briefcase, BookOpen, Bot, GraduationCap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAffiliateTracking } from '@/hooks/useAffiliateTracking';
 
@@ -65,6 +65,22 @@ const Index = () => {
                 <div className="flex-1">
                   <p className="text-sm font-bold">My Portfolio</p>
                   <p className="text-[11px] text-white/90">50+ karya digital — web, app, AI tools untuk klien & publik</p>
+                </div>
+                <ExternalLink className="w-4 h-4 text-white/70 shrink-0" />
+              </button>
+              <button
+                onClick={() => navigate('/kelas')}
+                className="w-full flex items-center gap-3 p-4 rounded-xl bg-gradient-to-br from-blue-600/90 to-indigo-600/80 text-white shadow-lg hover:shadow-xl transition-shadow text-left lg:col-span-2"
+              >
+                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                  <GraduationCap className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-bold">Kelas Online &amp; Bootcamp</p>
+                    <span className="bg-white/20 text-[10px] px-2 py-0.5 rounded-full font-semibold">Ada Free Demo</span>
+                  </div>
+                  <p className="text-[11px] text-white/90">Silabus terstruktur Claude Code, AI No-Code Apps &amp; EduTech praktis</p>
                 </div>
                 <ExternalLink className="w-4 h-4 text-white/70 shrink-0" />
               </button>

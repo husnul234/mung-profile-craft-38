@@ -13,6 +13,14 @@ export interface LmsCourse {
   level?: string | null;
   estimated_duration?: string | null;
   category?: string | null;
+  price?: number | null;
+  original_price?: number | null;
+  trailer_video_url?: string | null;
+  key_points?: string[] | null;
+  target_audience?: string[] | null;
+  tools_used?: string[] | null;
+  badge_tag?: string | null;
+  slug?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -74,6 +82,43 @@ export function useLmsCourses() {
         .order('order_index');
       if (error) throw error;
       return data as unknown as LmsCourse[];
+    },
+  });
+}
+
+export function usePublicLmsCourse(courseIdOrSlug: string | undefined) {
+  return useQuery({
+    queryKey: ['public-lms-course', courseIdOrSlug],
+    enabled: !!courseIdOrSlug,
+    queryFn: async () => {
+      if (!courseIdOrSlug) return null;
+      // Try by ID first, then fallback to slug
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseIdOrSlug);
+      let query = supabase.from('lms_courses').select('*');
+      if (isUuid) {
+        query = query.eq('id', courseIdOrSlug);
+      } else {
+        query = query.eq('slug', courseIdOrSlug);
+      }
+      const { data, error } = await query.maybeSingle();
+      if (error) throw error;
+      return data as unknown as LmsCourse | null;
+    },
+  });
+}
+
+export function useCourseEnrollmentCount(courseId: string | undefined) {
+  return useQuery({
+    queryKey: ['course-enrollment-count', courseId],
+    enabled: !!courseId,
+    queryFn: async () => {
+      if (!courseId) return 0;
+      const { count, error } = await supabase
+        .from('lms_enrollments')
+        .select('*', { count: 'exact', head: true })
+        .eq('course_id', courseId);
+      if (error) return 0;
+      return count || 0;
     },
   });
 }

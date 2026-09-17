@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Home, Briefcase, ShoppingBag, BookOpen, Bot, Video, Sparkles, AppWindow,
+  Home, Briefcase, ShoppingBag, GraduationCap, BookOpen, Bot, Video, Sparkles, AppWindow,
   FolderOpen, Users, Moon, Sun, Youtube, Facebook, Instagram, MessageCircle, AtSign,
 } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
@@ -14,6 +14,7 @@ const NAV_GROUPS = [
       { label: 'Beranda', icon: Home, path: '/' },
       { label: 'Portfolio', icon: Briefcase, path: '/portfolio' },
       { label: 'Produk Digital', icon: ShoppingBag, path: '/products' },
+      { label: 'Kelas Online', icon: GraduationCap, path: '/kelas' },
     ],
   },
   {

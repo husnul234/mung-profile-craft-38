@@ -31,6 +31,8 @@ import Tutorials from "./pages/Tutorials";
 import FreeApps from "./pages/FreeApps";
 import CustomGpts from "./pages/CustomGpts";
 import OtherResources from "./pages/OtherResources";
+import PublicCourses from "./pages/PublicCourses";
+import PublicCourseDetail from "./pages/PublicCourseDetail";
 import MemberRegister from "./pages/MemberRegister";
 import MemberLogin from "./pages/MemberLogin";
 import MemberDashboard from "./pages/MemberDashboard";
@@ -129,7 +131,10 @@ const App = () => (
           <Route path="/admin/lms" element={<AdminLmsCourses />} />
           <Route path="/admin/lms/:courseId" element={<AdminLmsCourseStudio />} />
           <Route path="/admin/lms-students" element={<Navigate to="/admin/members" replace />} />
-          <Route path="/lms" element={<Navigate to="/member/lms" replace />} />
+          <Route path="/kelas" element={<PublicCourses />} />
+          <Route path="/kelas/:courseId" element={<PublicCourseDetail />} />
+          <Route path="/courses" element={<Navigate to="/kelas" replace />} />
+          <Route path="/lms" element={<Navigate to="/kelas" replace />} />
           <Route path="/lms/login" element={<Navigate to="/member/login" replace />} />
           <Route path="/lms/register" element={<Navigate to="/member/register" replace />} />
           <Route path="/member/lms" element={<MemberLms />} />
