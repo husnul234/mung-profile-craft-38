@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -9,11 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Plus, Edit, Trash2, ChevronUp, ChevronDown, Image, ExternalLink } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Image, ExternalLink, Zap, Search, X, Eye, Loader2, Sparkles } from 'lucide-react';
 import { ServiceItem } from '@/hooks/useServices';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -48,6 +49,9 @@ const AdminServices = () => {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+
   const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ServiceFormData>({
     resolver: zodResolver(serviceSchema),
     defaultValues: { type: 'service', order_index: 0 }
@@ -67,10 +71,6 @@ const AdminServices = () => {
     },
   });
 
-  const ctaItems = services?.filter(s => s.type === 'cta') || [];
-  const serviceItems = services?.filter(s => s.type === 'service') || [];
-  const jasaItems = services?.filter(s => s.type === 'jasa') || [];
-
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -81,13 +81,22 @@ const AdminServices = () => {
 
   const uploadImage = async (file: File): Promise<string> => {
     const fileExt = file.name.split('.').pop();
-    const fileName = `${crypto.randomUUID()}.${fileExt}`;
-    const { error } = await supabase.storage
-      .from('resource-images')
-      .upload(fileName, file);
-    if (error) throw error;
-    const { data: urlData } = supabase.storage.from('resource-images').getPublicUrl(fileName);
-    return urlData.publicUrl;
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+    const filePath = `service-images/${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('public-assets')
+      .upload(filePath, file);
+
+    if (uploadError) {
+      throw uploadError;
+    }
+
+    const { data } = supabase.storage
+      .from('public-assets')
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
   };
 
   const createMutation = useMutation({
@@ -114,7 +123,7 @@ const AdminServices = () => {
       toast.success('Item berhasil ditambahkan');
       resetForm();
     },
-    onError: (error) => toast.error(`Gagal menambahkan: ${error.message}`),
+    onError: (error: any) => toast.error(`Gagal menambahkan: ${error.message}`),
   });
 
   const updateMutation = useMutation({
@@ -141,7 +150,7 @@ const AdminServices = () => {
       toast.success('Item berhasil diperbarui');
       resetForm();
     },
-    onError: (error) => toast.error(`Gagal memperbarui: ${error.message}`),
+    onError: (error: any) => toast.error(`Gagal memperbarui: ${error.message}`),
   });
 
   const deleteMutation = useMutation({
@@ -155,7 +164,7 @@ const AdminServices = () => {
       toast.success('Item berhasil dihapus');
       setDeleteItem(null);
     },
-    onError: (error) => toast.error(`Gagal menghapus: ${error.message}`),
+    onError: (error: any) => toast.error(`Gagal menghapus: ${error.message}`),
   });
 
   const reorderMutation = useMutation({
@@ -167,6 +176,7 @@ const AdminServices = () => {
       queryClient.invalidateQueries({ queryKey: ['service-items-admin'] });
       queryClient.invalidateQueries({ queryKey: ['service-items'] });
     },
+    onError: (error: any) => toast.error(`Gagal mengubah urutan: ${error.message}`),
   });
 
   const resetForm = () => {
@@ -218,39 +228,127 @@ const AdminServices = () => {
     reorderMutation.mutate({ id: nextItem.id, newIndex: item.order_index });
   };
 
+  // Filtered by search
+  const filterList = (list: ServiceItem[]) => {
+    if (!searchQuery.trim()) return list;
+    const q = searchQuery.toLowerCase();
+    return list.filter(item => {
+      const matchTitle = item.title.toLowerCase().includes(q);
+      const matchDesc = (item.description || '').toLowerCase().includes(q);
+      const matchLink = (item.link || '').toLowerCase().includes(q);
+      return matchTitle || matchDesc || matchLink;
+    });
+  };
+
+  const ctaItems = filterList(services?.filter(s => s.type === 'cta') || []);
+  const serviceItems = filterList(services?.filter(s => s.type === 'service') || []);
+  const jasaItems = filterList(services?.filter(s => s.type === 'jasa') || []);
+
+  const totalCount = (services?.length || 0);
+
   const renderItemCard = (item: ServiceItem, items: ServiceItem[], index: number) => (
-    <div key={item.id} className="flex flex-col md:flex-row md:items-center gap-3 p-4 bg-card border rounded-lg">
-      <div className="flex items-center gap-3 flex-1 min-w-0">
+    <div
+      key={item.id}
+      className="bg-card border rounded-xl p-4 md:p-5 transition-all hover:border-primary/40 hover:shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4"
+    >
+      <div className="flex items-start gap-3.5 flex-1 min-w-0">
         {item.image_url ? (
-          <img src={item.image_url} alt={item.title} className="w-16 h-12 object-cover rounded" />
+          <div className="w-14 h-14 md:w-16 md:h-16 rounded-lg overflow-hidden border bg-muted shrink-0">
+            <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+          </div>
         ) : (
-          <div className="w-16 h-12 bg-muted rounded flex items-center justify-center">
-            <Image className="w-6 h-6 text-muted-foreground" />
+          <div className="w-12 h-12 md:w-14 md:h-14 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 text-primary">
+            <Image className="w-5 h-5 text-primary" />
           </div>
         )}
-        <div className="min-w-0 flex-1">
-          <p className="font-medium truncate">{item.title}</p>
-          <p className="text-sm text-muted-foreground truncate">{item.description}</p>
-          {item.link && (
-            <a href={item.link} target="_blank" rel="noopener noreferrer" className="text-xs text-primary flex items-center gap-1 mt-1">
-              <ExternalLink className="w-3 h-3" />
-              <span className="truncate">{item.link}</span>
-            </a>
-          )}
+
+        <div className="space-y-1.5 flex-1 min-w-0">
+          <div className="space-y-0.5">
+            <h3 className="font-semibold text-base text-foreground break-words">{item.title}</h3>
+            {item.description && (
+              <p className="text-xs md:text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                {item.description}
+              </p>
+            )}
+            {item.link && (
+              <a
+                href={item.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-muted-foreground hover:text-primary break-all inline-flex items-center gap-1 transition-colors pt-0.5"
+              >
+                {item.link} <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 pt-1 flex-wrap">
+            <Badge variant="secondary" className="text-[10px] uppercase font-medium">
+              {item.type}
+            </Badge>
+            {item.icon && (
+              <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                Icon: {item.icon}
+              </span>
+            )}
+            <span className="text-[10px] text-muted-foreground/70 bg-muted/60 px-1.5 py-0.5 rounded">
+              Urutan: {item.order_index}
+            </span>
+          </div>
         </div>
       </div>
-      <div className="flex items-center gap-2 justify-end">
-        <Button variant="ghost" size="icon" onClick={() => handleMoveUp(item, items, index)} disabled={index === 0}>
-          <ChevronUp className="w-4 h-4" />
+
+      <div className="flex items-center gap-1.5 shrink-0 self-end md:self-start pt-2 md:pt-0 border-t md:border-t-0 w-full md:w-auto justify-end">
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8 shrink-0"
+          onClick={() => handleMoveUp(item, items, index)}
+          disabled={index === 0 || reorderMutation.isPending}
+          title="Geser ke Atas"
+        >
+          <ArrowUp className="w-3.5 h-3.5" />
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => handleMoveDown(item, items, index)} disabled={index === items.length - 1}>
-          <ChevronDown className="w-4 h-4" />
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8 shrink-0"
+          onClick={() => handleMoveDown(item, items, index)}
+          disabled={index === items.length - 1 || reorderMutation.isPending}
+          title="Geser ke Bawah"
+        >
+          <ArrowDown className="w-3.5 h-3.5" />
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}>
-          <Edit className="w-4 h-4" />
+
+        {item.link && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 text-xs gap-1"
+            onClick={() => window.open(item.link, '_blank')}
+            title="Buka Tautan"
+          >
+            <Eye className="w-3.5 h-3.5" /> Buka
+          </Button>
+        )}
+
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-8 text-xs gap-1"
+          onClick={() => handleEdit(item)}
+          title="Edit Item"
+        >
+          <Pencil className="w-3.5 h-3.5" /> Edit
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => setDeleteItem(item)}>
-          <Trash2 className="w-4 h-4 text-destructive" />
+        <Button
+          size="icon"
+          variant="ghost"
+          className="h-8 w-8 text-destructive hover:bg-destructive/10"
+          onClick={() => setDeleteItem(item)}
+          title="Hapus Item"
+        >
+          <Trash2 className="w-4 h-4" />
         </Button>
       </div>
     </div>
@@ -260,7 +358,7 @@ const AdminServices = () => {
     return (
       <AdminLayout title="Services & CTA">
         <div className="space-y-4">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-20 w-full" />)}
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
         </div>
       </AdminLayout>
     );
@@ -269,51 +367,113 @@ const AdminServices = () => {
   return (
     <AdminLayout title="Services & CTA">
       <div className="space-y-8">
-        {/* CTA Section */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">CTA Cards (Vibe Coding, dll)</h2>
-            <Button onClick={() => handleAdd('cta')} size="sm">
-              <Plus className="w-4 h-4 mr-1" /> Tambah CTA
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500">
+                <Zap className="w-5 h-5" />
+              </div>
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight">Services, CTA & Jasa</h1>
+              <Badge variant="secondary" className="font-semibold text-xs px-2.5 py-0.5">
+                {totalCount} Total Item
+              </Badge>
+            </div>
+            <p className="text-xs md:text-sm text-muted-foreground">
+              Kelola kartu aksi (CTA), paket layanan konsultasi, dan portofolio jasa pembuatan web/solusi.
+            </p>
+          </div>
+        </div>
+
+        {/* Toolbar: Search */}
+        <div className="bg-card border rounded-xl p-3.5 md:p-4 shadow-sm space-y-3">
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Cari judul kartu, deskripsi, atau link tujuan..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="pl-9 h-9 text-sm"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          {searchQuery && (
+            <div className="flex items-center justify-between pt-1 border-t text-xs text-muted-foreground">
+              <span>Menemukan {ctaItems.length + serviceItems.length + jasaItems.length} hasil pencarian</span>
+              <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')} className="h-6 px-2 text-xs text-primary gap-1">
+                <X className="w-3 h-3" /> Reset
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Section 1: CTA Cards */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base md:text-lg font-semibold">CTA Cards (Vibe Coding, Program Unggulan)</h2>
+              <Badge variant="secondary" className="text-xs">{ctaItems.length}</Badge>
+            </div>
+            <Button onClick={() => handleAdd('cta')} size="sm" className="gap-1.5 shadow-sm">
+              <Plus className="w-4 h-4" /> Tambah CTA
             </Button>
           </div>
           <div className="space-y-3">
             {ctaItems.length === 0 ? (
-              <p className="text-muted-foreground text-sm">Belum ada CTA.</p>
+              <div className="border border-dashed rounded-xl p-6 text-center text-xs text-muted-foreground bg-muted/10">
+                Belum ada kartu CTA.
+              </div>
             ) : (
               ctaItems.map((item, index) => renderItemCard(item, ctaItems, index))
             )}
           </div>
         </div>
 
-        {/* Service Section */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">Service Cards (Private AI, Grup, dll)</h2>
-            <Button onClick={() => handleAdd('service')} size="sm">
-              <Plus className="w-4 h-4 mr-1" /> Tambah Service
+        {/* Section 2: Service Cards */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base md:text-lg font-semibold">Service Cards (Private AI, Mentoring, dll)</h2>
+              <Badge variant="secondary" className="text-xs">{serviceItems.length}</Badge>
+            </div>
+            <Button onClick={() => handleAdd('service')} size="sm" className="gap-1.5 shadow-sm">
+              <Plus className="w-4 h-4" /> Tambah Service
             </Button>
           </div>
           <div className="space-y-3">
             {serviceItems.length === 0 ? (
-              <p className="text-muted-foreground text-sm">Belum ada service.</p>
+              <div className="border border-dashed rounded-xl p-6 text-center text-xs text-muted-foreground bg-muted/10">
+                Belum ada kartu layanan.
+              </div>
             ) : (
               serviceItems.map((item, index) => renderItemCard(item, serviceItems, index))
             )}
           </div>
         </div>
 
-        {/* Jasa Section */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">Jasa & Layanan (Website, Aplikasi, Asisten AI, dll)</h2>
-            <Button onClick={() => handleAdd('jasa')} size="sm">
-              <Plus className="w-4 h-4 mr-1" /> Tambah Jasa
+        {/* Section 3: Jasa Section */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base md:text-lg font-semibold">Jasa & Solusi Pembuatan (Website, AI Tools, Custom Apps)</h2>
+              <Badge variant="secondary" className="text-xs">{jasaItems.length}</Badge>
+            </div>
+            <Button onClick={() => handleAdd('jasa')} size="sm" className="gap-1.5 shadow-sm">
+              <Plus className="w-4 h-4" /> Tambah Jasa
             </Button>
           </div>
           <div className="space-y-3">
             {jasaItems.length === 0 ? (
-              <p className="text-muted-foreground text-sm">Belum ada jasa. Klik tombol di atas untuk menambahkan.</p>
+              <div className="border border-dashed rounded-xl p-6 text-center text-xs text-muted-foreground bg-muted/10">
+                Belum ada jasa terdaftar.
+              </div>
             ) : (
               jasaItems.map((item, index) => renderItemCard(item, jasaItems, index))
             )}
@@ -321,93 +481,96 @@ const AdminServices = () => {
         </div>
       </div>
 
-      {/* Add/Edit Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) resetForm(); else setIsDialogOpen(true); }}>
+      {/* Add / Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingItem ? 'Edit Item' : 'Tambah Item Baru'}</DialogTitle>
+            <DialogDescription>
+              {editingItem ? 'Perbarui informasi layanan atau CTA.' : 'Lengkapi detail item yang ingin ditampilkan di biopage.'}
+            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
             <div>
               <Label htmlFor="title">Judul *</Label>
-              <Input id="title" {...register('title')} placeholder="Nama layanan" />
-              {errors.title && <p className="text-sm text-destructive mt-1">{errors.title.message}</p>}
+              <Input id="title" {...register('title')} placeholder="Contoh: Private Mentoring AI 1-on-1" />
+              {errors.title && <p className="text-xs text-destructive mt-1">{errors.title.message}</p>}
             </div>
 
             <div>
-              <Label htmlFor="description">Deskripsi</Label>
-              <Textarea id="description" {...register('description')} placeholder="Deskripsi singkat" rows={2} />
+              <Label htmlFor="description">Deskripsi Ringkas</Label>
+              <Textarea id="description" {...register('description')} placeholder="Deskripsi ringkas layanan..." />
             </div>
 
             <div>
-              <Label>Thumbnail</Label>
-              <div className="space-y-2">
-                {imagePreview && (
-                  <img src={imagePreview} alt="Preview" className="w-full h-32 object-cover rounded-lg" />
-                )}
-                <Input type="file" accept="image/*" onChange={handleImageChange} />
-                <p className="text-xs text-muted-foreground">Atau masukkan URL gambar:</p>
-                <Input {...register('image_url')} placeholder="https://example.com/image.jpg" />
+              <Label htmlFor="link">Link Tujuan / CTA</Label>
+              <Input id="link" {...register('link')} placeholder="https://wa.me/... atau https://..." />
+              {errors.link && <p className="text-xs text-destructive mt-1">{errors.link.message}</p>}
+            </div>
+
+            <div>
+              <Label>Gambar Cover / Banner</Label>
+              <Input type="file" accept="image/*" onChange={handleImageChange} className="mt-1" />
+              {imagePreview && (
+                <div className="mt-2 relative w-full h-32 rounded-lg overflow-hidden border">
+                  <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="icon">Ikon Pilihan</Label>
+                <Select value={watch('icon') || ''} onValueChange={(val) => setValue('icon', val)}>
+                  <SelectTrigger><SelectValue placeholder="Pilih Ikon" /></SelectTrigger>
+                  <SelectContent>
+                    {ICON_OPTIONS.map(opt => (
+                      <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="type">Tipe Penempatan</Label>
+                <Select value={typeValue} onValueChange={(val: any) => setValue('type', val)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cta">CTA Card</SelectItem>
+                    <SelectItem value="service">Service Card</SelectItem>
+                    <SelectItem value="jasa">Jasa & Solusi</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="link">Link URL</Label>
-              <Input id="link" {...register('link')} placeholder="https://..." />
-              {errors.link && <p className="text-sm text-destructive mt-1">{errors.link.message}</p>}
-            </div>
-
-            <div>
-              <Label htmlFor="icon">Icon</Label>
-              <Select onValueChange={(val) => setValue('icon', val)} defaultValue={editingItem?.icon || ''}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Pilih icon" />
-                </SelectTrigger>
-                <SelectContent>
-                  {ICON_OPTIONS.map(opt => (
-                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label>Tipe</Label>
-            <Select onValueChange={(val) => setValue('type', val as 'cta' | 'service' | 'jasa')} value={typeValue}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Pilih tipe" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cta">CTA (Full Width)</SelectItem>
-                  <SelectItem value="service">Service (Half Width)</SelectItem>
-                  <SelectItem value="jasa">Jasa & Layanan</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={resetForm} className="flex-1">Batal</Button>
-              <Button type="submit" className="flex-1" disabled={createMutation.isPending || updateMutation.isPending}>
-                {editingItem ? 'Simpan' : 'Tambah'}
+            <DialogFooter className="pt-2">
+              <Button type="button" variant="outline" onClick={resetForm}>Batal</Button>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+                {(createMutation.isPending || updateMutation.isPending) ? 'Menyimpan...' : (editingItem ? 'Simpan Perubahan' : 'Tambah Item')}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation */}
+      {/* Safe Delete Confirmation */}
       <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus Item?</AlertDialogTitle>
             <AlertDialogDescription>
-              Anda yakin ingin menghapus "{deleteItem?.title}"? Aksi ini tidak dapat dibatalkan.
+              Apakah Anda yakin ingin menghapus <strong>"{deleteItem?.title}"</strong>? Tindakan ini tidak dapat dibatalkan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)}>
-              Hapus
+            <AlertDialogAction
+              onClick={() => deleteItem && deleteMutation.mutate(deleteItem.id)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending ? 'Menghapus...' : 'Hapus Item'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
