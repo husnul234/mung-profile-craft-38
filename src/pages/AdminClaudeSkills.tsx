@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAdmin } from '@/hooks/useAdmin';
 import { useNavigate } from 'react-router-dom';
@@ -8,8 +8,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, Filter, ExternalLink, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { usePromptCategories } from '@/hooks/usePrompts';
@@ -35,9 +36,18 @@ const AdminClaudeSkills = () => {
     if (!authLoading && !isAdmin) navigate('/admin/login');
   }, [isAdmin, authLoading, navigate]);
 
+  // Dialog & Modal State
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<ClaudeSkill | null>(null);
+  const [deleteItem, setDeleteItem] = useState<ClaudeSkill | null>(null);
 
+  // Search & Filter State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedSegment, setSelectedSegment] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState('all');
+
+  // Form State
   const [title, setTitle] = useState('');
   const [useCase, setUseCase] = useState('');
   const [description, setDescription] = useState('');
@@ -102,106 +112,411 @@ const AdminClaudeSkills = () => {
     } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Hapus skill ini?')) return;
+  const handleDelete = async () => {
+    if (!deleteItem) return;
     try {
-      await deleteMut.mutateAsync(id);
-      toast({ title: 'Skill dihapus' });
+      await deleteMut.mutateAsync(deleteItem.id);
+      toast({ title: 'Skill berhasil dihapus' });
+      setDeleteItem(null);
     } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
+  };
+
+  // Filtered skills
+  const filteredSkills = useMemo(() => {
+    if (!skills) return [];
+    return skills.filter(item => {
+      // Search
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchTitle = item.title.toLowerCase().includes(q);
+        const matchUseCase = (item.use_case || '').toLowerCase().includes(q);
+        const matchDesc = (item.description || '').toLowerCase().includes(q);
+        const matchTags = (item.tags || []).some(t => t.toLowerCase().includes(q));
+        if (!matchTitle && !matchUseCase && !matchDesc && !matchTags) return false;
+      }
+      // Category
+      if (selectedCategory !== 'all') {
+        if (item.category_id !== selectedCategory) return false;
+      }
+      // Segment
+      if (selectedSegment !== 'all') {
+        if (item.segment !== selectedSegment) return false;
+      }
+      // Status
+      if (selectedStatus !== 'all') {
+        if (item.status !== selectedStatus) return false;
+      }
+      return true;
+    });
+  }, [skills, searchQuery, selectedCategory, selectedSegment, selectedStatus]);
+
+  const hasActiveFilters = searchQuery.trim() !== '' || selectedCategory !== 'all' || selectedSegment !== 'all' || selectedStatus !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('all');
+    setSelectedSegment('all');
+    setSelectedStatus('all');
   };
 
   if (authLoading) return <AdminLayout title="Claude Skills"><div className="p-6">Loading...</div></AdminLayout>;
 
   return (
     <AdminLayout title="Claude Skills">
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h2 className="text-lg font-semibold">Daftar Claude Skill</h2>
-          <Button size="sm" onClick={openNew} className="gap-1"><Plus className="w-4 h-4" /> Tambah</Button>
+      <div className="space-y-6">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                <Bot className="w-5 h-5" />
+              </div>
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight">Claude Skills</h1>
+              <Badge variant="secondary" className="font-semibold text-xs px-2.5 py-0.5">
+                {skills?.length || 0} Skills
+              </Badge>
+            </div>
+            <p className="text-xs md:text-sm text-muted-foreground">
+              Kelola prompt skill AI Claude untuk optimasi workflow, instruksi sistem, dan kreasi konten.
+            </p>
+          </div>
+          <Button onClick={openNew} className="gap-2 shrink-0 self-start sm:self-auto shadow-sm">
+            <Plus className="w-4 h-4" /> Tambah Skill
+          </Button>
         </div>
 
+        {/* Toolbar: Search & Filter */}
+        <div className="bg-card border rounded-xl p-3.5 md:p-4 shadow-sm space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {/* Search Bar */}
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Cari judul, use-case, tags..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="pl-9 h-9 text-sm"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Filter Category */}
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue placeholder="Kategori" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Kategori</SelectItem>
+                {(categories ?? []).map(c => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Filter Segment */}
+            <Select value={selectedSegment} onValueChange={setSelectedSegment}>
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue placeholder="Segmen" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Segmen</SelectItem>
+                {SEGMENTS.map(s => (
+                  <SelectItem key={s} value={s}>{SEGMENT_LABELS[s]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Filter Status */}
+            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Status</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Active Filter Indicators */}
+          {hasActiveFilters && (
+            <div className="flex items-center justify-between pt-1 border-t text-xs text-muted-foreground">
+              <span>Menampilkan {filteredSkills.length} dari {skills?.length || 0} skill</span>
+              <Button variant="ghost" size="sm" onClick={resetFilters} className="h-6 px-2 text-xs text-primary gap-1">
+                <X className="w-3 h-3" /> Reset Filter
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Content List */}
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Memuat...</p>
-        ) : !skills || skills.length === 0 ? (
-          <div className="border border-dashed rounded-md p-6 text-center text-sm text-muted-foreground">
-            Belum ada Claude Skill.
+          <div className="py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            <span>Memuat data Claude Skills...</span>
+          </div>
+        ) : filteredSkills.length === 0 ? (
+          <div className="border border-dashed rounded-xl p-10 text-center space-y-3 bg-muted/20">
+            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
+              <Bot className="w-6 h-6" />
+            </div>
+            <div className="space-y-1">
+              <p className="font-semibold text-base">Tidak ada Claude Skill ditemukan</p>
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                {hasActiveFilters ? 'Coba ubah kata kunci atau reset filter pencarian Anda.' : 'Belum ada data Claude Skill yang dibuat.'}
+              </p>
+            </div>
+            {hasActiveFilters ? (
+              <Button variant="outline" size="sm" onClick={resetFilters}>Reset Filter</Button>
+            ) : (
+              <Button size="sm" onClick={openNew} className="gap-1.5"><Plus className="w-4 h-4" /> Tambah Skill Pertama</Button>
+            )}
           </div>
         ) : (
-          <div className="space-y-2">
-            {skills.map(s => (
-              <div key={s.id} className="border rounded-lg p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                <div className="min-w-0 space-y-1 flex-1">
-                  <p className="font-medium break-words">{s.title}</p>
-                  {s.use_case && <p className="text-xs text-muted-foreground break-words">{s.use_case}</p>}
-                  <div className="flex flex-wrap gap-1 items-center">
-                    {s.prompt_categories && <Badge variant="secondary">{s.prompt_categories.name}</Badge>}
-                    <Badge variant={s.status === 'published' ? 'default' : 'secondary'}>{s.status}</Badge>
-                    {s.segment && <Badge variant="outline" className="text-[10px]">{SEGMENT_LABELS[s.segment as AutoPromptSegment] ?? s.segment}</Badge>}
-                    {s.is_auto_generated && <Badge variant="outline" className="text-[10px] border-purple-500/40 text-purple-400">AI</Badge>}
-                  </div>
-                  {(s.tags ?? []).length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {(s.tags ?? []).map(t => <Badge key={t} variant="outline" className="text-xs">{t}</Badge>)}
+          <div className="space-y-3">
+            {filteredSkills.map((s, idx) => (
+              <div
+                key={s.id}
+                className="bg-card border rounded-xl p-4 md:p-5 transition-all hover:border-primary/40 hover:shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4"
+              >
+                {/* Left & Middle Info */}
+                <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                  {/* Visual Indicator / Thumbnail */}
+                  {s.image_url ? (
+                    <div className="w-12 h-12 md:w-14 md:h-14 rounded-lg overflow-hidden border bg-muted shrink-0">
+                      <img src={s.image_url} alt={s.title} className="w-full h-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="w-10 h-10 md:w-11 md:h-11 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 text-primary font-bold text-xs">
+                      #{String(idx + 1).padStart(2, '0')}
                     </div>
                   )}
+
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-semibold text-base text-foreground break-words">{s.title}</h3>
+                      </div>
+                      {s.use_case && (
+                        <p className="text-xs md:text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                          {s.use_case}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Badges Bar */}
+                    <div className="flex flex-wrap gap-1.5 items-center pt-1">
+                      {/* Status */}
+                      <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border ${
+                        s.status === 'published'
+                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                          : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                      }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${s.status === 'published' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                        {s.status === 'published' ? 'Published' : 'Draft'}
+                      </span>
+
+                      {/* Category */}
+                      {s.prompt_categories && (
+                        <Badge variant="secondary" className="text-[11px] font-normal">
+                          {s.prompt_categories.name}
+                        </Badge>
+                      )}
+
+                      {/* Segment */}
+                      {s.segment && (
+                        <Badge variant="outline" className="text-[11px] bg-blue-500/5 text-blue-600 dark:text-blue-400 border-blue-500/20">
+                          {SEGMENT_LABELS[s.segment as AutoPromptSegment] ?? s.segment}
+                        </Badge>
+                      )}
+
+                      {/* AI Generated */}
+                      {s.is_auto_generated && (
+                        <Badge variant="outline" className="text-[11px] bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30 flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" /> AI
+                        </Badge>
+                      )}
+
+                      {/* Tags */}
+                      {(s.tags ?? []).slice(0, 4).map(t => (
+                        <span key={t} className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                          #{t}
+                        </span>
+                      ))}
+                      {(s.tags ?? []).length > 4 && (
+                        <span className="text-[10px] text-muted-foreground">
+                          +{(s.tags ?? []).length - 4}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="flex gap-1 shrink-0">
-                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => openEdit(s)}><Pencil className="w-4 h-4" /></Button>
-                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => handleDelete(s.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+
+                {/* Right Action Buttons */}
+                <div className="flex items-center gap-1.5 shrink-0 self-end md:self-start pt-2 md:pt-0 border-t md:border-t-0 w-full md:w-auto justify-end">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs gap-1"
+                    onClick={() => window.open(`/claude-skill/${s.id}`, '_blank')}
+                    title="Buka Preview Publik"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> Preview
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs gap-1"
+                    onClick={() => openEdit(s)}
+                    title="Edit Skill"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Edit
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                    onClick={() => setDeleteItem(s)}
+                    title="Hapus Skill"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
         )}
 
+        {/* Dialog Form Tambah / Edit */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>{editItem ? 'Edit Claude Skill' : 'Tambah Claude Skill'}</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <div><Label>Judul</Label><Input value={title} onChange={e => setTitle(e.target.value)} /></div>
-              <div><Label>Use Case</Label><Input value={useCase} onChange={e => setUseCase(e.target.value)} placeholder="Mis. Membantu guru membuat rubrik penilaian" /></div>
-              <div><Label>Deskripsi (opsional)</Label><Input value={description} onChange={e => setDescription(e.target.value)} /></div>
+            <DialogHeader>
+              <DialogTitle>{editItem ? 'Edit Claude Skill' : 'Tambah Claude Skill'}</DialogTitle>
+              <DialogDescription>
+                {editItem ? 'Perbarui informasi prompt skill Claude.' : 'Lengkapi instruksi dan metadata skill Claude baru.'}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 pt-2">
               <div>
-                <Label>Skill Content (Markdown)</Label>
-                <Textarea value={skillContent} onChange={e => setSkillContent(e.target.value)} className="min-h-[260px] font-mono text-sm" placeholder="# Judul Skill&#10;&#10;## 🎯 Tujuan&#10;...&#10;&#10;## 🤖 Instruksi Sistem untuk Claude&#10;..." />
-              </div>
-              <div><Label>Kategori</Label>
-                <Select value={categoryId} onValueChange={setCategoryId}>
-                  <SelectTrigger><SelectValue placeholder="Pilih kategori" /></SelectTrigger>
-                  <SelectContent>{(categories ?? []).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div><Label>Segment (opsional)</Label>
-                <Select value={segment} onValueChange={setSegment}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">— Tidak ditentukan —</SelectItem>
-                    {SEGMENTS.map(s => <SelectItem key={s} value={s}>{SEGMENT_LABELS[s]}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div><Label>Tags (pisahkan koma)</Label><Input value={tagsStr} onChange={e => setTagsStr(e.target.value)} placeholder="claude, system prompt, rubrik" /></div>
-              <div><Label>Status</Label>
-                <Select value={status} onValueChange={setStatus}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="published">Published</SelectItem>
-                    <SelectItem value="draft">Draft</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label>Judul Skill *</Label>
+                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Contoh: Pembangkit Ide Lead Magnet Unggul" />
               </div>
               <div>
-                <Label>Gambar (opsional)</Label>
-                {imageUrl && <img src={imageUrl} alt="Preview" className="w-full h-32 object-cover rounded mb-2" />}
+                <Label>Use Case / Kasus Penggunaan</Label>
+                <Input value={useCase} onChange={e => setUseCase(e.target.value)} placeholder="Mis. Membantu guru membuat rubrik penilaian terstandar" />
+              </div>
+              <div>
+                <Label>Deskripsi Ringkas (opsional)</Label>
+                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Keterangan tambahan untuk pengunjung..." />
+              </div>
+              <div>
+                <Label>Skill Content (Markdown System Prompt) *</Label>
+                <Textarea
+                  value={skillContent}
+                  onChange={e => setSkillContent(e.target.value)}
+                  className="min-h-[220px] font-mono text-sm leading-relaxed"
+                  placeholder="# Judul Skill&#10;&#10;## 🎯 Tujuan&#10;Deskripsikan tujuan utama skill ini...&#10;&#10;## 🤖 Instruksi Sistem untuk Claude&#10;Tuliskan instruksi sistem detail di sini..."
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label>Kategori</Label>
+                  <Select value={categoryId} onValueChange={setCategoryId}>
+                    <SelectTrigger><SelectValue placeholder="Pilih kategori" /></SelectTrigger>
+                    <SelectContent>
+                      {(categories ?? []).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Segment Audiens (opsional)</Label>
+                  <Select value={segment} onValueChange={setSegment}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">— Tidak ditentukan —</SelectItem>
+                      {SEGMENTS.map(s => <SelectItem key={s} value={s}>{SEGMENT_LABELS[s]}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label>Status Publikasi</Label>
+                  <Select value={status} onValueChange={setStatus}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="published">Published (Tampil di publik)</SelectItem>
+                      <SelectItem value="draft">Draft (Disembunyikan)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Tags (pisahkan koma)</Label>
+                  <Input value={tagsStr} onChange={e => setTagsStr(e.target.value)} placeholder="claude, system prompt, lead magnet" />
+                </div>
+              </div>
+              <div>
+                <Label>Gambar Cover (opsional)</Label>
+                {imageUrl && (
+                  <div className="relative w-full h-32 rounded-lg overflow-hidden border mb-2 group">
+                    <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-7 w-7 opacity-90 hover:opacity-100"
+                      onClick={() => setImageUrl('')}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                )}
                 <Input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} />
               </div>
-              <Button onClick={handleSave} disabled={!title.trim() || !skillContent.trim()} className="w-full">Simpan</Button>
             </div>
+            <DialogFooter className="pt-2">
+              <Button variant="outline" onClick={() => setDialogOpen(false)}>Batal</Button>
+              <Button onClick={handleSave} disabled={!title.trim() || !skillContent.trim() || createMut.isPending || updateMut.isPending}>
+                {(createMut.isPending || updateMut.isPending) ? 'Menyimpan...' : 'Simpan Skill'}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Safe Delete Alert Dialog */}
+        <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Hapus Claude Skill?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Apakah Anda yakin ingin menghapus skill <strong>"{deleteItem?.title}"</strong>?
+                Tindakan ini tidak dapat dibatalkan.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Batal</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDelete}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                disabled={deleteMut.isPending}
+              >
+                {deleteMut.isPending ? 'Menghapus...' : 'Hapus Skill'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </AdminLayout>
   );
 };
 
 export default AdminClaudeSkills;
+
