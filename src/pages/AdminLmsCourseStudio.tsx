@@ -11,6 +11,7 @@ import {
 import { useAdminMembersWithEmail } from '@/hooks/useAdminMembersWithEmail';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,7 +20,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Progress } from '@/components/ui/progress';
-import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { RichTextEditor } from '@/components/RichTextEditor';
 
 import {
@@ -100,6 +101,7 @@ export default function AdminLmsCourseStudio() {
   const { data: allMembers = [] } = useAdminMembersWithEmail();
   const resetProgress = useResetCourseProgressAdmin();
 
+  const { update: updateCourse } = useLmsCourseMutations();
   const { create: createModule, update: updateModule, remove: removeModule } = useLmsModuleMutations();
   const { create: createLesson, update: updateLesson, remove: removeLesson } = useLmsLessonMutations();
   const reorderModules = useReorderLmsModules();
@@ -134,7 +136,9 @@ export default function AdminLmsCourseStudio() {
 
   const handleSave = () => {
     if (!editorData) return;
-    if (activeItem.type === 'module') {
+    if (activeItem.type === 'course') {
+      updateCourse.mutate(editorData);
+    } else if (activeItem.type === 'module') {
       if (editorData.id) updateModule.mutate(editorData);
       else createModule.mutate(editorData, { onSuccess: () => setActiveItem({ type: 'course' }) });
     } else if (activeItem.type === 'lesson') {
@@ -275,22 +279,166 @@ export default function AdminLmsCourseStudio() {
                 <div className="max-w-5xl mx-auto">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 pb-4 border-b gap-4">
                     <h2 className="text-xl font-bold">
-                      {activeItem.type === 'course' ? 'Pengaturan Kursus' : activeItem.type === 'module' ? (editorData.id ? 'Edit Modul' : 'Modul Baru') : (editorData.id ? 'Edit Materi' : 'Materi Baru')}
+                      {activeItem.type === 'course' ? 'Pengaturan Kursus & Publikasi' : activeItem.type === 'module' ? (editorData.id ? 'Edit Modul' : 'Modul Baru') : (editorData.id ? 'Edit Materi' : 'Materi Baru')}
                     </h2>
                     <div className="flex items-center gap-2 self-end sm:self-auto">
                       {editorData.id && activeItem.type !== 'course' && (
                         <Button variant="ghost" size="sm" className="text-destructive" onClick={handleDelete}><Trash2 className="w-4 h-4 md:mr-1"/> <span className="hidden md:inline">Hapus</span></Button>
                       )}
-                      {activeItem.type !== 'course' && (
-                        <Button size="sm" onClick={handleSave}><Save className="w-4 h-4 mr-1"/> Simpan</Button>
+                      {activeItem.type === 'course' && editorData.id && (
+                        <Button variant="outline" size="sm" onClick={() => window.open('/kelas/' + editorData.id, '_blank')}>
+                          <ExternalLink className="w-4 h-4 mr-1"/> Buka Publik
+                        </Button>
                       )}
+                      <Button size="sm" onClick={handleSave}><Save className="w-4 h-4 mr-1"/> Simpan</Button>
                     </div>
                   </div>
 
                   {activeItem.type === 'course' && (
-                    <div className="text-muted-foreground text-sm space-y-4">
-                      <p>Pengaturan utama kursus (Cover, Deskripsi, dll) dapat diakses dari halaman utama LMS.</p>
-                      <Button variant="outline" onClick={() => navigate('/admin/lms')}>Kembali ke Daftar Kursus</Button>
+                    <div className="space-y-6">
+                      {/* Status Aktif Publikasi Banner */}
+                      <div className="flex items-center justify-between p-4 rounded-xl border border-primary/30 bg-primary/5">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2 font-bold text-sm text-foreground">
+                            <span>Status Publikasi Kursus</span>
+                            {editorData.is_active !== false ? (
+                              <Badge className="bg-emerald-500 text-white text-[10px]">Tampil di Publik</Badge>
+                            ) : (
+                              <Badge variant="secondary" className="text-[10px]">Nonaktif (Draft)</Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Aktifkan toggle ini agar kursus langsung muncul di halaman katalog publik (<code>/kelas</code>).
+                          </p>
+                        </div>
+                        <Switch
+                          id="course-active-switch"
+                          checked={editorData.is_active !== false}
+                          onCheckedChange={v => setEditorData({ ...editorData, is_active: v })}
+                        />
+                      </div>
+
+                      {/* Judul & Deskripsi */}
+                      <div className="space-y-4">
+                        <div>
+                          <Label>Judul Kursus</Label>
+                          <Input
+                            value={editorData.title || ''}
+                            onChange={e => setEditorData({ ...editorData, title: e.target.value })}
+                            placeholder="Contoh: Vibe Coding for Teacher"
+                            className="text-base font-semibold"
+                          />
+                        </div>
+
+                        <div>
+                          <Label>Deskripsi Singkat (Muncul di Halaman Detail & Katalog)</Label>
+                          <Textarea
+                            value={editorData.description || ''}
+                            onChange={e => setEditorData({ ...editorData, description: e.target.value })}
+                            rows={3}
+                            placeholder="Tuliskan gambaran umum kelas ini..."
+                          />
+                        </div>
+                      </div>
+
+                      {/* Grid Durasi & Level */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label>Estimasi Durasi</Label>
+                          <Input
+                            value={editorData.estimated_duration || ''}
+                            onChange={e => setEditorData({ ...editorData, estimated_duration: e.target.value })}
+                            placeholder="Contoh: 2.5 Jam (17 Materi)"
+                          />
+                        </div>
+                        <div>
+                          <Label>Level / Tingkat</Label>
+                          <Input
+                            value={editorData.level || ''}
+                            onChange={e => setEditorData({ ...editorData, level: e.target.value })}
+                            placeholder="Contoh: Pemula / Semua Level"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Grid Kategori & Badge Tag */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label>Kategori Kursus (Filter Tab)</Label>
+                          <Input
+                            value={editorData.category || ''}
+                            onChange={e => setEditorData({ ...editorData, category: e.target.value })}
+                            placeholder="Contoh: AI & No-Code, Prompting, Web Dev"
+                          />
+                        </div>
+                        <div>
+                          <Label>Badge Tag (Opsional)</Label>
+                          <Input
+                            value={editorData.badge_tag || ''}
+                            onChange={e => setEditorData({ ...editorData, badge_tag: e.target.value })}
+                            placeholder="Contoh: Best Seller, Populer, Baru"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Grid Harga Normal & Promo */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label>Harga Coret / Normal (Rp)</Label>
+                          <Input
+                            type="number"
+                            value={editorData.original_price ?? ''}
+                            onChange={e => setEditorData({ ...editorData, original_price: e.target.value ? parseFloat(e.target.value) : null })}
+                            placeholder="Contoh: 890000"
+                          />
+                        </div>
+                        <div>
+                          <Label>Harga Promo / Jual (Rp) - 0 untuk Gratis</Label>
+                          <Input
+                            type="number"
+                            value={editorData.price ?? ''}
+                            onChange={e => setEditorData({ ...editorData, price: e.target.value ? parseFloat(e.target.value) : 0 })}
+                            placeholder="0 untuk Gratis"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Video Trailer, Cover, Checkout */}
+                      <div className="space-y-4">
+                        <div>
+                          <Label>URL Video Trailer / Demo (YouTube)</Label>
+                          <Input
+                            value={editorData.trailer_video_url || ''}
+                            onChange={e => setEditorData({ ...editorData, trailer_video_url: e.target.value })}
+                            placeholder="https://www.youtube.com/watch?v=..."
+                          />
+                        </div>
+                        <div>
+                          <Label>URL Gambar Cover</Label>
+                          <Input
+                            value={editorData.image_url || ''}
+                            onChange={e => setEditorData({ ...editorData, image_url: e.target.value })}
+                            placeholder="https://..."
+                          />
+                        </div>
+                        <div>
+                          <Label>URL Halaman Checkout / Penjualan</Label>
+                          <Input
+                            value={editorData.sale_url || ''}
+                            onChange={e => setEditorData({ ...editorData, sale_url: e.target.value })}
+                            placeholder="Contoh link Lynk.id / Digiproshop"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="pt-4 border-t flex items-center justify-between">
+                        <Button variant="outline" onClick={() => navigate('/admin/lms')}>
+                          <ChevronLeft className="w-4 h-4 mr-1" /> Kembali ke Daftar Kursus
+                        </Button>
+                        <Button onClick={handleSave}>
+                          <Save className="w-4 h-4 mr-1.5" /> Simpan Pengaturan Kursus
+                        </Button>
+                      </div>
                     </div>
                   )}
 
