@@ -17,6 +17,27 @@ export interface WorkshopItem {
   updated_at: string;
 }
 
+/**
+ * Mengubah URL umum atau Google Drive file URL menjadi link gambar direct thumbnail yang bisa di-render browser
+ */
+export function resolveImageUrl(url?: string | null, fallback = '/workshop-images/slide-1.jpeg'): string {
+  if (!url || typeof url !== 'string' || !url.trim()) return fallback;
+  const trimmed = url.trim();
+
+  // Deteksi Google Drive link
+  const driveMatch = trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/) || trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (driveMatch && driveMatch[1]) {
+    return `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w1200`;
+  }
+
+  return trimmed;
+}
+
+export function getGalleryImageUrl(item: { image_url?: string | null; url?: string | null }, fallback = '/workshop-images/slide-1.jpeg'): string {
+  const target = (item.image_url && item.image_url.trim() !== '') ? item.image_url : item.url;
+  return resolveImageUrl(target, fallback);
+}
+
 export const useWorkshopItems = (type?: 'training' | 'gallery') => {
   const query = useQuery({
     queryKey: ['workshop-items', type || 'all'],

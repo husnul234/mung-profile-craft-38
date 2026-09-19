@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAffiliateTracking } from '@/hooks/useAffiliateTracking';
 
 import { CompactWorkshopCard } from '@/components/CompactWorkshopCard';
+import { WorkshopGalleryCarousel } from '@/components/WorkshopGalleryCarousel';
 import { CompactTutorialCard } from '@/components/CompactTutorialCard';
 import { CompactProductsCard } from '@/components/CompactProductsCard';
 import { CompactContactCard } from '@/components/CompactContactCard';
@@ -152,9 +153,12 @@ const Index = () => {
                 <CompactContactCard />
               </div>
             </div>
+
+            {/* Dokumentasi Kegiatan & Workshop (Social Proof) */}
+            <div className="pt-2">
+              <WorkshopGalleryCarousel />
+            </div>
           </div>
-
-
         </div>
       </div>
     </PublicLayout>
