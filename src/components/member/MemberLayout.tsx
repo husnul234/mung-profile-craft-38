@@ -3,7 +3,7 @@ import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video, CreditCard } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video, CreditCard, Github } from 'lucide-react';
 import { SubscriptionBanner } from './SubscriptionBanner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
@@ -31,6 +31,7 @@ const groups = [
       { label: 'Tutorial', icon: Video, path: '/tutorials' },
       { label: 'CustomGPT Gems', icon: Sparkles, path: '/custom-gpts' },
       { label: 'Free Apps', icon: AppWindow, path: '/free-apps' },
+      { label: 'GitHub Repos', icon: Github, path: '/github-repos' },
       { label: 'Others', icon: FolderOpen, path: '/other-resources' },
     ],
   },

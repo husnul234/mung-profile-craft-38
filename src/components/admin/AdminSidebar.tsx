@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy, CalendarDays, UserCheck, ExternalLink, KeyRound, ListChecks, Bot, FileCode } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy, CalendarDays, UserCheck, ExternalLink, KeyRound, ListChecks, Bot, FileCode, Github } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const sidebarGroups = [
@@ -23,6 +23,7 @@ const sidebarGroups = [
       { label: 'Claude Skills', path: '/admin/claude-skills', icon: Bot },
       { label: 'Apps', path: '/admin/free-apps', icon: AppWindow },
       { label: 'CustomGPT/Gems', path: '/admin/custom-gpts', icon: Sparkles },
+      { label: 'GitHub Repos', path: '/admin/github-repos', icon: Github },
       { label: 'Others', path: '/admin/other-resources', icon: FolderOpen },
       { label: 'Portfolio', path: '/admin/portfolios', icon: Briefcase },
       { label: 'Social Proof', path: '/admin/social-proof', icon: Megaphone },

@@ -67,6 +67,8 @@ import AdminHtmlPageLimits from "./pages/AdminHtmlPageLimits";
 import AdminHtmlPages from "./pages/AdminHtmlPages";
 import AdminSubscriptions from "./pages/AdminSubscriptions";
 import MemberSubscription from "./pages/MemberSubscription";
+import GithubRepos from "./pages/GithubRepos";
+import AdminGithubRepos from "./pages/AdminGithubRepos";
 
 const queryClient = new QueryClient();
 
@@ -95,6 +97,7 @@ const App = () => (
           <Route path="/admin/free-apps" element={<AdminFreeApps />} />
           <Route path="/admin/custom-gpts" element={<AdminCustomGpts />} />
           <Route path="/admin/other-resources" element={<AdminOtherResources />} />
+          <Route path="/admin/github-repos" element={<AdminGithubRepos />} />
           <Route path="/bank-prompt" element={<BankPrompt />} />
           <Route path="/bank-prompt/:id" element={<BankPromptDetail />} />
           <Route path="/claude-skills" element={<ClaudeSkills />} />
@@ -104,6 +107,8 @@ const App = () => (
           <Route path="/free-apps" element={<FreeApps />} />
           <Route path="/custom-gpts" element={<CustomGpts />} />
           <Route path="/other-resources" element={<OtherResources />} />
+          <Route path="/github-repos" element={<GithubRepos />} />
+          <Route path="/repos" element={<Navigate to="/github-repos" replace />} />
           <Route path="/products" element={<AllProducts />} />
           <Route path="/admin/portfolios" element={<AdminPortfolios />} />
           <Route path="/admin/social-proof" element={<AdminSocialProof />} />

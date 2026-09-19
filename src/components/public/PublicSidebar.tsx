@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Briefcase, ShoppingBag, GraduationCap, BookOpen, Bot, Video, Sparkles, AppWindow,
-  FolderOpen, Users, Moon, Sun, Youtube, Facebook, Instagram, MessageCircle, AtSign,
+  FolderOpen, Users, Moon, Sun, Youtube, Facebook, Instagram, MessageCircle, AtSign, Github,
 } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { cn } from '@/lib/utils';
@@ -25,6 +25,7 @@ const NAV_GROUPS = [
       { label: 'Tutorial', icon: Video, path: '/tutorials' },
       { label: 'CustomGPT / Gems', icon: Sparkles, path: '/custom-gpts' },
       { label: 'Free Apps', icon: AppWindow, path: '/free-apps' },
+      { label: 'GitHub Repos', icon: Github, path: '/github-repos' },
       { label: 'Others', icon: FolderOpen, path: '/other-resources' },
     ],
   },
@@ -32,6 +33,7 @@ const NAV_GROUPS = [
 
 const SOCIAL_LINKS = [
   { href: 'https://wa.me/6288228511309', icon: MessageCircle, label: 'WhatsApp' },
+  { href: 'https://github.com/husnul234', icon: Github, label: 'GitHub' },
   { href: 'https://www.youtube.com/@miztergood4473', icon: Youtube, label: 'YouTube' },
   { href: 'https://www.facebook.com/husnul.khuluq.77', icon: Facebook, label: 'Facebook' },
   { href: 'https://www.instagram.com/pakhusnul.id/', icon: Instagram, label: 'Instagram' },
