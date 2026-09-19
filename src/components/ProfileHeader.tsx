@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Youtube, Facebook, Instagram, MessageCircle, ShoppingBag, AtSign, Moon, Sun } from 'lucide-react';
+import { Youtube, Facebook, Instagram, MessageCircle, ShoppingBag, AtSign, Moon, Sun, Github } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -44,6 +44,7 @@ export function ProfileHeader({ name, title, avatarUrl }: ProfileHeaderProps) {
 
   const socialLinks = [
     { href: 'https://wa.me/6288228511309', icon: MessageCircle, label: 'WhatsApp' },
+    { href: 'https://github.com/husnul234', icon: Github, label: 'GitHub' },
     { href: 'https://www.youtube.com/@miztergood4473', icon: Youtube, label: 'YouTube' },
     { href: 'https://www.facebook.com/husnul.khuluq.77', icon: Facebook, label: 'Facebook' },
     { href: 'https://www.instagram.com/pakhusnul.id/', icon: Instagram, label: 'Instagram' },
