@@ -66,7 +66,11 @@ export default function GithubRepos() {
     });
   }, [activeRepos, searchQuery, selectedTier, selectedLanguage]);
 
-  const handleCopyUrl = (repo: GithubRepo) => {
+  const handleCopyUrl = (repo: GithubRepo, hasAccess: boolean) => {
+    if (!hasAccess) {
+      toast.error('Akses terbatas. Silakan login atau upgrade akun untuk menyalin URL repositori ini.');
+      return;
+    }
     navigator.clipboard.writeText(repo.repo_url);
     setCopiedId(repo.id);
     toast.success('URL GitHub berhasil disalin!');
@@ -307,51 +311,55 @@ export default function GithubRepos() {
                       isLoggedIn={!!user}
                       memberTier={profile?.tier}
                       isApproved={isApproved}
-                      href={repo.repo_url}
+                      href={hasAccess ? repo.repo_url : null}
                       openLabel="Lihat Repo (GitHub)"
                       onOpen={() => trackClick('github_repos_page', 'repo_click', repo.id, repo.title)}
                     />
 
-                    {/* Secondary Actions (Live Demo & Copy URL) */}
-                    <div className="flex items-center gap-2">
-                      {repo.demo_url && (
-                        <a
-                          href={repo.demo_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex-1"
-                          onClick={() => trackClick('github_repos_page', 'demo_click', repo.id, repo.title)}
-                        >
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="w-full gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700"
+                    {/* Secondary Actions (Live Demo & Copy URL) - Copy URL hanya untuk yang memiliki akses */}
+                    {(repo.demo_url || hasAccess) && (
+                      <div className="flex items-center gap-2">
+                        {repo.demo_url && (
+                          <a
+                            href={repo.demo_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={hasAccess ? "flex-1" : "w-full"}
+                            onClick={() => trackClick('github_repos_page', 'demo_click', repo.id, repo.title)}
                           >
-                            <Globe className="w-3.5 h-3.5" /> Live Demo
-                          </Button>
-                        </a>
-                      )}
-
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleCopyUrl(repo)}
-                        className={`text-xs gap-1.5 ${!repo.demo_url ? 'w-full' : 'px-3'}`}
-                        title="Salin URL Repositori"
-                      >
-                        {copiedId === repo.id ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-500" />
-                            <span>Tersalin</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>{!repo.demo_url ? 'Salin URL Repo' : ''}</span>
-                          </>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="w-full gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700"
+                            >
+                              <Globe className="w-3.5 h-3.5" /> Live Demo
+                            </Button>
+                          </a>
                         )}
-                      </Button>
-                    </div>
+
+                        {hasAccess && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleCopyUrl(repo, hasAccess)}
+                            className={`text-xs gap-1.5 ${!repo.demo_url ? 'w-full' : 'px-3'}`}
+                            title="Salin URL Repositori"
+                          >
+                            {copiedId === repo.id ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                <span>Tersalin</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>{!repo.demo_url ? 'Salin URL Repo' : ''}</span>
+                              </>
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );

@@ -82,10 +82,10 @@ const AdminServices = () => {
   const uploadImage = async (file: File): Promise<string> => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-    const filePath = `service-images/${fileName}`;
+    const filePath = `services/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
-      .from('public-assets')
+      .from('resource-images')
       .upload(filePath, file);
 
     if (uploadError) {
@@ -93,7 +93,7 @@ const AdminServices = () => {
     }
 
     const { data } = supabase.storage
-      .from('public-assets')
+      .from('resource-images')
       .getPublicUrl(filePath);
 
     return data.publicUrl;
@@ -185,6 +185,12 @@ const AdminServices = () => {
     setIsDialogOpen(false);
     setImageFile(null);
     setImagePreview(null);
+  };
+
+  const handleRemoveImage = () => {
+    setImageFile(null);
+    setImagePreview(null);
+    setValue('image_url', '');
   };
 
   const handleEdit = (item: ServiceItem) => {
@@ -286,6 +292,15 @@ const AdminServices = () => {
             <Badge variant="secondary" className="text-[10px] uppercase font-medium">
               {item.type}
             </Badge>
+            {item.image_url ? (
+              <Badge className="bg-purple-600/90 hover:bg-purple-600 text-white text-[10px] gap-1">
+                🖼️ Full Card
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="text-muted-foreground text-[10px] gap-1">
+                ⚡ Minimalis
+              </Badge>
+            )}
             {item.icon && (
               <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                 Icon: {item.icon}
@@ -509,11 +524,22 @@ const AdminServices = () => {
             </div>
 
             <div>
-              <Label>Gambar Cover / Banner</Label>
-              <Input type="file" accept="image/*" onChange={handleImageChange} className="mt-1" />
+              <Label>Gambar Cover / Banner (Opsional)</Label>
+              <p className="text-[11px] text-muted-foreground mt-0.5 mb-1.5">
+                Jika diisi, item tampil sebagai <strong>Full Card (Banner 16:9)</strong> di Beranda. Jika dikosongkan, item tampil sebagai <strong>Kartu Minimalis</strong>.
+              </p>
+              <Input type="file" accept="image/*" onChange={handleImageChange} className="mt-1 cursor-pointer file:cursor-pointer" />
               {imagePreview && (
-                <div className="mt-2 relative w-full h-32 rounded-lg overflow-hidden border">
+                <div className="mt-2 relative w-full h-36 rounded-lg overflow-hidden border group bg-muted/30">
                   <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    className="absolute top-2 right-2 bg-destructive/90 hover:bg-destructive text-destructive-foreground px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1 shadow-sm transition-colors"
+                    title="Hapus Cover"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Hapus Cover
+                  </button>
                 </div>
               )}
             </div>

@@ -13,8 +13,7 @@ import { CompactProductsCard } from '@/components/CompactProductsCard';
 import { CompactContactCard } from '@/components/CompactContactCard';
 import { CompactResourcesCard } from '@/components/CompactResourcesCard';
 import { CtaCard } from '@/components/CtaCard';
-import { SesiPrivateCard } from '@/components/SesiPrivateCard';
-import { GuruMahirCard } from '@/components/GuruMahirCard';
+import { DynamicServiceCards } from '@/components/DynamicServiceCards';
 
 import { AnnouncementPopup } from '@/components/AnnouncementPopup';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
@@ -85,7 +84,6 @@ const Index = () => {
                 <ExternalLink className="w-4 h-4 text-white/70 shrink-0" />
               </button>
               <CtaCard />
-              <GuruMahirCard />
             </div>
 
             <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
@@ -100,7 +98,7 @@ const Index = () => {
                 </div>
 
                 <CompactWorkshopCard />
-                <SesiPrivateCard />
+                <DynamicServiceCards />
                 <CompactProductsCard />
               </div>
 

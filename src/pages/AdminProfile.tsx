@@ -8,15 +8,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Upload } from 'lucide-react';
+import { Loader2, Save, RotateCcw, Upload } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 const AdminProfile = () => {
   const { data, isLoading, error } = useProfile();
   const queryClient = useQueryClient();
-  const [isEditing, setIsEditing] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -58,11 +56,10 @@ const AdminProfile = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profile'] });
-      toast.success('Profile berhasil diupdate');
-      setIsEditing(false);
+      toast.success('Profil berhasil disimpan');
     },
     onError: () => {
-      toast.error('Gagal mengupdate profile');
+      toast.error('Gagal mengupdate profil');
     },
   });
 
@@ -86,8 +83,7 @@ const AdminProfile = () => {
         .from('avatars')
         .getPublicUrl(filePath);
 
-      setFormData({ ...formData, avatar_url: publicUrl });
-      setAvatarFile(file);
+      setFormData(prev => ({ ...prev, avatar_url: publicUrl }));
       toast.success('Avatar berhasil diupload');
     } catch (error) {
       toast.error('Gagal mengupload avatar');
@@ -102,7 +98,7 @@ const AdminProfile = () => {
     updateMutation.mutate(formData);
   };
 
-  const handleCancel = () => {
+  const handleReset = () => {
     if (data) {
       setFormData({
         name: data.name || '',
@@ -115,8 +111,8 @@ const AdminProfile = () => {
         shop_link: data.shop_link || '',
         avatar_url: data.avatar_url || '',
       });
+      toast.info('Form telah dikembalikan ke data tersimpan');
     }
-    setIsEditing(false);
   };
 
   if (isLoading) {
@@ -145,27 +141,27 @@ const AdminProfile = () => {
           <CardDescription>Kelola informasi profil dan link media sosial Anda</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Nama</Label>
+                <Label htmlFor="name">Nama *</Label>
                 <Input
                   id="name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  disabled={!isEditing}
                   required
+                  placeholder="Nama Lengkap"
                 />
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="title">Title</Label>
+                <Label htmlFor="title">Title *</Label>
                 <Input
                   id="title"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  disabled={!isEditing}
                   required
+                  placeholder="Profesi / Bio Singkat"
                 />
               </div>
               
@@ -177,7 +173,6 @@ const AdminProfile = () => {
                   placeholder="https://wa.me/..."
                   value={formData.whatsapp}
                   onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
-                  disabled={!isEditing}
                 />
               </div>
               
@@ -189,7 +184,6 @@ const AdminProfile = () => {
                   placeholder="https://instagram.com/..."
                   value={formData.instagram}
                   onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
-                  disabled={!isEditing}
                 />
               </div>
               
@@ -201,7 +195,6 @@ const AdminProfile = () => {
                   placeholder="https://youtube.com/..."
                   value={formData.youtube}
                   onChange={(e) => setFormData({ ...formData, youtube: e.target.value })}
-                  disabled={!isEditing}
                 />
               </div>
               
@@ -213,7 +206,6 @@ const AdminProfile = () => {
                   placeholder="https://facebook.com/..."
                   value={formData.facebook}
                   onChange={(e) => setFormData({ ...formData, facebook: e.target.value })}
-                  disabled={!isEditing}
                 />
               </div>
               
@@ -225,7 +217,6 @@ const AdminProfile = () => {
                   placeholder="https://threads.net/..."
                   value={formData.threads}
                   onChange={(e) => setFormData({ ...formData, threads: e.target.value })}
-                  disabled={!isEditing}
                 />
               </div>
               
@@ -237,26 +228,26 @@ const AdminProfile = () => {
                   placeholder="https://..."
                   value={formData.shop_link}
                   onChange={(e) => setFormData({ ...formData, shop_link: e.target.value })}
-                  disabled={!isEditing}
                 />
               </div>
               
-              <div className="space-y-4 md:col-span-2">
+              {/* Avatar Section */}
+              <div className="space-y-4 md:col-span-2 pt-2 border-t">
                 <div className="flex items-center gap-4">
-                  <Avatar className="h-20 w-20">
+                  <Avatar className="h-20 w-20 border shadow-xs">
                     <AvatarImage src={formData.avatar_url || '/pp.png'} alt="Avatar" />
-                    <AvatarFallback>{formData.name.charAt(0)}</AvatarFallback>
+                    <AvatarFallback>{formData.name.charAt(0) || 'A'}</AvatarFallback>
                   </Avatar>
-                  <div className="flex-1 space-y-2">
-                    <Label>Avatar</Label>
-                    <p className="text-sm text-muted-foreground">Upload foto atau masukkan URL</p>
+                  <div className="flex-1 space-y-1">
+                    <Label className="text-base font-semibold">Avatar / Foto Profil</Label>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Upload foto dari perangkat Anda atau masukkan URL gambar langsung.</p>
                   </div>
                 </div>
                 
-                {isEditing && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="avatar_file">Upload Avatar</Label>
-                    <div className="flex gap-2">
+                    <Label htmlFor="avatar_file">Upload Avatar dari Perangkat</Label>
+                    <div className="flex gap-2 items-center">
                       <Input
                         id="avatar_file"
                         type="file"
@@ -264,41 +255,49 @@ const AdminProfile = () => {
                         onChange={handleAvatarUpload}
                         disabled={uploading}
                       />
-                      {uploading && <Loader2 className="h-5 w-5 animate-spin" />}
+                      {uploading && <Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />}
                     </div>
                   </div>
-                )}
-                
-                <div className="space-y-2">
-                  <Label htmlFor="avatar_url">Atau masukkan Avatar URL</Label>
-                  <Input
-                    id="avatar_url"
-                    type="url"
-                    placeholder="https://..."
-                    value={formData.avatar_url}
-                    onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
-                    disabled={!isEditing}
-                  />
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="avatar_url">Atau Masukkan Avatar URL</Label>
+                    <Input
+                      id="avatar_url"
+                      type="url"
+                      placeholder="https://..."
+                      value={formData.avatar_url}
+                      onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
             
-            <div className="flex gap-2 pt-4">
-              {!isEditing ? (
-                <Button type="button" onClick={() => setIsEditing(true)}>
-                  Edit
-                </Button>
-              ) : (
-                <>
-                  <Button type="submit" disabled={updateMutation.isPending}>
-                    {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Simpan
-                  </Button>
-                  <Button type="button" variant="outline" onClick={handleCancel}>
-                    Batal
-                  </Button>
-                </>
-              )}
+            {/* Actions */}
+            <div className="flex items-center gap-3 pt-4 border-t">
+              <Button type="submit" disabled={updateMutation.isPending || uploading} className="gap-2">
+                {updateMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Menyimpan...</span>
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4" />
+                    <span>Simpan Perubahan</span>
+                  </>
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                disabled={updateMutation.isPending || uploading}
+                className="gap-2"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Reset Perubahan</span>
+              </Button>
             </div>
           </form>
         </CardContent>
