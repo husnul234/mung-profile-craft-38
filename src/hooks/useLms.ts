@@ -19,6 +19,7 @@ export interface LmsCourse {
   key_points?: string[] | null;
   target_audience?: string[] | null;
   tools_used?: string[] | null;
+  prerequisites?: string[] | null;
   badge_tag?: string | null;
   slug?: string | null;
   created_at: string;

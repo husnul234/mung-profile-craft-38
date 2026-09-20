@@ -578,6 +578,26 @@ export default function AdminLmsCourseStudio() {
                         </div>
                       </div>
 
+                      {/* Grid Tools & Prasyarat */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label>Tools & Perangkat (Pisahkan dengan koma)</Label>
+                          <Input
+                            value={(editorData.tools_used || []).join(', ')}
+                            onChange={e => setEditorData({ ...editorData, tools_used: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+                            placeholder="Contoh: Claude AI, Google Gemini, Vercel"
+                          />
+                        </div>
+                        <div>
+                          <Label>Prasyarat Kelas (Pisahkan dengan koma)</Label>
+                          <Input
+                            value={(editorData.prerequisites || []).join(', ')}
+                            onChange={e => setEditorData({ ...editorData, prerequisites: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+                            placeholder="Contoh: Internet stabil, Laptop Windows/Mac"
+                          />
+                        </div>
+                      </div>
+
                       {/* Grid Harga Normal & Promo */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>

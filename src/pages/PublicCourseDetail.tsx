@@ -196,10 +196,6 @@ export default function PublicCourseDetail() {
     ? course.target_audience
     : defaultAudience;
 
-  const toolsList = (course.tools_used && course.tools_used.length > 0)
-    ? course.tools_used
-    : ['Claude AI', 'Google Gemini', 'No-Code Tools', 'Supabase', 'GitHub'];
-
   return (
     <PublicLayout>
       {/* Top Breadcrumb & Nav Bar */}
@@ -660,7 +656,7 @@ export default function PublicCourseDetail() {
               </div>
 
               <div className="flex flex-wrap gap-3">
-                {toolsList.map((tool, idx) => (
+                {(course?.tools_used && course.tools_used.length > 0 ? course.tools_used : ['Claude AI', 'Google Gemini', 'No-Code Tools', 'Supabase', 'GitHub']).map((tool, idx) => (
                   <div
                     key={idx}
                     className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-muted/40 border border-border/60 text-sm font-semibold text-foreground"
@@ -675,18 +671,16 @@ export default function PublicCourseDetail() {
             <div className="rounded-2xl border border-border/70 bg-card p-6 sm:p-8 space-y-4">
               <h3 className="text-xl font-bold text-foreground">Prasyarat Mengikuti Kelas</h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
-                  <span>Koneksi internet yang stabil untuk mengakses video tutorial dan materi web.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
-                  <span>Komputer / Laptop (Windows atau Mac) untuk praktek hands-on.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
-                  <span>Semangat bereksplorasi dan mencoba hal-hal baru di era AI &amp; No-Code!</span>
-                </li>
+                {(course?.prerequisites && course.prerequisites.length > 0 ? course.prerequisites : [
+                  'Koneksi internet yang stabil untuk mengakses video tutorial dan materi web.',
+                  'Komputer / Laptop (Windows atau Mac) untuk praktek hands-on.',
+                  'Semangat bereksplorasi dan mencoba hal-hal baru di era AI & No-Code!'
+                ]).map((req, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <Check className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                    <span>{req}</span>
+                  </li>
+                ))}
               </ul>
             </div>
           </TabsContent>
