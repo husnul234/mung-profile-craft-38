@@ -390,7 +390,6 @@ export function useAllLmsProgress() {
 
 export function useToggleLessonComplete() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   return useMutation({
     mutationFn: async ({
@@ -422,12 +421,12 @@ export function useToggleLessonComplete() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['lms-progress', variables.courseId] });
       queryClient.invalidateQueries({ queryKey: ['lms-all-progress'] });
-      toast({
-        title: variables.isCompleted ? 'Materi ditandai selesai! 🎉' : 'Status materi direset',
-      });
+      toast.success(
+        variables.isCompleted ? 'Materi ditandai selesai! 🎉' : 'Status materi direset',
+      );
     },
     onError: (e: Error) => {
-      toast({ title: 'Gagal mengubah status', description: e.message, variant: 'destructive' });
+      toast.error('Gagal mengubah status: ' + e.message);
     },
   });
 }
@@ -459,7 +458,6 @@ export function useRecordLessonAccess() {
 
 export function useReorderLmsModules() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   return useMutation({
     mutationFn: async (updates: { id: string; order_index: number }[]) => {
@@ -468,15 +466,14 @@ export function useReorderLmsModules() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lms-modules'] });
-      toast({ title: 'Urutan modul berhasil disimpan', duration: 2000 });
+      toast.success('Urutan modul berhasil disimpan');
     },
-    onError: (e: Error) => toast({ title: 'Gagal', description: e.message, variant: 'destructive' }),
+    onError: (e: Error) => toast.error('Gagal: ' + e.message),
   });
 }
 
 export function useReorderLmsLessons() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   return useMutation({
     mutationFn: async (updates: { id: string; order_index: number; module_id?: string | null; parent_lesson_id?: string | null }[]) => {
@@ -485,9 +482,9 @@ export function useReorderLmsLessons() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lms-lessons'] });
-      toast({ title: 'Urutan materi berhasil disimpan', duration: 2000 });
+      toast.success('Urutan materi berhasil disimpan');
     },
-    onError: (e: Error) => toast({ title: 'Gagal', description: e.message, variant: 'destructive' }),
+    onError: (e: Error) => toast.error('Gagal: ' + e.message),
   });
 }
 
