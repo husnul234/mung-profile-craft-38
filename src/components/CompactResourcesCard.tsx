@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Gift, ChevronRight, Video, BookOpen, Sparkles, AppWindow, Github, FolderOpen, LucideIcon } from 'lucide-react';
+import { Gift, ChevronRight, Video, BookOpen, Sparkles, AppWindow, Github, FolderOpen, Bot, LucideIcon } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { Skeleton } from './ui/skeleton';
 import { useFreeResources } from '@/hooks/useFreeResources';
@@ -18,6 +18,9 @@ const getResourceIcon = (item: { link?: string; title?: string }): LucideIcon =>
   }
   if (link.includes('prompt') || title.includes('prompt')) {
     return BookOpen;
+  }
+  if (link.includes('claude') || link.includes('skill') || title.includes('claude') || title.includes('skill')) {
+    return Bot;
   }
   if (link.includes('custom-gpt') || link.includes('gem') || title.includes('gpt') || title.includes('gem')) {
     return Sparkles;

@@ -23,6 +23,8 @@ import {
   Check, ChevronRight, Share2, HelpCircle, Wrench
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useCourseCountdown } from '@/hooks/useCourseCountdown';
+import { CourseCountdown } from '@/components/lms/CourseCountdown';
 import { cn } from '@/lib/utils';
 
 function getYouTubeEmbedUrl(url: string): string | null {
@@ -51,6 +53,7 @@ export default function PublicCourseDetail() {
   const { data: lessons, isLoading: loadingLessons } = useLmsLessons(resolvedCourseId);
   const { data: enrolledCourseIds } = useMyEnrollments();
   const { data: enrolledCount } = useCourseEnrollmentCount(resolvedCourseId);
+  const { data: countdownConfig } = useCourseCountdown(course?.id);
 
   const [activeTab, setActiveTab] = useState<'about' | 'lessons' | 'tools'>('about');
   const [previewLesson, setPreviewLesson] = useState<LmsLesson | null>(null);
@@ -339,6 +342,15 @@ export default function PublicCourseDetail() {
                   Akses Selamanya
                 </Badge>
               </div>
+
+              {/* Promo Countdown Timer if active */}
+              {countdownConfig?.is_active && countdownConfig.end_date && (
+                <CourseCountdown
+                  endDate={countdownConfig.end_date}
+                  title={countdownConfig.title}
+                  badgeText={countdownConfig.badge_text}
+                />
+              )}
 
               {/* Pricing Box */}
               <div className="space-y-1">

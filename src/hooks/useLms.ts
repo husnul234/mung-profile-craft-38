@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 
 export interface LmsCourse {
   id: string;
@@ -207,15 +207,14 @@ export function useAllLmsLessons() {
 
 export function useLmsCourseMutations() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   const create = useMutation({
     mutationFn: async (course: Partial<LmsCourse>) => {
       const { error } = await supabase.from('lms_courses').insert(course as any);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); toast({ title: 'Kursus berhasil ditambahkan' }); },
-    onError: (e: Error) => { toast({ title: 'Gagal', description: e.message, variant: 'destructive' }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); toast.success('Kursus berhasil ditambahkan'); },
+    onError: (e: Error) => { toast.error('Gagal menambahkan kursus: ' + e.message); },
   });
 
   const update = useMutation({
@@ -223,8 +222,8 @@ export function useLmsCourseMutations() {
       const { error } = await supabase.from('lms_courses').update(updates as any).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); toast({ title: 'Kursus berhasil diupdate' }); },
-    onError: (e: Error) => { toast({ title: 'Gagal', description: e.message, variant: 'destructive' }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); toast.success('Pengaturan kursus berhasil disimpan'); },
+    onError: (e: Error) => { toast.error('Gagal menyimpan kursus: ' + e.message); },
   });
 
   const remove = useMutation({
@@ -232,8 +231,8 @@ export function useLmsCourseMutations() {
       const { error } = await supabase.from('lms_courses').delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); toast({ title: 'Kursus berhasil dihapus' }); },
-    onError: (e: Error) => { toast({ title: 'Gagal', description: e.message, variant: 'destructive' }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); toast.success('Kursus berhasil dihapus'); },
+    onError: (e: Error) => { toast.error('Gagal menghapus kursus: ' + e.message); },
   });
 
   return { create, update, remove };
@@ -241,7 +240,6 @@ export function useLmsCourseMutations() {
 
 export function useLmsModuleMutations() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['lms-modules'] });
 
   const create = useMutation({
@@ -249,8 +247,8 @@ export function useLmsModuleMutations() {
       const { error } = await supabase.from('lms_modules' as any).insert(m as any);
       if (error) throw error;
     },
-    onSuccess: () => { invalidate(); toast({ title: 'Modul ditambahkan' }); },
-    onError: (e: Error) => toast({ title: 'Gagal', description: e.message, variant: 'destructive' }),
+    onSuccess: () => { invalidate(); toast.success('Modul berhasil ditambahkan'); },
+    onError: (e: Error) => toast.error('Gagal menambahkan modul: ' + e.message),
   });
 
   const update = useMutation({
@@ -258,8 +256,8 @@ export function useLmsModuleMutations() {
       const { error } = await supabase.from('lms_modules' as any).update(updates as any).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { invalidate(); toast({ title: 'Modul diupdate' }); },
-    onError: (e: Error) => toast({ title: 'Gagal', description: e.message, variant: 'destructive' }),
+    onSuccess: () => { invalidate(); toast.success('Modul berhasil diperbarui'); },
+    onError: (e: Error) => toast.error('Gagal mengupdate modul: ' + e.message),
   });
 
   const remove = useMutation({
@@ -267,8 +265,8 @@ export function useLmsModuleMutations() {
       const { error } = await supabase.from('lms_modules' as any).delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { invalidate(); queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast({ title: 'Modul dihapus' }); },
-    onError: (e: Error) => toast({ title: 'Gagal', description: e.message, variant: 'destructive' }),
+    onSuccess: () => { invalidate(); queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast.success('Modul berhasil dihapus'); },
+    onError: (e: Error) => toast.error('Gagal menghapus modul: ' + e.message),
   });
 
   return { create, update, remove };
@@ -276,15 +274,14 @@ export function useLmsModuleMutations() {
 
 export function useLmsLessonMutations() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   const create = useMutation({
     mutationFn: async (lesson: Partial<LmsLesson>) => {
       const { error } = await supabase.from('lms_lessons').insert(lesson as any);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast({ title: 'Pelajaran berhasil ditambahkan' }); },
-    onError: (e: Error) => { toast({ title: 'Gagal', description: e.message, variant: 'destructive' }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast.success('Materi berhasil ditambahkan'); },
+    onError: (e: Error) => { toast.error('Gagal menambahkan materi: ' + e.message); },
   });
 
   const update = useMutation({
@@ -292,8 +289,8 @@ export function useLmsLessonMutations() {
       const { error } = await supabase.from('lms_lessons').update(updates as any).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast({ title: 'Pelajaran berhasil diupdate' }); },
-    onError: (e: Error) => { toast({ title: 'Gagal', description: e.message, variant: 'destructive' }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast.success('Materi berhasil diperbarui'); },
+    onError: (e: Error) => { toast.error('Gagal mengupdate materi: ' + e.message); },
   });
 
   const remove = useMutation({
@@ -301,11 +298,52 @@ export function useLmsLessonMutations() {
       const { error } = await supabase.from('lms_lessons').delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast({ title: 'Pelajaran berhasil dihapus' }); },
-    onError: (e: Error) => { toast({ title: 'Gagal', description: e.message, variant: 'destructive' }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast.success('Materi berhasil dihapus'); },
+    onError: (e: Error) => { toast.error('Gagal menghapus materi: ' + e.message); },
   });
 
   return { create, update, remove };
+}
+
+export function useBatchUpdateModulesStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ courseId, isActive }: { courseId: string; isActive: boolean }) => {
+      const { error } = await supabase
+        .from('lms_modules' as any)
+        .update({ is_active: isActive })
+        .eq('course_id', courseId);
+      if (error) throw error;
+      return { courseId, isActive };
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['lms-modules', variables.courseId] });
+      queryClient.invalidateQueries({ queryKey: ['lms-courses'] });
+    },
+  });
+}
+
+export function useBatchUpdateLessonsStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ courseId, moduleId, isActive }: { courseId?: string; moduleId: string; isActive: boolean }) => {
+      const { error } = await supabase
+        .from('lms_lessons')
+        .update({ is_active: isActive })
+        .eq('module_id', moduleId);
+      if (error) throw error;
+      return { courseId, moduleId, isActive };
+    },
+    onSuccess: (_, variables) => {
+      if (variables.courseId) {
+        queryClient.invalidateQueries({ queryKey: ['lms-lessons', variables.courseId] });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['lms-lessons'] });
+      }
+    },
+  });
 }
 
 export function useCourseProgress(courseId: string | undefined) {
@@ -473,7 +511,6 @@ export function useCourseProgressAdmin(courseId: string | undefined) {
 
 export function useResetCourseProgressAdmin() {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
 
   return useMutation({
     mutationFn: async ({ courseId, userId }: { courseId: string; userId: string }) => {
@@ -486,10 +523,10 @@ export function useResetCourseProgressAdmin() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['admin-lms-progress', variables.courseId] });
-      toast({ title: 'Progres siswa berhasil direset' });
+      toast.success('Progres siswa berhasil direset');
     },
     onError: (e: Error) => {
-      toast({ title: 'Gagal mereset progres', description: e.message, variant: 'destructive' });
+      toast.error('Gagal mereset progres: ' + e.message);
     },
   });
 }

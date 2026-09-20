@@ -5,9 +5,13 @@ import {
   useLmsCourses, useLmsModules, useLmsLessons,
   useLmsCourseMutations, useLmsModuleMutations, useLmsLessonMutations,
   useReorderLmsModules, useReorderLmsLessons,
+  useBatchUpdateModulesStatus, useBatchUpdateLessonsStatus,
   useCourseProgressAdmin, useCourseEnrollmentsAdmin, useResetCourseProgressAdmin,
   type LmsModule, type LmsLesson
 } from '@/hooks/useLms';
+import { useConfirmDialog } from '@/hooks/useConfirmDialog';
+import { useCourseCountdown, useCourseCountdownMutation, type CourseCountdownConfig } from '@/hooks/useCourseCountdown';
+import { CourseCountdown } from '@/components/lms/CourseCountdown';
 import { useAdminMembersWithEmail } from '@/hooks/useAdminMembersWithEmail';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,7 +24,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Progress } from '@/components/ui/progress';
-import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
+import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock } from 'lucide-react';
 import { RichTextEditor } from '@/components/RichTextEditor';
 
 import {
@@ -105,6 +109,24 @@ export default function AdminLmsCourseStudio() {
   const { create: createModule, update: updateModule, remove: removeModule } = useLmsModuleMutations();
   const { create: createLesson, update: updateLesson, remove: removeLesson } = useLmsLessonMutations();
   const reorderModules = useReorderLmsModules();
+  const batchUpdateModules = useBatchUpdateModulesStatus();
+  const batchUpdateLessons = useBatchUpdateLessonsStatus();
+  const { confirm, ConfirmDialog } = useConfirmDialog();
+
+  const { data: savedCountdown } = useCourseCountdown(courseId);
+  const countdownMutation = useCourseCountdownMutation();
+  const [countdownConfig, setCountdownConfig] = useState<CourseCountdownConfig>({
+    is_active: false,
+    title: 'Penawaran Spesial Berakhir Dalam:',
+    end_date: '',
+    badge_text: 'Promo Terbatas',
+  });
+
+  React.useEffect(() => {
+    if (savedCountdown) {
+      setCountdownConfig(savedCountdown);
+    }
+  }, [savedCountdown]);
 
   const [activeItem, setActiveItem] = useState<{ type: 'course' | 'module' | 'lesson'; id?: string; data?: any }>({ type: 'course' });
   const [editorData, setEditorData] = useState<any>(null);
@@ -116,6 +138,98 @@ export default function AdminLmsCourseStudio() {
     else if (activeItem.type === 'lesson' && activeItem.data) setEditorData({ ...activeItem.data });
     else setEditorData(null);
   }, [activeItem, course]);
+
+  // Statistik Modul untuk Global Toggle di Pengaturan Kursus
+  const totalModules = modules.length;
+  const activeModulesCount = modules.filter(m => m.is_active).length;
+  const allModulesActive = totalModules > 0 && activeModulesCount === totalModules;
+  const someModulesActive = activeModulesCount > 0 && activeModulesCount < totalModules;
+
+  const handleToggleAllModules = async (targetActive: boolean) => {
+    if (!course) return;
+    if (totalModules === 0) {
+      toast.info('Belum ada modul yang dibuat di kursus ini.');
+      return;
+    }
+    const ok = await confirm({
+      title: targetActive ? 'Publikasikan Semua Modul?' : 'Jadikan Semua Modul Draft?',
+      description: targetActive
+        ? `Apakah Anda yakin ingin mempublikasikan seluruh modul (${totalModules} modul) sekaligus? Seluruh modul akan langsung tampil di silabus peserta.`
+        : `Apakah Anda yakin ingin menonaktifkan seluruh modul (${totalModules} modul) menjadi Draft? Modul tidak akan terlihat oleh peserta di silabus publik.`,
+      confirmText: targetActive ? 'Ya, Publikasikan Semua' : 'Ya, Jadikan Draft',
+      cancelText: 'Batal',
+      variant: targetActive ? 'default' : 'warning',
+      icon: targetActive ? 'check' : 'alert',
+    });
+
+    if (ok) {
+      batchUpdateModules.mutate(
+        { courseId: course.id, isActive: targetActive },
+        {
+          onSuccess: () => {
+            toast.success(
+              targetActive
+                ? `Berhasil mempublikasikan seluruh modul (${totalModules} modul).`
+                : `Seluruh modul (${totalModules} modul) berhasil diubah menjadi Draft.`
+            );
+          },
+          onError: (err: any) => {
+            toast.error(`Gagal mengubah status modul: ${err.message}`);
+          }
+        }
+      );
+    }
+  };
+
+  // Statistik Materi untuk Global Toggle di Edit Modul
+  const currentModuleLessons = useMemo(() => {
+    if (!editorData?.id || activeItem.type !== 'module') return [];
+    return lessons.filter(l => l.module_id === editorData.id);
+  }, [lessons, editorData?.id, activeItem.type]);
+
+  const totalModLessons = currentModuleLessons.length;
+  const activeModLessonsCount = currentModuleLessons.filter(l => l.is_active).length;
+  const allModLessonsActive = totalModLessons > 0 && activeModLessonsCount === totalModLessons;
+  const someModLessonsActive = activeModLessonsCount > 0 && activeModLessonsCount < totalModLessons;
+
+  const handleToggleAllLessonsInModule = async (targetActive: boolean) => {
+    if (!course || !editorData?.id) {
+      toast.info('Simpan modul terlebih dahulu sebelum mengatur publikasi materi.');
+      return;
+    }
+    if (totalModLessons === 0) {
+      toast.info('Belum ada materi di dalam modul ini.');
+      return;
+    }
+    const ok = await confirm({
+      title: targetActive ? 'Publikasikan Semua Materi?' : 'Jadikan Semua Materi Draft?',
+      description: targetActive
+        ? `Apakah Anda yakin ingin mempublikasikan seluruh materi (${totalModLessons} materi) di dalam modul "${editorData.title || 'ini'}"? Siswa yang berhak akan langsung dapat mengaksesnya.`
+        : `Apakah Anda yakin ingin mengubah seluruh materi (${totalModLessons} materi) di dalam modul "${editorData.title || 'ini'}" menjadi Draft? Materi tidak akan dapat diakses oleh siswa.`,
+      confirmText: targetActive ? 'Ya, Publikasikan Semua' : 'Ya, Jadikan Draft',
+      cancelText: 'Batal',
+      variant: targetActive ? 'default' : 'warning',
+      icon: targetActive ? 'check' : 'alert',
+    });
+
+    if (ok) {
+      batchUpdateLessons.mutate(
+        { courseId: course.id, moduleId: editorData.id, isActive: targetActive },
+        {
+          onSuccess: () => {
+            toast.success(
+              targetActive
+                ? `Seluruh materi (${totalModLessons} materi) dalam modul berhasil dipublikasikan.`
+                : `Seluruh materi (${totalModLessons} materi) dalam modul berhasil diubah ke mode Draft.`
+            );
+          },
+          onError: (err: any) => {
+            toast.error(`Gagal mengubah status materi: ${err.message}`);
+          }
+        }
+      );
+    }
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -138,6 +252,9 @@ export default function AdminLmsCourseStudio() {
     if (!editorData) return;
     if (activeItem.type === 'course') {
       updateCourse.mutate(editorData);
+      if (course?.id) {
+        countdownMutation.mutate({ courseId: course.id, config: countdownConfig });
+      }
     } else if (activeItem.type === 'module') {
       if (editorData.id) updateModule.mutate(editorData);
       else createModule.mutate(editorData, { onSuccess: () => setActiveItem({ type: 'course' }) });
@@ -147,11 +264,55 @@ export default function AdminLmsCourseStudio() {
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!editorData || !editorData.id) return;
-    if (confirm('Yakin ingin menghapus item ini permanen?')) {
-      if (activeItem.type === 'module') removeModule.mutate(editorData.id, { onSuccess: () => setActiveItem({ type: 'course' }) });
-      else if (activeItem.type === 'lesson') removeLesson.mutate(editorData.id, { onSuccess: () => setActiveItem({ type: 'course' }) });
+    const isMod = activeItem.type === 'module';
+    const ok = await confirm({
+      title: isMod ? 'Hapus Modul Ini?' : 'Hapus Materi Ini?',
+      description: isMod
+        ? `Modul "${editorData.title || 'Tanpa Judul'}" beserta seluruh materi di dalamnya akan dihapus secara permanen dari kurikulum.`
+        : `Materi "${editorData.title || 'Tanpa Judul'}" akan dihapus secara permanen dari kurikulum.`,
+      confirmText: 'Ya, Hapus Permanen',
+      cancelText: 'Batal',
+      variant: 'destructive',
+      icon: 'trash',
+    });
+
+    if (ok) {
+      if (isMod) {
+        removeModule.mutate(editorData.id, {
+          onSuccess: () => setActiveItem({ type: 'course' }),
+        });
+      } else {
+        removeLesson.mutate(editorData.id, {
+          onSuccess: () => setActiveItem({ type: 'course' }),
+        });
+      }
+    }
+  };
+
+  const handleResetProgress = async (student: any) => {
+    if (!course) return;
+    const ok = await confirm({
+      title: 'Reset Progres Belajar Siswa?',
+      description: `Yakin ingin me-reset 0% progres belajar untuk ${student.full_name || 'siswa ini'}? Seluruh riwayat penyelesaian materi akan dihapus permanen.`,
+      confirmText: 'Ya, Reset 0%',
+      cancelText: 'Batal',
+      variant: 'destructive',
+      icon: 'refresh',
+    });
+    if (ok) {
+      resetProgress.mutate(
+        { courseId: course.id, userId: student.user_id },
+        {
+          onSuccess: () => {
+            toast.success(`Progres belajar ${student.full_name || 'siswa'} berhasil di-reset ke 0%.`);
+          },
+          onError: (err: any) => {
+            toast.error(`Gagal me-reset progres: ${err.message}`);
+          },
+        }
+      );
     }
   };
 
@@ -318,6 +479,42 @@ export default function AdminLmsCourseStudio() {
                         />
                       </div>
 
+                      {/* Global Toggle Publikasikan Seluruh Modul */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border border-border bg-card/60 gap-4">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 font-bold text-sm text-foreground">
+                            <Layers className="w-4 h-4 text-primary" />
+                            <span>Publikasikan Seluruh Modul Kursus</span>
+                            {totalModules === 0 ? (
+                              <Badge variant="outline" className="text-[10px] text-muted-foreground">Belum ada modul</Badge>
+                            ) : allModulesActive ? (
+                              <Badge className="bg-emerald-500 text-white text-[10px]">
+                                Semua Modul Aktif ({activeModulesCount}/{totalModules})
+                              </Badge>
+                            ) : someModulesActive ? (
+                              <Badge variant="outline" className="text-amber-500 border-amber-500/40 bg-amber-500/10 text-[10px]">
+                                Sebagian Aktif ({activeModulesCount}/{totalModules})
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="text-[10px]">
+                                Semua Draft (0/{totalModules})
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Aktifkan atau jadikan draft seluruh modul silabus ({totalModules} modul) secara serentak.
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                          <Switch
+                            id="global-all-modules-switch"
+                            checked={allModulesActive}
+                            disabled={totalModules === 0 || batchUpdateModules.isPending}
+                            onCheckedChange={handleToggleAllModules}
+                          />
+                        </div>
+                      </div>
+
                       {/* Judul & Deskripsi */}
                       <div className="space-y-4">
                         <div>
@@ -403,6 +600,127 @@ export default function AdminLmsCourseStudio() {
                         </div>
                       </div>
 
+                      {/* Pengaturan Countdown Timer Promo */}
+                      <div className="p-4 sm:p-5 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2 font-bold text-sm text-foreground">
+                              <Flame className="w-4 h-4 text-amber-500" />
+                              <span>Countdown Timer Promo (Tampil di Publik)</span>
+                              {countdownConfig.is_active ? (
+                                <Badge className="bg-amber-500 text-white text-[10px]">Aktif</Badge>
+                              ) : (
+                                <Badge variant="secondary" className="text-[10px]">Nonaktif</Badge>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              Tampilkan penghitung waktu mundur batas promo spesial di halaman detail kelas publik (<code>/kelas/{course.id}</code>).
+                            </p>
+                          </div>
+                          <Switch
+                            id="countdown-active-switch"
+                            checked={countdownConfig.is_active}
+                            onCheckedChange={v => setCountdownConfig({ ...countdownConfig, is_active: v })}
+                          />
+                        </div>
+
+                        {countdownConfig.is_active && (
+                          <div className="space-y-4 pt-3 border-t border-amber-500/20 animate-in fade-in-50 duration-200">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div>
+                                <Label className="text-xs font-semibold">Teks / Judul Countdown</Label>
+                                <Input
+                                  value={countdownConfig.title}
+                                  onChange={e => setCountdownConfig({ ...countdownConfig, title: e.target.value })}
+                                  placeholder="Contoh: Penawaran Spesial Berakhir Dalam:"
+                                  className="text-sm mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label className="text-xs font-semibold">Batas Waktu Berakhir (Target Tanggal & Jam)</Label>
+                                <Input
+                                  type="datetime-local"
+                                  value={countdownConfig.end_date ? countdownConfig.end_date.substring(0, 16) : ''}
+                                  onChange={e => setCountdownConfig({ ...countdownConfig, end_date: e.target.value })}
+                                  className="text-sm mt-1"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Preset Cepat */}
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              <span className="text-[11px] font-medium text-muted-foreground">Preset Cepat:</span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs px-2.5 rounded-lg border-amber-500/30 hover:bg-amber-500/10"
+                                onClick={() => {
+                                  const d = new Date();
+                                  d.setHours(d.getHours() + 24);
+                                  setCountdownConfig({ ...countdownConfig, end_date: d.toISOString().substring(0, 16) });
+                                }}
+                              >
+                                +24 Jam
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs px-2.5 rounded-lg border-amber-500/30 hover:bg-amber-500/10"
+                                onClick={() => {
+                                  const d = new Date();
+                                  d.setDate(d.getDate() + 3);
+                                  setCountdownConfig({ ...countdownConfig, end_date: d.toISOString().substring(0, 16) });
+                                }}
+                              >
+                                +3 Hari
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs px-2.5 rounded-lg border-amber-500/30 hover:bg-amber-500/10"
+                                onClick={() => {
+                                  const d = new Date();
+                                  d.setDate(d.getDate() + 7);
+                                  setCountdownConfig({ ...countdownConfig, end_date: d.toISOString().substring(0, 16) });
+                                }}
+                              >
+                                +7 Hari
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs px-2.5 rounded-lg border-amber-500/30 hover:bg-amber-500/10"
+                                onClick={() => {
+                                  const d = new Date();
+                                  const endMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 0);
+                                  setCountdownConfig({ ...countdownConfig, end_date: endMonth.toISOString().substring(0, 16) });
+                                }}
+                              >
+                                Akhir Bulan Ini
+                              </Button>
+                            </div>
+
+                            {/* Live Preview Box */}
+                            {countdownConfig.end_date && (
+                              <div className="pt-2">
+                                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                                  <Clock className="w-3 h-3 text-amber-500" /> Preview Tampilan di Publik:
+                                </p>
+                                <CourseCountdown
+                                  endDate={countdownConfig.end_date}
+                                  title={countdownConfig.title}
+                                  badgeText={countdownConfig.badge_text}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
                       {/* Video Trailer, Cover, Checkout */}
                       <div className="space-y-4">
                         <div>
@@ -443,10 +761,83 @@ export default function AdminLmsCourseStudio() {
                   )}
 
                   {activeItem.type === 'module' && (
-                    <div className="space-y-4">
-                      <div><Label>Judul Modul</Label><Input value={editorData.title || ''} onChange={e => setEditorData({...editorData, title: e.target.value})} placeholder="Contoh: Bab 1 - Pendahuluan" className="text-lg font-medium" /></div>
-                      <div><Label>Deskripsi (Opsional)</Label><RichTextEditor content={editorData.description || ''} onChange={html => setEditorData({...editorData, description: html})} /></div>
-                      <div className="flex items-center gap-2 mt-4 pt-4 border-t"><Switch checked={editorData.is_active} onCheckedChange={v => setEditorData({...editorData, is_active: v})} /><Label>Publikasikan Modul (Aktif)</Label></div>
+                    <div className="space-y-5">
+                      <div>
+                        <Label>Judul Modul</Label>
+                        <Input
+                          value={editorData.title || ''}
+                          onChange={e => setEditorData({...editorData, title: e.target.value})}
+                          placeholder="Contoh: Bab 1 - Pendahuluan"
+                          className="text-lg font-medium"
+                        />
+                      </div>
+                      <div>
+                        <Label>Deskripsi (Opsional)</Label>
+                        <RichTextEditor
+                          content={editorData.description || ''}
+                          onChange={html => setEditorData({...editorData, description: html})}
+                        />
+                      </div>
+
+                      <div className="space-y-3 pt-4 border-t">
+                        {/* Toggle Modul Sendiri */}
+                        <div className="flex items-center justify-between p-3 rounded-lg border border-border/80 bg-card">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2 font-semibold text-sm">
+                              <span>Publikasikan Modul (Aktif)</span>
+                              {editorData.is_active ? (
+                                <Badge className="bg-emerald-500 text-white text-[10px]">Aktif</Badge>
+                              ) : (
+                                <Badge variant="secondary" className="text-[10px]">Draft</Badge>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              Modul ini akan muncul di daftar bab silabus kursus.
+                            </p>
+                          </div>
+                          <Switch
+                            id="module-active-switch"
+                            checked={editorData.is_active}
+                            onCheckedChange={v => setEditorData({...editorData, is_active: v})}
+                          />
+                        </div>
+
+                        {/* Global Toggle Semua Materi dalam Modul ini */}
+                        {editorData.id && (
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-lg border border-primary/25 bg-primary/5 gap-3">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2 font-semibold text-xs text-foreground">
+                                <Video className="w-4 h-4 text-primary" />
+                                <span>Publikasikan Semua Materi di Modul Ini</span>
+                                {totalModLessons === 0 ? (
+                                  <span className="text-[10px] text-muted-foreground italic">(Belum ada materi)</span>
+                                ) : allModLessonsActive ? (
+                                  <Badge className="bg-emerald-500 text-white text-[9px]">
+                                    Semua Materi Aktif ({activeModLessonsCount}/{totalModLessons})
+                                  </Badge>
+                                ) : someModLessonsActive ? (
+                                  <Badge variant="outline" className="text-amber-500 border-amber-500/40 bg-amber-500/10 text-[9px]">
+                                    Sebagian Aktif ({activeModLessonsCount}/{totalModLessons})
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="secondary" className="text-[9px]">
+                                    Semua Draft (0/{totalModLessons})
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-muted-foreground">
+                                Otomatis aktifkan atau jadikan draft seluruh materi di bab modul ini secara serentak.
+                              </p>
+                            </div>
+                            <Switch
+                              id="toggle-all-module-lessons-switch"
+                              checked={allModLessonsActive}
+                              disabled={totalModLessons === 0 || batchUpdateLessons.isPending}
+                              onCheckedChange={handleToggleAllLessonsInModule}
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -566,11 +957,7 @@ export default function AdminLmsCourseStudio() {
                                 variant="ghost" 
                                 size="sm" 
                                 className="text-destructive h-8 px-2"
-                                onClick={() => {
-                                  if (confirm(`Yakin ingin me-reset 0% progres belajar untuk ${student.full_name}?`)) {
-                                    resetProgress.mutate({ courseId: course.id, userId: student.user_id });
-                                  }
-                                }}
+                                onClick={() => handleResetProgress(student)}
                                 disabled={student.completedCount === 0 || resetProgress.isPending}
                                 title="Reset Progres Belajar"
                               >
@@ -590,6 +977,7 @@ export default function AdminLmsCourseStudio() {
           </TabsContent>
         </Tabs>
       </div>
+      {ConfirmDialog}
     </AdminLayout>
   );
 }
