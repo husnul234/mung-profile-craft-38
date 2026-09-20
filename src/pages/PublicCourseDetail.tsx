@@ -282,10 +282,10 @@ export default function PublicCourseDetail() {
                     <img
                       src={course.image_url}
                       alt={course.title}
-                      className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
+                      className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-primary/30 via-slate-900 to-indigo-950 flex items-center justify-center" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/30 via-slate-900 to-indigo-950 flex items-center justify-center" />
                   )}
 
                   {/* Dark overlay */}
