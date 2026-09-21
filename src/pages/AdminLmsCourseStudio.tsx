@@ -14,6 +14,8 @@ import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { useCourseCountdown, useCourseCountdownMutation, type CourseCountdownConfig } from '@/hooks/useCourseCountdown';
 import { CourseCountdown } from '@/components/lms/CourseCountdown';
 import { useAdminMembersWithEmail } from '@/hooks/useAdminMembersWithEmail';
+import { useCourseProductionProgress } from '@/hooks/useCourseProductionProgress';
+import { CourseProductionTracker } from '@/components/lms/CourseProductionTracker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -25,7 +27,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Progress } from '@/components/ui/progress';
-import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles } from 'lucide-react';
+import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles, Circle, Target, Check, Rocket } from 'lucide-react';
 import { RichTextEditor } from '@/components/RichTextEditor';
 
 import {
@@ -44,7 +46,10 @@ function SortableModuleItem({
   isActive,
   onSelect,
   onSelectLesson,
-  onAddLesson
+  onAddLesson,
+  isLessonCompleted,
+  onToggleLessonCompleted,
+  isModuleCompleted,
 }: {
   module: LmsModule;
   lessons: LmsLesson[];
@@ -52,10 +57,14 @@ function SortableModuleItem({
   onSelect: () => void;
   onSelectLesson: (l: LmsLesson) => void;
   onAddLesson: () => void;
+  isLessonCompleted?: (id: string) => boolean;
+  onToggleLessonCompleted?: (id: string) => void;
+  isModuleCompleted?: (mod: LmsModule) => boolean;
 }) {
   const [isExpanded, setIsExpanded] = useState(true);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: 'mod-' + module.id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+  const modDone = isModuleCompleted?.(module);
 
   return (
     <div ref={setNodeRef} style={style} className={`border rounded-md mb-2 overflow-hidden shrink-0 bg-background ${isActive ? 'ring-1 ring-primary' : ''}`}>
@@ -64,6 +73,11 @@ function SortableModuleItem({
         <div className="flex-1 min-w-0 cursor-pointer flex items-center gap-2 pr-1" onClick={onSelect}>
           <FolderOpen className="w-4 h-4 shrink-0 text-primary" />
           <span className="font-semibold text-sm leading-tight line-clamp-2 flex-1" title={module.title || 'Modul Tanpa Judul'}>{module.title || 'Modul Tanpa Judul'}</span>
+          {modDone && (
+            <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[9px] px-1 py-0 shrink-0 font-medium gap-0.5">
+              <Check className="w-2.5 h-2.5" /> Tuntas
+            </Badge>
+          )}
           {!module.is_active && <Badge variant="secondary" className="text-[10px] shrink-0">Draft</Badge>}
         </div>
         <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }}>
@@ -73,14 +87,32 @@ function SortableModuleItem({
       {isExpanded && (
         <div className="p-2 space-y-1 bg-muted/5 border-t">
           {lessons.length === 0 && <p className="text-xs text-muted-foreground p-1">Belum ada materi.</p>}
-          {lessons.map(l => (
-            <div key={l.id} className="flex items-start gap-2 p-1.5 rounded cursor-pointer hover:bg-muted text-sm group" onClick={() => onSelectLesson(l)}>
-              {l.content_type === 'video' ? <Video className="w-3 h-3 text-muted-foreground shrink-0 mt-1" /> : <FileText className="w-3 h-3 text-muted-foreground shrink-0 mt-1" />}
-              <span className="flex-1 leading-tight break-words">{l.title || 'Materi Tanpa Judul'}</span>
-              {l.is_free_preview && <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0 shrink-0 font-medium">Free</Badge>}
-              {!l.is_active && <Badge variant="outline" className="text-[8px] shrink-0">Draft</Badge>}
-            </div>
-          ))}
+          {lessons.map(l => {
+            const isDone = isLessonCompleted?.(l.id);
+            return (
+              <div key={l.id} className="flex items-start gap-1.5 p-1.5 rounded cursor-pointer hover:bg-muted text-sm group" onClick={() => onSelectLesson(l)}>
+                <button
+                  type="button"
+                  className="p-0.5 mt-0.5 rounded hover:bg-muted-foreground/10 transition-colors shrink-0"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleLessonCompleted?.(l.id);
+                  }}
+                  title={isDone ? 'Materi selesai (Klik untuk ubah status)' : 'Tandai materi selesai'}
+                >
+                  {isDone ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 hover:opacity-80" />
+                  ) : (
+                    <Circle className="w-3.5 h-3.5 text-muted-foreground/50 hover:text-emerald-500" />
+                  )}
+                </button>
+                {l.content_type === 'video' ? <Video className="w-3 h-3 text-muted-foreground shrink-0 mt-1" /> : <FileText className="w-3 h-3 text-muted-foreground shrink-0 mt-1" />}
+                <span className={`flex-1 leading-tight break-words ${isDone ? 'text-foreground' : 'text-muted-foreground'}`}>{l.title || 'Materi Tanpa Judul'}</span>
+                {l.is_free_preview && <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0 shrink-0 font-medium">Free</Badge>}
+                {!l.is_active && <Badge variant="outline" className="text-[8px] shrink-0">Draft</Badge>}
+              </div>
+            );
+          })}
           <Button variant="ghost" size="sm" className="w-full h-7 text-xs justify-start text-muted-foreground mt-1" onClick={onAddLesson}>
             <Plus className="w-3 h-3 mr-1" /> Tambah Materi
           </Button>
@@ -128,6 +160,14 @@ export default function AdminLmsCourseStudio() {
       setCountdownConfig(savedCountdown);
     }
   }, [savedCountdown]);
+
+  // Hook Manajemen Progres Produksi & Kesiapan Peluncuran (Creator Mode)
+  const production = useCourseProductionProgress(
+    courseId,
+    modules,
+    lessons,
+    countdownConfig.end_date || savedCountdown?.end_date
+  );
 
   const [activeItem, setActiveItem] = useState<{ type: 'course' | 'module' | 'lesson'; id?: string; data?: any }>({ type: 'course' });
   const [editorData, setEditorData] = useState<any>(null);
@@ -359,6 +399,34 @@ export default function AdminLmsCourseStudio() {
 
   const CurriculumTree = (
     <>
+      {/* Mini Readiness Progress Card di Sidebar */}
+      <div className="mb-3 p-2.5 rounded-lg border border-border/70 bg-card/60 shadow-sm space-y-1.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-bold flex items-center gap-1 text-primary">
+            <Target className="w-3.5 h-3.5" />
+            {production.lessonsPercent}% Siap
+          </span>
+          <span className="text-[10px] text-muted-foreground font-medium">
+            {production.completedLessonsCount}/{production.totalLessonsPlanned} Selesai
+          </span>
+        </div>
+        <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+          <div
+            className="h-full bg-emerald-500 transition-all duration-500"
+            style={{ width: `${production.lessonsPercent}%` }}
+          />
+        </div>
+        <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-0.5">
+          <span>{production.completedModulesCount}/{production.totalModules} Modul Tuntas</span>
+          {production.daysUntilLaunch !== null && (
+            <span className={`font-semibold flex items-center gap-0.5 ${production.daysUntilLaunch <= 3 ? 'text-amber-500 font-bold' : ''}`}>
+              <Clock className="w-2.5 h-2.5" />
+              {production.daysUntilLaunch > 0 ? `${production.daysUntilLaunch} hr lagi` : 'Target hari ini'}
+            </span>
+          )}
+        </div>
+      </div>
+
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndModules}>
         <SortableContext items={sortedModules.map(m => 'mod-' + m.id)} strategy={verticalListSortingStrategy}>
           {sortedModules.map(mod => {
@@ -372,6 +440,9 @@ export default function AdminLmsCourseStudio() {
                 onSelect={() => onSelectFromMenu('module', mod, mod.id)}
                 onSelectLesson={(l) => onSelectFromMenu('lesson', l, l.id)}
                 onAddLesson={() => onSelectFromMenu('lesson', { course_id: course.id, module_id: mod.id, title: '', content_type: 'text', content: '', is_active: true, order_index: modLessons.length }, 'new')}
+                isLessonCompleted={production.isLessonCompleted}
+                onToggleLessonCompleted={production.toggleLesson}
+                isModuleCompleted={production.isModuleCompleted}
               />
             );
           })}
@@ -437,10 +508,32 @@ export default function AdminLmsCourseStudio() {
 
             {/* Right Pane: Editor Workspace */}
             <div className="flex-1 bg-background overflow-y-auto relative p-4 md:p-8 pb-32">
-              {editorData ? (
-                <div className="max-w-5xl mx-auto">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 pb-4 border-b gap-4">
-                    <h2 className="text-xl font-bold">
+              <div className="max-w-5xl mx-auto space-y-6">
+                {/* Course Production & Launch Readiness Tracker */}
+                <CourseProductionTracker
+                  courseTitle={course.title}
+                  modules={modules}
+                  lessons={lessons}
+                  lessonsPercent={production.lessonsPercent}
+                  completedLessonsCount={production.completedLessonsCount}
+                  totalLessonsPlanned={production.totalLessonsPlanned}
+                  completedModulesCount={production.completedModulesCount}
+                  totalModules={production.totalModules}
+                  daysUntilLaunch={production.daysUntilLaunch}
+                  isLaunchOverdue={production.isLaunchOverdue}
+                  effectiveLaunchDate={production.effectiveLaunchDate}
+                  motivationalMessage={production.motivationalMessage}
+                  isLessonCompleted={production.isLessonCompleted}
+                  isModuleCompleted={production.isModuleCompleted}
+                  onToggleLesson={production.toggleLesson}
+                  onSelectLesson={(l) => onSelectFromMenu('lesson', l, l.id)}
+                  onUpdateTargetConfig={production.updateTargetConfig}
+                />
+
+                {editorData ? (
+                  <div>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 pb-4 border-b gap-4">
+                      <h2 className="text-xl font-bold">
                       {activeItem.type === 'course' ? 'Pengaturan Kursus & Publikasi' : activeItem.type === 'module' ? (editorData.id ? 'Edit Modul' : 'Modul Baru') : (editorData.id ? 'Edit Materi' : 'Materi Baru')}
                     </h2>
                     <div className="flex items-center gap-2 self-end sm:self-auto">
@@ -923,6 +1016,54 @@ export default function AdminLmsCourseStudio() {
                             />
                           </div>
                         )}
+
+                        {/* Status Kesiapan & Penyelesaian Modul */}
+                        {editorData.id && (
+                          <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2 font-bold text-sm text-foreground">
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                                  <span>Status Kesiapan Modul</span>
+                                  {production.isModuleCompleted(editorData) ? (
+                                    <Badge className="bg-emerald-500 text-white text-[10px]">
+                                      Tuntas Selesai ({currentModuleLessons.filter(l => production.isLessonCompleted(l.id)).length}/{totalModLessons} Materi)
+                                    </Badge>
+                                  ) : (
+                                    <Badge variant="outline" className="text-amber-500 border-amber-500/40 bg-amber-500/10 text-[10px]">
+                                      Dalam Pengerjaan ({currentModuleLessons.filter(l => production.isLessonCompleted(l.id)).length}/{totalModLessons} Selesai)
+                                    </Badge>
+                                  )}
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                  {totalModLessons > 0 && currentModuleLessons.filter(l => production.isLessonCompleted(l.id)).length === totalModLessons
+                                    ? 'Semua materi dalam modul ini telah selesai dibuat! Modul otomatis terhitung 100% tuntas.'
+                                    : 'Modul otomatis terhitung tuntas jika semua materi di dalamnya ditandai selesai.'}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-8 text-xs gap-1 border-emerald-500/30 hover:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold"
+                                  onClick={() => {
+                                    const completedCount = currentModuleLessons.filter(l => production.isLessonCompleted(l.id)).length;
+                                    const allDone = completedCount === totalModLessons && totalModLessons > 0;
+                                    production.batchMarkLessonsInModule(editorData.id, !allDone);
+                                  }}
+                                  disabled={totalModLessons === 0}
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  {currentModuleLessons.filter(l => production.isLessonCompleted(l.id)).length === totalModLessons && totalModLessons > 0
+                                    ? 'Batal Tandai Semua'
+                                    : `Tandai Semua (${totalModLessons}) Selesai`}
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
@@ -951,31 +1092,65 @@ export default function AdminLmsCourseStudio() {
                         </div>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between mt-6 pt-4 border-t gap-4">
-                        <div className="flex items-center gap-2">
-                          <Switch id="is-active-switch" checked={editorData.is_active} onCheckedChange={v => setEditorData({...editorData, is_active: v})} />
-                          <Label htmlFor="is-active-switch" className="cursor-pointer text-sm">Publikasikan Materi</Label>
-                        </div>
-                        <div className="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2 rounded-xl">
-                          <Switch id="free-preview-switch" checked={editorData.is_free_preview || false} onCheckedChange={v => setEditorData({...editorData, is_free_preview: v})} />
-                          <Label htmlFor="free-preview-switch" className="cursor-pointer text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            Gratis Preview (Teaser Publik Bebas Akses)
-                          </Label>
+                      <div className="mt-6 pt-4 border-t space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-3">
+                            {/* Publikasikan Materi Switch */}
+                            <div className="flex items-center gap-2">
+                              <Switch id="is-active-switch" checked={editorData.is_active} onCheckedChange={v => setEditorData({...editorData, is_active: v})} />
+                              <Label htmlFor="is-active-switch" className="cursor-pointer text-sm font-medium">Publikasikan Materi</Label>
+                            </div>
+
+                            {/* Tandai Materi Selesai (Checklist Produksi) Switch */}
+                            <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg">
+                              <Switch
+                                id="is-completed-switch"
+                                checked={editorData.id ? production.isLessonCompleted(editorData.id) : false}
+                                onCheckedChange={v => {
+                                  if (editorData.id) {
+                                    production.toggleLesson(editorData.id, v);
+                                    if (v && !editorData.is_active) {
+                                      setEditorData({ ...editorData, is_active: true });
+                                      toast.info('Materi ditandai selesai & otomatis diaktifkan');
+                                    }
+                                  } else {
+                                    toast.info('Simpan materi terlebih dahulu sebelum menandai selesai');
+                                  }
+                                }}
+                              />
+                              <Label htmlFor="is-completed-switch" className="cursor-pointer text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                                Tandai Materi Selesai
+                                {editorData.id && production.isLessonCompleted(editorData.id) && (
+                                  <Badge className="bg-emerald-500 text-white text-[9px] px-1.5 py-0 font-bold ml-0.5">Selesai</Badge>
+                                )}
+                              </Label>
+                            </div>
+                          </div>
+
+                          {/* Gratis Preview Teaser */}
+                          <div className="flex items-center gap-2.5 bg-blue-500/10 border border-blue-500/30 px-3 py-1.5 rounded-lg shrink-0">
+                            <Switch id="free-preview-switch" checked={editorData.is_free_preview || false} onCheckedChange={v => setEditorData({...editorData, is_free_preview: v})} />
+                            <Label htmlFor="free-preview-switch" className="cursor-pointer text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                              Gratis Preview (Teaser Publik Bebas Akses)
+                            </Label>
+                          </div>
                         </div>
                       </div>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="h-full flex items-center justify-center text-muted-foreground flex-col">
+                <div className="h-64 flex items-center justify-center text-muted-foreground flex-col border-2 border-dashed rounded-xl p-8">
                   <Video className="w-12 h-12 mb-4 opacity-20" />
                   <p className="text-center px-4">Pilih modul atau materi dari panel kurikulum untuk mulai mengedit.</p>
                   <Button variant="outline" className="mt-4 md:hidden" onClick={() => setMobileMenuOpen(true)}>Buka Kurikulum</Button>
                 </div>
               )}
             </div>
-          </TabsContent>
+          </div>
+        </TabsContent>
 
           <TabsContent value="students" className="flex-1 overflow-y-auto m-0 p-4 md:p-6 bg-background data-[state=inactive]:hidden">
             <div className="max-w-5xl mx-auto space-y-6">
