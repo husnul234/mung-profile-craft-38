@@ -5,8 +5,8 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 const MODEL_CHAIN = [
   'gemini-2.5-flash',
   'gemini-2.5-flash-lite',
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-flash-latest',
 ];
 
 type Segment = 'guru' | 'content_creator' | 'digital_product_creator' | 'image_creator';
@@ -229,8 +229,10 @@ Deno.serve(async (req) => {
           success = { keyIdx, modelIdx, key, model, text: r.text! };
           break outer;
         }
-        // 429 or 5xx → try next model; auth errors → next key
-        if (r.status && r.status >= 400 && r.status < 500 && r.status !== 429) break;
+        // Only switch to next key if it's an authentication/authorization error with the API key itself
+        // 404 (model deprecated/not found), 429 (quota), and 5xx (server errors) will continue trying the next model in MODEL_CHAIN
+        const isKeyAuthError = r.status === 401 || r.status === 403 || (r.status === 400 && /API_?KEY/i.test(r.error || ''));
+        if (isKeyAuthError) break;
       }
     }
 

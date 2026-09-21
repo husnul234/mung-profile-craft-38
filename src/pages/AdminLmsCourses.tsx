@@ -4,6 +4,7 @@ import { AdminLayout } from '@/components/admin/AdminLayout';
 import {
   useLmsCourses,
   useLmsCourseMutations,
+  slugifyCourse,
   type LmsCourse
 } from '@/hooks/useLms';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { GraduationCap, Plus, Pencil, Trash2, LayoutDashboard, ExternalLink } from 'lucide-react';
+import { GraduationCap, Plus, Pencil, Trash2, LayoutDashboard, ExternalLink, Copy, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
 
 const AdminLmsCourses = () => {
   const navigate = useNavigate();
@@ -23,7 +25,7 @@ const AdminLmsCourses = () => {
   const { create, update, remove } = useLmsCourseMutations();
   const [dialog, setDialog] = useState<{ open: boolean; course: Partial<LmsCourse> | null }>({ open: false, course: null });
 
-  const openNew = () => setDialog({ open: true, course: { title: '', description: '', image_url: '', sale_url: '', order_index: (courses?.length || 0) } });
+  const openNew = () => setDialog({ open: true, course: { title: '', slug: '', description: '', image_url: '', sale_url: '', order_index: (courses?.length || 0) } });
   const openEdit = (c: LmsCourse) => setDialog({ open: true, course: { ...c } });
 
   const save = () => {
@@ -64,6 +66,26 @@ const AdminLmsCourses = () => {
                       <h3 className="font-bold text-lg truncate">{c.title}</h3>
                       {!c.is_active && <Badge variant="secondary" className="text-[10px]">Nonaktif</Badge>}
                     </div>
+                    {/* Slug link & copy */}
+                    <div className="flex items-center gap-1.5 mb-2 text-xs font-mono text-muted-foreground">
+                      <span className="text-primary hover:underline cursor-pointer truncate max-w-[280px]" onClick={() => window.open('/kelas/' + (c.slug || c.id), '_blank')}>
+                        /kelas/{c.slug || c.id}
+                      </span>
+                      {c.slug && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard.writeText(`${window.location.origin}/kelas/${c.slug}`);
+                            toast.success('Link kelas disalin!');
+                          }}
+                          className="hover:text-foreground text-muted-foreground p-0.5 rounded transition-colors"
+                          title="Salin link kelas"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                     <p className="text-sm text-muted-foreground line-clamp-2 min-h-[40px]">{c.description || 'Tidak ada deskripsi'}</p>
                   </div>
                 </div>
@@ -73,7 +95,7 @@ const AdminLmsCourses = () => {
                     <Button variant="default" size="sm" onClick={() => navigate('/admin/lms/' + c.id)}>
                       <LayoutDashboard className="w-4 h-4 mr-1.5" /> Buka Studio
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => window.open('/kelas/' + c.id, '_blank')}>
+                    <Button variant="outline" size="sm" onClick={() => window.open('/kelas/' + (c.slug || c.id), '_blank')}>
                       <ExternalLink className="w-3.5 h-3.5 mr-1" /> Halaman Publik
                     </Button>
                   </div>
@@ -106,6 +128,48 @@ const AdminLmsCourses = () => {
           <DialogHeader><DialogTitle>{dialog.course?.id ? 'Edit Metadata' : 'Tambah'} Kursus</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div><Label>Judul Kursus</Label><Input value={dialog.course?.title || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, title: e.target.value } }))} placeholder="Misal: Mahir Copywriting 101" /></div>
+            
+            {/* Custom URL Slug */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <Label className="text-xs font-medium">URL Slug (Custom Link)</Label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (dialog.course?.title) {
+                      setDialog(p => ({
+                        ...p,
+                        course: { ...p.course!, slug: slugifyCourse(dialog.course!.title!) }
+                      }));
+                    }
+                  }}
+                  className="text-[11px] text-primary hover:underline inline-flex items-center gap-1 font-medium"
+                >
+                  <Sparkles className="w-3 h-3 text-amber-500" /> Buat dari Judul
+                </button>
+              </div>
+              <div className="flex items-center rounded-md border border-input bg-background overflow-hidden text-xs">
+                <span className="bg-muted px-2.5 py-1.5 text-muted-foreground font-mono border-r select-none shrink-0">
+                  /kelas/
+                </span>
+                <Input
+                  className="border-0 shadow-none focus-visible:ring-0 font-mono text-xs h-8 px-2 flex-1"
+                  value={dialog.course?.slug || ''}
+                  onChange={e => {
+                    const sanitized = e.target.value
+                      .toLowerCase()
+                      .replace(/[^a-z0-9-]/g, '-')
+                      .replace(/-+/g, '-');
+                    setDialog(p => ({
+                      ...p,
+                      course: { ...p.course!, slug: sanitized }
+                    }));
+                  }}
+                  placeholder="misal: gemini-canvas-for-teacher"
+                />
+              </div>
+            </div>
+
             <div><Label>Deskripsi Singkat</Label><Textarea value={dialog.course?.description || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, description: e.target.value } }))} rows={3} /></div>
             
             <div className="grid grid-cols-2 gap-4">

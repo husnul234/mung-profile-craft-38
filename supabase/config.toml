@@ -1,4 +1,13 @@
-project_id = "tllqjlxuzdrmgxrjaxnq"
+project_id = "vcdetvaxofphwdcsecos"
 
 [functions.admin-manage-members]
+verify_jwt = false
+
+[functions.auto-generate-prompt]
+verify_jwt = false
+
+[functions.bulk-import-bundle-members]
+verify_jwt = false
+
+[functions.export-all-database]
 verify_jwt = false

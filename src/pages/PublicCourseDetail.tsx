@@ -61,6 +61,13 @@ export default function PublicCourseDetail() {
   const [selectedLockedLesson, setSelectedLockedLesson] = useState<LmsLesson | null>(null);
   const [isPlayingTrailer, setIsPlayingTrailer] = useState(false);
 
+  // Auto-sync / canonicalize URL to custom slug if course has a slug and visited via UUID or different casing
+  React.useEffect(() => {
+    if (course?.slug && courseId && courseId.toLowerCase() !== course.slug.toLowerCase()) {
+      navigate(`/kelas/${course.slug}`, { replace: true });
+    }
+  }, [course?.slug, courseId, navigate]);
+
   const isEnrolled = useMemo(() => {
     if (!resolvedCourseId || !enrolledCourseIds) return false;
     return enrolledCourseIds.includes(resolvedCourseId);
@@ -124,14 +131,18 @@ export default function PublicCourseDetail() {
   };
 
   const handleShare = () => {
+    const shareUrl = course?.slug
+      ? `${window.location.origin}/kelas/${course.slug}`
+      : window.location.href;
+
     if (navigator.share) {
       navigator.share({
         title: course?.title,
         text: `Pelajari kelas "${course?.title}" di pakhusnul.id`,
-        url: window.location.href,
+        url: shareUrl,
       }).catch(() => {});
     } else {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(shareUrl);
       toast({ title: 'Tautan Disalin!', description: 'Link kelas berhasil disalin ke clipboard.' });
     }
   };

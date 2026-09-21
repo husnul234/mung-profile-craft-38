@@ -7,6 +7,7 @@ import {
   useReorderLmsModules, useReorderLmsLessons,
   useBatchUpdateModulesStatus, useBatchUpdateLessonsStatus,
   useCourseProgressAdmin, useCourseEnrollmentsAdmin, useResetCourseProgressAdmin,
+  slugifyCourse,
   type LmsModule, type LmsLesson
 } from '@/hooks/useLms';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
@@ -24,7 +25,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Progress } from '@/components/ui/progress';
-import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock } from 'lucide-react';
+import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles } from 'lucide-react';
 import { RichTextEditor } from '@/components/RichTextEditor';
 
 import {
@@ -447,7 +448,7 @@ export default function AdminLmsCourseStudio() {
                         <Button variant="ghost" size="sm" className="text-destructive" onClick={handleDelete}><Trash2 className="w-4 h-4 md:mr-1"/> <span className="hidden md:inline">Hapus</span></Button>
                       )}
                       {activeItem.type === 'course' && editorData.id && (
-                        <Button variant="outline" size="sm" onClick={() => window.open('/kelas/' + editorData.id, '_blank')}>
+                        <Button variant="outline" size="sm" onClick={() => window.open('/kelas/' + (editorData.slug || editorData.id), '_blank')}>
                           <ExternalLink className="w-4 h-4 mr-1"/> Buka Publik
                         </Button>
                       )}
@@ -525,6 +526,71 @@ export default function AdminLmsCourseStudio() {
                             placeholder="Contoh: Vibe Coding for Teacher"
                             className="text-base font-semibold"
                           />
+                        </div>
+
+                        {/* URL Slug Kelas (Custom Link) */}
+                        <div className="p-4 rounded-xl border border-border/80 bg-muted/20 space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <Label className="flex items-center gap-1.5 font-medium text-xs text-foreground">
+                              <LinkIcon className="w-3.5 h-3.5 text-primary" />
+                              <span>URL Slug Kelas (Custom Link Publik)</span>
+                            </Label>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 text-xs text-primary hover:text-primary/80 gap-1 px-2"
+                              onClick={() => {
+                                if (editorData.title) {
+                                  const genSlug = slugifyCourse(editorData.title);
+                                  setEditorData({ ...editorData, slug: genSlug });
+                                  toast.info(`Slug dibuat dari judul: ${genSlug}`);
+                                } else {
+                                  toast.warning('Ketik judul kursus terlebih dahulu');
+                                }
+                              }}
+                            >
+                              <Sparkles className="w-3 h-3 text-amber-500" /> Buat dari Judul
+                            </Button>
+                          </div>
+
+                          <div className="flex items-center rounded-lg border border-input bg-background overflow-hidden focus-within:ring-2 focus-within:ring-primary/30">
+                            <span className="bg-muted/60 text-muted-foreground px-3 py-2 text-xs font-mono select-none border-r shrink-0">
+                              pakhusnul.id/kelas/
+                            </span>
+                            <Input
+                              value={editorData.slug || ''}
+                              onChange={e => {
+                                const sanitized = e.target.value
+                                  .toLowerCase()
+                                  .replace(/[^a-z0-9-]/g, '-')
+                                  .replace(/-+/g, '-');
+                                setEditorData({ ...editorData, slug: sanitized });
+                              }}
+                              placeholder="contoh: gemini-canvas-for-teacher"
+                              className="border-0 shadow-none focus-visible:ring-0 font-mono text-sm h-9 rounded-none flex-1"
+                            />
+                            {editorData.slug && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-9 px-3 shrink-0 rounded-none border-l text-muted-foreground hover:text-foreground"
+                                onClick={() => {
+                                  const fullUrl = `${window.location.origin}/kelas/${editorData.slug}`;
+                                  navigator.clipboard.writeText(fullUrl);
+                                  toast.success('Link kelas disalin ke clipboard!');
+                                }}
+                                title="Salin link publik"
+                              >
+                                <Copy className="w-3.5 h-3.5 mr-1" />
+                                <span className="text-xs">Salin Link</span>
+                              </Button>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground">
+                            Format slug: huruf kecil, angka, dan tanda hubung (-). Jika dibiarkan kosong, sistem akan otomatis membuatnya saat Anda menyimpan.
+                          </p>
                         </div>
 
                         <div>
@@ -634,7 +700,7 @@ export default function AdminLmsCourseStudio() {
                               )}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                              Tampilkan penghitung waktu mundur batas promo spesial di halaman detail kelas publik (<code>/kelas/{course.id}</code>).
+                              Tampilkan penghitung waktu mundur batas promo spesial di halaman detail kelas publik (<code>/kelas/{editorData?.slug || course.id}</code>).
                             </p>
                           </div>
                           <Switch

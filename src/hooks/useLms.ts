@@ -87,23 +87,45 @@ export function useLmsCourses() {
   });
 }
 
+export function slugifyCourse(input: string): string {
+  return (input || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+}
+
 export function usePublicLmsCourse(courseIdOrSlug: string | undefined) {
   return useQuery({
     queryKey: ['public-lms-course', courseIdOrSlug],
     enabled: !!courseIdOrSlug,
     queryFn: async () => {
       if (!courseIdOrSlug) return null;
-      // Try by ID first, then fallback to slug
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseIdOrSlug);
-      let query = supabase.from('lms_courses').select('*');
+      const cleanParam = courseIdOrSlug.trim();
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanParam);
+      
+      // If it's a UUID, check ID first
       if (isUuid) {
-        query = query.eq('id', courseIdOrSlug);
-      } else {
-        query = query.eq('slug', courseIdOrSlug);
+        const { data: byId } = await supabase
+          .from('lms_courses')
+          .select('*')
+          .eq('id', cleanParam)
+          .maybeSingle();
+        if (byId) return byId as unknown as LmsCourse;
       }
-      const { data, error } = await query.maybeSingle();
+      
+      // Otherwise, or as fallback, look up by custom slug (case-insensitive)
+      const { data: bySlug, error } = await supabase
+        .from('lms_courses')
+        .select('*')
+        .ilike('slug', cleanParam)
+        .maybeSingle();
+
       if (error) throw error;
-      return data as unknown as LmsCourse | null;
+      return bySlug as unknown as LmsCourse | null;
     },
   });
 }
@@ -211,19 +233,35 @@ export function useLmsCourseMutations() {
 
   const create = useMutation({
     mutationFn: async (course: Partial<LmsCourse>) => {
-      const { error } = await supabase.from('lms_courses').insert(course as any);
+      const payload = {
+        ...course,
+        slug: course.slug ? slugifyCourse(course.slug) : (course.title ? slugifyCourse(course.title) : null)
+      };
+      const { error } = await supabase.from('lms_courses').insert(payload as any);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); toast.success('Kursus berhasil ditambahkan'); },
+    onSuccess: () => { 
+      queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); 
+      queryClient.invalidateQueries({ queryKey: ['public-lms-course'] });
+      toast.success('Kursus berhasil ditambahkan'); 
+    },
     onError: (e: Error) => { toast.error('Gagal menambahkan kursus: ' + e.message); },
   });
 
   const update = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<LmsCourse> & { id: string }) => {
-      const { error } = await supabase.from('lms_courses').update(updates as any).eq('id', id);
+      const payload: any = { ...updates };
+      if ('slug' in updates) {
+        payload.slug = updates.slug ? slugifyCourse(updates.slug) : null;
+      }
+      const { error } = await supabase.from('lms_courses').update(payload).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); toast.success('Pengaturan kursus berhasil disimpan'); },
+    onSuccess: () => { 
+      queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); 
+      queryClient.invalidateQueries({ queryKey: ['public-lms-course'] });
+      toast.success('Pengaturan kursus berhasil disimpan'); 
+    },
     onError: (e: Error) => { toast.error('Gagal menyimpan kursus: ' + e.message); },
   });
 
@@ -232,7 +270,11 @@ export function useLmsCourseMutations() {
       const { error } = await supabase.from('lms_courses').delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); toast.success('Kursus berhasil dihapus'); },
+    onSuccess: () => { 
+      queryClient.invalidateQueries({ queryKey: ['lms-courses'] }); 
+      queryClient.invalidateQueries({ queryKey: ['public-lms-course'] });
+      toast.success('Kursus berhasil dihapus'); 
+    },
     onError: (e: Error) => { toast.error('Gagal menghapus kursus: ' + e.message); },
   });
 
