@@ -259,7 +259,7 @@ Deno.serve(async (req) => {
       const topicWords = topic.toLowerCase().split(/\s+/).filter(w => w.length > 3).slice(0, 3);
       const tags = sanitizeTags(['claude skill', 'system prompt', segment.replace(/_/g, ' '), ...topicWords]);
 
-      const { data: skillRow, error: sErr } = await supabase.from('claude_skills').insert({
+      const { data: skillRow, error: sErr } = await supabase.from('ai_skills').insert({
         title: cleanTitle,
         skill_content: success.text.trim(),
         description,
