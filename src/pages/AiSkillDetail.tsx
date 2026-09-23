@@ -6,12 +6,18 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAiSkillDetail } from '@/hooks/useAiSkills';
 import { useToast } from '@/hooks/use-toast';
+import { useMemberAuth } from '@/hooks/useMemberAuth';
+import { canAccessTier } from '@/lib/promptAccess';
+import { ResourceAccessButton } from '@/components/ResourceAccessButton';
+import { Lock } from 'lucide-react';
 
 const AiSkillDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: skill, isLoading } = useAiSkillDetail(id!);
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
+  const { user, profile } = useMemberAuth();
+  const isApproved = !!profile?.is_approved;
 
   const copyContent = async () => {
     if (!skill || !skill.skill_content) return;
@@ -53,8 +59,12 @@ const AiSkillDetail = () => {
           </Button>
         </Link>
 
-        <div className="grid md:grid-cols-[360px_1fr] gap-6">
-          <div className="rounded-xl border bg-card p-5 space-y-4 h-fit">
+        {(() => {
+          const tier = skill.access_tier ?? 'public';
+          const hasAccess = canAccessTier(tier, !!user, profile?.tier, isApproved);
+          return (
+            <div className="grid md:grid-cols-[360px_1fr] gap-6">
+              <div className="rounded-xl border bg-card p-5 space-y-4 h-fit">
             {skill.image_url ? (
               <img
                 src={skill.image_url}
@@ -106,55 +116,77 @@ const AiSkillDetail = () => {
           </div>
 
           <div className="space-y-4">
-            {skill.url && (
+            {!hasAccess ? (
               <div className="rounded-xl border bg-card p-6 flex flex-col items-center justify-center text-center space-y-4">
-                <div className="w-12 h-12 bg-primary/10 text-primary rounded-full flex items-center justify-center">
-                  <ExternalLink className="w-6 h-6" />
+                <div className="w-12 h-12 bg-amber-500/20 text-amber-500 rounded-full flex items-center justify-center">
+                  <Lock className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-lg">CustomGPT Link</h3>
-                  <p className="text-sm text-muted-foreground mb-4">Skill ini tersedia sebagai asisten AI di platform eksternal.</p>
-                  <a href={skill.url} target="_blank" rel="noopener noreferrer">
-                    <Button className="gap-2">
-                      <ExternalLink className="w-4 h-4" /> Buka CustomGPT
-                    </Button>
-                  </a>
+                  <h3 className="font-semibold text-lg">Akses Terkunci</h3>
+                  <p className="text-sm text-muted-foreground mb-4">Anda perlu upgrade atau login untuk melihat isi skill ini.</p>
+                  <ResourceAccessButton
+                    accessTier={tier}
+                    isLoggedIn={!!user}
+                    memberTier={profile?.tier}
+                    isApproved={isApproved}
+                  />
                 </div>
               </div>
-            )}
-
-            {skill.skill_content && (
+            ) : (
               <>
-                <div className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
-                  <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
-                    <span className="text-sm font-medium text-purple-400">
-                      🤖 {skill.title} — AI Skill Siap Pakai
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700"
-                      onClick={copyContent}
-                    >
-                      {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      {copied ? 'Copied!' : 'Copy Skill'}
-                    </Button>
+                {skill.url && (
+                  <div className="rounded-xl border bg-card p-6 flex flex-col items-center justify-center text-center space-y-4">
+                    <div className="w-12 h-12 bg-primary/10 text-primary rounded-full flex items-center justify-center">
+                      <ExternalLink className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-lg">CustomGPT Link</h3>
+                      <p className="text-sm text-muted-foreground mb-4">Skill ini tersedia sebagai asisten AI di platform eksternal.</p>
+                      <a href={skill.url} target="_blank" rel="noopener noreferrer">
+                        <Button className="gap-2">
+                          <ExternalLink className="w-4 h-4" /> Buka CustomGPT
+                        </Button>
+                      </a>
+                    </div>
                   </div>
-                  <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-[70vh]">
-                    {skill.skill_content}
-                  </pre>
-                </div>
+                )}
 
-                <div className="rounded-lg border border-purple-500/30 bg-purple-600/10 p-4 flex items-start gap-3">
-                  <Lightbulb className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
-                  <p className="text-sm text-foreground/90">
-                    <strong>Cara pakai:</strong> Tempel konten ini sebagai <em>System Prompt</em> di Claude, Gemini, ChatGPT, atau AI tool favoritmu. Kemudian beri instruksi/pertanyaan sesuai kebutuhan.
-                  </p>
-                </div>
+                {skill.skill_content && (
+                  <>
+                    <div className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
+                      <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
+                        <span className="text-sm font-medium text-purple-400">
+                          🤖 {skill.title} — AI Skill Siap Pakai
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700"
+                          onClick={copyContent}
+                        >
+                          {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          {copied ? 'Copied!' : 'Copy Skill'}
+                        </Button>
+                      </div>
+                      <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-[70vh]">
+                        {skill.skill_content}
+                      </pre>
+                    </div>
+
+                    <div className="rounded-lg border border-purple-500/30 bg-purple-600/10 p-4 flex items-start gap-3">
+                      <Lightbulb className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
+                      <p className="text-sm text-foreground/90">
+                        <strong>Cara pakai:</strong> Tempel konten ini sebagai <em>System Prompt</em> di Claude, Gemini, ChatGPT, atau AI tool favoritmu. Kemudian beri instruksi/pertanyaan sesuai kebutuhan.
+                      </p>
+                    </div>
+                  </>
+                )}
               </>
             )}
           </div>
         </div>
+        );
+        })()}
       </div>
     </div>
   );

@@ -9,6 +9,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAiSkills } from '@/hooks/useAiSkills';
 import { usePromptCategories } from '@/hooks/usePrompts';
+import { useMemberAuth } from '@/hooks/useMemberAuth';
+import { canAccessTier } from '@/lib/promptAccess';
+import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
 
 const AiSkills = () => {
   const [search, setSearch] = useState('');
@@ -19,6 +22,9 @@ const AiSkills = () => {
     categoryFilter !== 'all' ? categoryFilter : undefined,
     search || undefined
   );
+
+  const { user, profile } = useMemberAuth();
+  const isApproved = !!profile?.is_approved;
 
   return (
     <PublicLayout>
@@ -89,13 +95,7 @@ const AiSkills = () => {
                       🤖
                     </div>
                   )}
-                  {skill.access_tier && skill.access_tier !== 'public' && (
-                    <div className="absolute top-2 right-2">
-                      <Badge variant="secondary" className="gap-1 bg-background/80 backdrop-blur border-none font-semibold shadow-sm">
-                        <ShieldCheck className="w-3 h-3 text-primary" /> {skill.access_tier.toUpperCase()}
-                      </Badge>
-                    </div>
-                  )}
+                  <MembershipBadge tier={skill.access_tier ?? 'public'} className="absolute top-2 right-2 z-10" />
                 </div>
 
                 <div className="flex flex-col flex-1 px-1">
@@ -123,21 +123,41 @@ const AiSkills = () => {
                         ))}
                       </div>
                     )}
-                    <div className="flex gap-2 mt-2 w-full">
-                      {skill.skill_content && (
-                        <Link to={`/ai-skill/${skill.id}`} className="flex-1">
-                          <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
-                            <Eye className="w-4 h-4" /> Lihat Skill
-                          </Button>
-                        </Link>
-                      )}
-                      {skill.url && (
-                        <a href={skill.url} target="_blank" rel="noopener noreferrer" className="flex-1">
-                          <Button variant="default" size="sm" className="w-full gap-2">
-                            <ExternalLink className="w-4 h-4" /> CustomGPT
-                          </Button>
-                        </a>
-                      )}
+                    <div className="flex flex-col gap-2 mt-2 w-full">
+                      {(() => {
+                        const tier = skill.access_tier ?? 'public';
+                        const hasAccess = canAccessTier(tier, !!user, profile?.tier, isApproved);
+                        
+                        if (!hasAccess) {
+                          return (
+                            <ResourceAccessButton
+                              accessTier={tier}
+                              isLoggedIn={!!user}
+                              memberTier={profile?.tier}
+                              isApproved={isApproved}
+                            />
+                          );
+                        }
+
+                        return (
+                          <div className="flex gap-2 w-full">
+                            {skill.skill_content && (
+                              <Link to={`/ai-skill/${skill.id}`} className="flex-1">
+                                <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
+                                  <Eye className="w-4 h-4" /> Lihat Skill
+                                </Button>
+                              </Link>
+                            )}
+                            {skill.url && (
+                              <a href={skill.url} target="_blank" rel="noopener noreferrer" className="flex-1">
+                                <Button variant="default" size="sm" className="w-full gap-2">
+                                  <ExternalLink className="w-4 h-4" /> CustomGPT
+                                </Button>
+                              </a>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
