@@ -108,7 +108,7 @@ const Index = () => {
                 <CompactResourcesCard />
                 <CompactTutorialCard />
 
-                {/* Bank Prompt + Claude Skills */}
+                {/* Bank Prompt + AI Skills */}
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => navigate('/bank-prompt')}
@@ -123,15 +123,15 @@ const Index = () => {
                     </div>
                   </button>
                   <button
-                    onClick={() => navigate('/claude-skills')}
+                    onClick={() => navigate('/ai-skills')}
                     className="flex flex-col items-start gap-2 p-3 rounded-xl bg-gradient-to-br from-blue-600/90 to-indigo-600/80 text-white shadow-lg hover:shadow-xl transition-shadow text-left"
                   >
                     <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
                       <Bot className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold">Claude Skills</p>
-                      <p className="text-[10px] text-white/90 leading-tight">System prompt siap tempel</p>
+                      <p className="text-sm font-bold">AI Skills</p>
+                      <p className="text-[10px] text-white/90 leading-tight">Prompt & CustomGPT</p>
                     </div>
                   </button>
                 </div>

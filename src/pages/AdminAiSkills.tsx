@@ -10,26 +10,28 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, Filter, ExternalLink, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { usePromptCategories } from '@/hooks/usePrompts';
 import {
-  useAllClaudeSkills, useCreateClaudeSkill, useUpdateClaudeSkill, useDeleteClaudeSkill,
-  type ClaudeSkill,
-} from '@/hooks/useClaudeSkills';
+  useAllAiSkills, useCreateAiSkill, useUpdateAiSkill, useDeleteAiSkill,
+  type AiSkill,
+} from '@/hooks/useAiSkills';
 import { SEGMENT_LABELS, type AutoPromptSegment } from '@/hooks/useAutoPromptTopics';
+import type { AccessTier } from '@/lib/promptAccess';
 
 const SEGMENTS: AutoPromptSegment[] = ['guru', 'content_creator', 'digital_product_creator', 'image_creator'];
+const ACCESS_TIERS: AccessTier[] = ['public', 'free', 'premium', 'vip'];
 
-const AdminClaudeSkills = () => {
+const AdminAiSkills = () => {
   const { isAdmin, isLoading: authLoading } = useAdmin();
   const navigate = useNavigate();
-  const { data: skills, isLoading } = useAllClaudeSkills();
+  const { data: skills, isLoading } = useAllAiSkills();
   const { data: categories } = usePromptCategories();
-  const createMut = useCreateClaudeSkill();
-  const updateMut = useUpdateClaudeSkill();
-  const deleteMut = useDeleteClaudeSkill();
+  const createMut = useCreateAiSkill();
+  const updateMut = useUpdateAiSkill();
+  const deleteMut = useDeleteAiSkill();
   const { toast } = useToast();
 
   useEffect(() => {
@@ -38,8 +40,8 @@ const AdminClaudeSkills = () => {
 
   // Dialog & Modal State
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editItem, setEditItem] = useState<ClaudeSkill | null>(null);
-  const [deleteItem, setDeleteItem] = useState<ClaudeSkill | null>(null);
+  const [editItem, setEditItem] = useState<AiSkill | null>(null);
+  const [deleteItem, setDeleteItem] = useState<AiSkill | null>(null);
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,30 +54,34 @@ const AdminClaudeSkills = () => {
   const [useCase, setUseCase] = useState('');
   const [description, setDescription] = useState('');
   const [skillContent, setSkillContent] = useState('');
+  const [url, setUrl] = useState('');
   const [categoryId, setCategoryId] = useState<string>('');
   const [segment, setSegment] = useState<string>('none');
   const [tagsStr, setTagsStr] = useState('');
   const [status, setStatus] = useState('published');
   const [imageUrl, setImageUrl] = useState('');
+  const [accessTier, setAccessTier] = useState<AccessTier>('public');
   const [uploading, setUploading] = useState(false);
 
   const resetForm = () => {
-    setTitle(''); setUseCase(''); setDescription(''); setSkillContent('');
-    setCategoryId(''); setSegment('none'); setTagsStr(''); setStatus('published'); setImageUrl('');
+    setTitle(''); setUseCase(''); setDescription(''); setSkillContent(''); setUrl('');
+    setCategoryId(''); setSegment('none'); setTagsStr(''); setStatus('published'); setImageUrl(''); setAccessTier('public');
   };
 
   const openNew = () => { resetForm(); setEditItem(null); setDialogOpen(true); };
-  const openEdit = (s: ClaudeSkill) => {
+  const openEdit = (s: AiSkill) => {
     setEditItem(s);
     setTitle(s.title);
     setUseCase(s.use_case ?? '');
     setDescription(s.description ?? '');
-    setSkillContent(s.skill_content);
+    setSkillContent(s.skill_content ?? '');
+    setUrl(s.url ?? '');
     setCategoryId(s.category_id ?? '');
     setSegment(s.segment ?? 'none');
     setTagsStr((s.tags ?? []).join(', '));
     setStatus(s.status);
     setImageUrl(s.image_url ?? '');
+    setAccessTier(s.access_tier ?? 'public');
     setDialogOpen(true);
   };
 
@@ -84,7 +90,7 @@ const AdminClaudeSkills = () => {
     if (!file) return;
     setUploading(true);
     const ext = file.name.split('.').pop();
-    const path = `claude-skills/${crypto.randomUUID()}.${ext}`;
+    const path = `ai-skills/${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage.from('prompt-images').upload(path, file);
     if (error) { toast({ title: 'Upload gagal', description: error.message, variant: 'destructive' }); setUploading(false); return; }
     const { data: urlData } = supabase.storage.from('prompt-images').getPublicUrl(path);
@@ -98,11 +104,13 @@ const AdminClaudeSkills = () => {
       title: title.trim(),
       use_case: useCase.trim() || null,
       description: description.trim() || null,
-      skill_content: skillContent,
+      skill_content: skillContent.trim() || null,
+      url: url.trim() || null,
       category_id: categoryId || null,
       segment: segment === 'none' ? null : segment,
       tags, status,
       image_url: imageUrl || null,
+      access_tier: accessTier,
     };
     try {
       if (editItem) await updateMut.mutateAsync({ id: editItem.id, ...payload });
@@ -125,7 +133,6 @@ const AdminClaudeSkills = () => {
   const filteredSkills = useMemo(() => {
     if (!skills) return [];
     return skills.filter(item => {
-      // Search
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchTitle = item.title.toLowerCase().includes(q);
@@ -134,15 +141,12 @@ const AdminClaudeSkills = () => {
         const matchTags = (item.tags || []).some(t => t.toLowerCase().includes(q));
         if (!matchTitle && !matchUseCase && !matchDesc && !matchTags) return false;
       }
-      // Category
       if (selectedCategory !== 'all') {
         if (item.category_id !== selectedCategory) return false;
       }
-      // Segment
       if (selectedSegment !== 'all') {
         if (item.segment !== selectedSegment) return false;
       }
-      // Status
       if (selectedStatus !== 'all') {
         if (item.status !== selectedStatus) return false;
       }
@@ -159,25 +163,24 @@ const AdminClaudeSkills = () => {
     setSelectedStatus('all');
   };
 
-  if (authLoading) return <AdminLayout title="Claude Skills"><div className="p-6">Loading...</div></AdminLayout>;
+  if (authLoading) return <AdminLayout title="AI Skills"><div className="p-6">Loading...</div></AdminLayout>;
 
   return (
-    <AdminLayout title="Claude Skills">
+    <AdminLayout title="AI Skills & CustomGPT">
       <div className="space-y-6">
-        {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
               <div className="p-2 rounded-lg bg-primary/10 text-primary">
                 <Bot className="w-5 h-5" />
               </div>
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight">Claude Skills</h1>
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight">AI Skills & CustomGPT</h1>
               <Badge variant="secondary" className="font-semibold text-xs px-2.5 py-0.5">
-                {skills?.length || 0} Skills
+                {skills?.length || 0} Items
               </Badge>
             </div>
             <p className="text-xs md:text-sm text-muted-foreground">
-              Kelola prompt skill AI Claude untuk optimasi workflow, instruksi sistem, dan kreasi konten.
+              Kelola prompt skill dan link CustomGPT.
             </p>
           </div>
           <Button onClick={openNew} className="gap-2 shrink-0 self-start sm:self-auto shadow-sm">
@@ -185,10 +188,8 @@ const AdminClaudeSkills = () => {
           </Button>
         </div>
 
-        {/* Toolbar: Search & Filter */}
         <div className="bg-card border rounded-xl p-3.5 md:p-4 shadow-sm space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {/* Search Bar */}
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -207,7 +208,6 @@ const AdminClaudeSkills = () => {
               )}
             </div>
 
-            {/* Filter Category */}
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
               <SelectTrigger className="h-9 text-sm">
                 <SelectValue placeholder="Kategori" />
@@ -220,7 +220,6 @@ const AdminClaudeSkills = () => {
               </SelectContent>
             </Select>
 
-            {/* Filter Segment */}
             <Select value={selectedSegment} onValueChange={setSelectedSegment}>
               <SelectTrigger className="h-9 text-sm">
                 <SelectValue placeholder="Segmen" />
@@ -233,7 +232,6 @@ const AdminClaudeSkills = () => {
               </SelectContent>
             </Select>
 
-            {/* Filter Status */}
             <Select value={selectedStatus} onValueChange={setSelectedStatus}>
               <SelectTrigger className="h-9 text-sm">
                 <SelectValue placeholder="Status" />
@@ -246,7 +244,6 @@ const AdminClaudeSkills = () => {
             </Select>
           </div>
 
-          {/* Active Filter Indicators */}
           {hasActiveFilters && (
             <div className="flex items-center justify-between pt-1 border-t text-xs text-muted-foreground">
               <span>Menampilkan {filteredSkills.length} dari {skills?.length || 0} skill</span>
@@ -257,11 +254,10 @@ const AdminClaudeSkills = () => {
           )}
         </div>
 
-        {/* Content List */}
         {isLoading ? (
           <div className="py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
             <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            <span>Memuat data Claude Skills...</span>
+            <span>Memuat data AI Skills...</span>
           </div>
         ) : filteredSkills.length === 0 ? (
           <div className="border border-dashed rounded-xl p-10 text-center space-y-3 bg-muted/20">
@@ -269,9 +265,9 @@ const AdminClaudeSkills = () => {
               <Bot className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <p className="font-semibold text-base">Tidak ada Claude Skill ditemukan</p>
+              <p className="font-semibold text-base">Tidak ada AI Skill ditemukan</p>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                {hasActiveFilters ? 'Coba ubah kata kunci atau reset filter pencarian Anda.' : 'Belum ada data Claude Skill yang dibuat.'}
+                {hasActiveFilters ? 'Coba ubah kata kunci atau reset filter pencarian Anda.' : 'Belum ada data AI Skill yang dibuat.'}
               </p>
             </div>
             {hasActiveFilters ? (
@@ -287,9 +283,7 @@ const AdminClaudeSkills = () => {
                 key={s.id}
                 className="bg-card border rounded-xl p-4 md:p-5 transition-all hover:border-primary/40 hover:shadow-sm flex flex-col md:flex-row md:items-start justify-between gap-4"
               >
-                {/* Left & Middle Info */}
                 <div className="flex items-start gap-3.5 flex-1 min-w-0">
-                  {/* Visual Indicator / Thumbnail */}
                   {s.image_url ? (
                     <div className="w-12 h-12 md:w-14 md:h-14 rounded-lg overflow-hidden border bg-muted shrink-0">
                       <img src={s.image_url} alt={s.title} className="w-full h-full object-cover" />
@@ -304,17 +298,20 @@ const AdminClaudeSkills = () => {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold text-base text-foreground break-words">{s.title}</h3>
+                        {s.url && (
+                          <Badge variant="outline" className="text-[10px] gap-1">
+                            <ExternalLink className="w-3 h-3" /> CustomGPT
+                          </Badge>
+                        )}
                       </div>
-                      {s.use_case && (
+                      {(s.use_case || s.description) && (
                         <p className="text-xs md:text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                          {s.use_case}
+                          {s.use_case || s.description}
                         </p>
                       )}
                     </div>
 
-                    {/* Badges Bar */}
                     <div className="flex flex-wrap gap-1.5 items-center pt-1">
-                      {/* Status */}
                       <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border ${
                         s.status === 'published'
                           ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
@@ -323,29 +320,29 @@ const AdminClaudeSkills = () => {
                         <span className={`w-1.5 h-1.5 rounded-full ${s.status === 'published' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                         {s.status === 'published' ? 'Published' : 'Draft'}
                       </span>
+                      
+                      <Badge variant="secondary" className="text-[11px] font-normal capitalize">
+                        {s.access_tier} Tier
+                      </Badge>
 
-                      {/* Category */}
                       {s.prompt_categories && (
                         <Badge variant="secondary" className="text-[11px] font-normal">
                           {s.prompt_categories.name}
                         </Badge>
                       )}
 
-                      {/* Segment */}
                       {s.segment && (
                         <Badge variant="outline" className="text-[11px] bg-blue-500/5 text-blue-600 dark:text-blue-400 border-blue-500/20">
                           {SEGMENT_LABELS[s.segment as AutoPromptSegment] ?? s.segment}
                         </Badge>
                       )}
 
-                      {/* AI Generated */}
                       {s.is_auto_generated && (
                         <Badge variant="outline" className="text-[11px] bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30 flex items-center gap-1">
                           <Sparkles className="w-3 h-3" /> AI
                         </Badge>
                       )}
 
-                      {/* Tags */}
                       {(s.tags ?? []).slice(0, 4).map(t => (
                         <span key={t} className="text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
                           #{t}
@@ -360,17 +357,29 @@ const AdminClaudeSkills = () => {
                   </div>
                 </div>
 
-                {/* Right Action Buttons */}
                 <div className="flex items-center gap-1.5 shrink-0 self-end md:self-start pt-2 md:pt-0 border-t md:border-t-0 w-full md:w-auto justify-end">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 text-xs gap-1"
-                    onClick={() => window.open(`/claude-skill/${s.id}`, '_blank')}
-                    title="Buka Preview Publik"
-                  >
-                    <Eye className="w-3.5 h-3.5" /> Preview
-                  </Button>
+                  {s.skill_content && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs gap-1"
+                      onClick={() => window.open(`/ai-skill/${s.id}`, '_blank')}
+                      title="Buka Preview Skill"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> Skill
+                    </Button>
+                  )}
+                  {s.url && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs gap-1"
+                      onClick={() => window.open(s.url ?? '', '_blank')}
+                      title="Buka Link CustomGPT"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> GPT
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -395,36 +404,64 @@ const AdminClaudeSkills = () => {
           </div>
         )}
 
-        {/* Dialog Form Tambah / Edit */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{editItem ? 'Edit Claude Skill' : 'Tambah Claude Skill'}</DialogTitle>
+              <DialogTitle>{editItem ? 'Edit AI Skill / CustomGPT' : 'Tambah AI Skill / CustomGPT'}</DialogTitle>
               <DialogDescription>
-                {editItem ? 'Perbarui informasi prompt skill Claude.' : 'Lengkapi instruksi dan metadata skill Claude baru.'}
+                {editItem ? 'Perbarui informasi prompt atau link eksternal AI Assistant.' : 'Lengkapi instruksi dan metadata AI Assistant baru.'}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 pt-2">
               <div>
-                <Label>Judul Skill *</Label>
+                <Label>Judul *</Label>
                 <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Contoh: Pembangkit Ide Lead Magnet Unggul" />
               </div>
-              <div>
-                <Label>Use Case / Kasus Penggunaan</Label>
-                <Input value={useCase} onChange={e => setUseCase(e.target.value)} placeholder="Mis. Membantu guru membuat rubrik penilaian terstandar" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label>Tingkat Akses (Tier)</Label>
+                  <Select value={accessTier} onValueChange={(v) => setAccessTier(v as AccessTier)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {ACCESS_TIERS.map(tier => (
+                        <SelectItem key={tier} value={tier}>{tier.toUpperCase()}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Status Publikasi</Label>
+                  <Select value={status} onValueChange={setStatus}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="published">Published (Tampil di publik)</SelectItem>
+                      <SelectItem value="draft">Draft (Disembunyikan)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div>
-                <Label>Deskripsi Ringkas (opsional)</Label>
-                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Keterangan tambahan untuk pengunjung..." />
+                <Label>Link URL / CustomGPT (opsional)</Label>
+                <Input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://chatgpt.com/g/..." />
+                <p className="text-xs text-muted-foreground mt-1">Isi jika item ini adalah link menuju platform AI eksternal seperti ChatGPT.</p>
               </div>
               <div>
-                <Label>Skill Content (Markdown System Prompt) *</Label>
+                <Label>Skill Content (Markdown System Prompt) (opsional)</Label>
                 <Textarea
                   value={skillContent}
                   onChange={e => setSkillContent(e.target.value)}
                   className="min-h-[220px] font-mono text-sm leading-relaxed"
-                  placeholder="# Judul Skill&#10;&#10;## 🎯 Tujuan&#10;Deskripsikan tujuan utama skill ini...&#10;&#10;## 🤖 Instruksi Sistem untuk Claude&#10;Tuliskan instruksi sistem detail di sini..."
+                  placeholder="# Judul Skill&#10;&#10;## 🎯 Tujuan&#10;Deskripsikan tujuan utama skill ini...&#10;&#10;## 🤖 Instruksi Sistem&#10;Tuliskan instruksi sistem detail di sini..."
                 />
+                <p className="text-xs text-muted-foreground mt-1">Isi jika item ini adalah Prompt Skill yang akan digunakan pengguna secara lokal / copy-paste.</p>
+              </div>
+              <div>
+                <Label>Use Case / Kasus Penggunaan (opsional)</Label>
+                <Input value={useCase} onChange={e => setUseCase(e.target.value)} placeholder="Mis. Membantu guru membuat rubrik penilaian terstandar" />
+              </div>
+              <div>
+                <Label>Deskripsi Tambahan (opsional)</Label>
+                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Keterangan tambahan untuk pengunjung..." />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -447,21 +484,9 @@ const AdminClaudeSkills = () => {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label>Status Publikasi</Label>
-                  <Select value={status} onValueChange={setStatus}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="published">Published (Tampil di publik)</SelectItem>
-                      <SelectItem value="draft">Draft (Disembunyikan)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Tags (pisahkan koma)</Label>
-                  <Input value={tagsStr} onChange={e => setTagsStr(e.target.value)} placeholder="claude, system prompt, lead magnet" />
-                </div>
+              <div>
+                <Label>Tags (pisahkan koma)</Label>
+                <Input value={tagsStr} onChange={e => setTagsStr(e.target.value)} placeholder="claude, system prompt, lead magnet" />
               </div>
               <div>
                 <Label>Gambar Cover (opsional)</Label>
@@ -484,18 +509,17 @@ const AdminClaudeSkills = () => {
             </div>
             <DialogFooter className="pt-2">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Batal</Button>
-              <Button onClick={handleSave} disabled={!title.trim() || !skillContent.trim() || createMut.isPending || updateMut.isPending}>
-                {(createMut.isPending || updateMut.isPending) ? 'Menyimpan...' : 'Simpan Skill'}
+              <Button onClick={handleSave} disabled={!title.trim() || createMut.isPending || updateMut.isPending}>
+                {(createMut.isPending || updateMut.isPending) ? 'Menyimpan...' : 'Simpan AI Skill'}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
 
-        {/* Safe Delete Alert Dialog */}
         <AlertDialog open={!!deleteItem} onOpenChange={() => setDeleteItem(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Hapus Claude Skill?</AlertDialogTitle>
+              <AlertDialogTitle>Hapus AI Skill?</AlertDialogTitle>
               <AlertDialogDescription>
                 Apakah Anda yakin ingin menghapus skill <strong>"{deleteItem?.title}"</strong>?
                 Tindakan ini tidak dapat dibatalkan.
@@ -518,5 +542,4 @@ const AdminClaudeSkills = () => {
   );
 };
 
-export default AdminClaudeSkills;
-
+export default AdminAiSkills;

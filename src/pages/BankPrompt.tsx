@@ -44,9 +44,9 @@ const BankPrompt = () => {
                 <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
               </Button>
             </Link>
-            <Link to="/claude-skills">
+            <Link to="/ai-skills">
               <Button variant="outline" size="sm" className="gap-2">
-                <Bot className="w-4 h-4" /> Claude Skills
+                <Bot className="w-4 h-4" /> AI Skills
               </Button>
             </Link>
           </div>

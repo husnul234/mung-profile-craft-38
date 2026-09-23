@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
-import { Search, Eye, ArrowLeft, BookOpen } from 'lucide-react';
+import { Search, Eye, ArrowLeft, BookOpen, ExternalLink, ShieldCheck } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useClaudeSkills } from '@/hooks/useClaudeSkills';
+import { useAiSkills } from '@/hooks/useAiSkills';
 import { usePromptCategories } from '@/hooks/usePrompts';
 
-const ClaudeSkills = () => {
+const AiSkills = () => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
   const { data: categories, isLoading: catLoading } = usePromptCategories();
-  const { data: skills, isLoading } = useClaudeSkills(
+  const { data: skills, isLoading } = useAiSkills(
     categoryFilter !== 'all' ? categoryFilter : undefined,
     search || undefined
   );
@@ -37,10 +37,10 @@ const ClaudeSkills = () => {
             </Link>
           </div>
           <h1 className="text-2xl font-bold text-foreground">
-            🤖 Claude Skills <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span>
+            🤖 AI Skills & CustomGPT <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Instruksi sistem siap pakai — tempel sebagai System Prompt di Claude, Gemini, atau AI tool favoritmu
+            Kumpulan instruksi sistem dan asisten AI siap pakai untuk Claude, Gemini, ChatGPT, dan lainnya.
           </p>
         </div>
       </header>
@@ -50,7 +50,7 @@ const ClaudeSkills = () => {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Cari skill..."
+              placeholder="Cari AI Skill atau CustomGPT..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-9"
@@ -76,7 +76,7 @@ const ClaudeSkills = () => {
             ))}
           </div>
         ) : !skills || skills.length === 0 ? (
-          <div className="text-center py-20 text-muted-foreground">Belum ada Claude Skill tersedia.</div>
+          <div className="text-center py-20 text-muted-foreground">Belum ada AI Skill tersedia.</div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
             {skills.map(skill => (
@@ -87,6 +87,13 @@ const ClaudeSkills = () => {
                   ) : (
                     <div className="w-full h-full bg-portfolio-surface/30 flex items-center justify-center text-portfolio-accent opacity-30 text-5xl">
                       🤖
+                    </div>
+                  )}
+                  {skill.access_tier && skill.access_tier !== 'public' && (
+                    <div className="absolute top-2 right-2">
+                      <Badge variant="secondary" className="gap-1 bg-background/80 backdrop-blur border-none font-semibold shadow-sm">
+                        <ShieldCheck className="w-3 h-3 text-primary" /> {skill.access_tier.toUpperCase()}
+                      </Badge>
                     </div>
                   )}
                 </div>
@@ -102,9 +109,9 @@ const ClaudeSkills = () => {
                     {skill.title}
                   </h3>
                   
-                  {skill.use_case && (
+                  {(skill.use_case || skill.description) && (
                     <p className="text-portfolio-highlight/70 text-sm mb-5 line-clamp-2 leading-relaxed">
-                      {skill.use_case}
+                      {skill.use_case || skill.description}
                     </p>
                   )}
                   
@@ -116,11 +123,22 @@ const ClaudeSkills = () => {
                         ))}
                       </div>
                     )}
-                    <Link to={`/claude-skill/${skill.id}`} className="mt-2 w-full">
-                      <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
-                        <Eye className="w-4 h-4" /> Lihat Skill
-                      </Button>
-                    </Link>
+                    <div className="flex gap-2 mt-2 w-full">
+                      {skill.skill_content && (
+                        <Link to={`/ai-skill/${skill.id}`} className="flex-1">
+                          <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
+                            <Eye className="w-4 h-4" /> Lihat Skill
+                          </Button>
+                        </Link>
+                      )}
+                      {skill.url && (
+                        <a href={skill.url} target="_blank" rel="noopener noreferrer" className="flex-1">
+                          <Button variant="default" size="sm" className="w-full gap-2">
+                            <ExternalLink className="w-4 h-4" /> CustomGPT
+                          </Button>
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -132,4 +150,5 @@ const ClaudeSkills = () => {
   );
 };
 
-export default ClaudeSkills;
+export default AiSkills;
+

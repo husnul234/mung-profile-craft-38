@@ -21,7 +21,6 @@ import AdminMembers from "./pages/AdminMembers";
 import AdminPromoMaterials from "./pages/AdminPromoMaterials";
 import AdminPrompts from "./pages/AdminPrompts";
 import AdminFreeApps from "./pages/AdminFreeApps";
-import AdminCustomGpts from "./pages/AdminCustomGpts";
 import AdminOtherResources from "./pages/AdminOtherResources";
 import AdminPortfolios from "./pages/AdminPortfolios";
 import Portfolio from "./pages/Portfolio";
@@ -29,7 +28,6 @@ import BankPrompt from "./pages/BankPrompt";
 import BankPromptDetail from "./pages/BankPromptDetail";
 import Tutorials from "./pages/Tutorials";
 import FreeApps from "./pages/FreeApps";
-import CustomGpts from "./pages/CustomGpts";
 import OtherResources from "./pages/OtherResources";
 import PublicCourses from "./pages/PublicCourses";
 import PublicCourseDetail from "./pages/PublicCourseDetail";
@@ -57,9 +55,9 @@ import MemberPrivateClass from "./pages/MemberPrivateClass";
 import AdminAffiliateExternalLinks from "./pages/AdminAffiliateExternalLinks";
 import AdminGeminiApiKeys from "./pages/AdminGeminiApiKeys";
 import AdminAutoPromptTopics from "./pages/AdminAutoPromptTopics";
-import AdminClaudeSkills from "./pages/AdminClaudeSkills";
-import ClaudeSkills from "./pages/ClaudeSkills";
-import ClaudeSkillDetail from "./pages/ClaudeSkillDetail";
+import AdminAiSkills from "./pages/AdminAiSkills";
+import AiSkills from "./pages/AiSkills";
+import AiSkillDetail from "./pages/AiSkillDetail";
 import MemberHtmlPages from "./pages/MemberHtmlPages";
 import MemberHtmlPageEditor from "./pages/MemberHtmlPageEditor";
 import PublicHtmlPage from "./pages/PublicHtmlPage";
@@ -95,17 +93,15 @@ const App = () => (
           <Route path="/admin/promo-materials" element={<AdminPromoMaterials />} />
           <Route path="/admin/prompts" element={<AdminPrompts />} />
           <Route path="/admin/free-apps" element={<AdminFreeApps />} />
-          <Route path="/admin/custom-gpts" element={<AdminCustomGpts />} />
           <Route path="/admin/other-resources" element={<AdminOtherResources />} />
           <Route path="/admin/github-repos" element={<AdminGithubRepos />} />
           <Route path="/bank-prompt" element={<BankPrompt />} />
           <Route path="/bank-prompt/:id" element={<BankPromptDetail />} />
-          <Route path="/claude-skills" element={<ClaudeSkills />} />
-          <Route path="/claude-skill/:id" element={<ClaudeSkillDetail />} />
-          <Route path="/admin/claude-skills" element={<AdminClaudeSkills />} />
+          <Route path="/ai-skills" element={<AiSkills />} />
+          <Route path="/ai-skill/:id" element={<AiSkillDetail />} />
+          <Route path="/admin/ai-skills" element={<AdminAiSkills />} />
           <Route path="/tutorials" element={<Tutorials />} />
           <Route path="/free-apps" element={<FreeApps />} />
-          <Route path="/custom-gpts" element={<CustomGpts />} />
           <Route path="/other-resources" element={<OtherResources />} />
           <Route path="/github-repos" element={<GithubRepos />} />
           <Route path="/repos" element={<Navigate to="/github-repos" replace />} />

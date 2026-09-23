@@ -21,9 +21,8 @@ const NAV_GROUPS = [
     label: 'Sumber Belajar',
     items: [
       { label: 'Bank Prompt', icon: BookOpen, path: '/bank-prompt' },
-      { label: 'Claude Skills', icon: Bot, path: '/claude-skills' },
+      { label: 'AI Skills', icon: Bot, path: '/ai-skills' },
       { label: 'Tutorial', icon: Video, path: '/tutorials' },
-      { label: 'CustomGPT / Gems', icon: Sparkles, path: '/custom-gpts' },
       { label: 'Free Apps', icon: AppWindow, path: '/free-apps' },
       { label: 'GitHub Repos', icon: Github, path: '/github-repos' },
       { label: 'Others', icon: FolderOpen, path: '/other-resources' },
