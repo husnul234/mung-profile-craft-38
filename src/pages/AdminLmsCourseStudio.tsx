@@ -369,9 +369,9 @@ export default function AdminLmsCourseStudio() {
     const enrolledUserIds = new Set(explicitEnrollments.map(e => e.user_id));
     const totalLessons = lessons.length;
     
-    // Gabungkan pengguna VIP/Premium dan mereka yang secara eksplisit Enroll / punya progres
+    // Menampilkan hanya peserta yang ditambahkan secara manual (Enroll) atau punya progres
     const usersWithAccess = allMembers.filter(m => 
-      m.tier === 'vip' || m.tier === 'premium' || enrolledUserIds.has(m.user_id) || progressRecords.some(p => p.user_id === m.user_id)
+      enrolledUserIds.has(m.user_id) || progressRecords.some(p => p.user_id === m.user_id)
     );
 
     const students = usersWithAccess.map(u => {
@@ -1174,7 +1174,7 @@ export default function AdminLmsCourseStudio() {
                 <div className="p-4 border-b bg-muted/20 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                   <div>
                     <h3 className="font-semibold text-lg">Daftar Progres Peserta</h3>
-                    <p className="text-sm text-muted-foreground">Termasuk member Tier Premium/VIP dan peserta khusus.</p>
+                    <p className="text-sm text-muted-foreground">Hanya menampilkan peserta yang terdaftar di kelas ini.</p>
                   </div>
                   <Button variant="outline" size="sm" onClick={() => navigate('/admin/members')}>Ke Manajemen Member Global</Button>
                 </div>
@@ -1203,7 +1203,7 @@ export default function AdminLmsCourseStudio() {
                               {student.tier === 'vip' || student.tier === 'premium' ? (
                                 <Badge variant="secondary" className="bg-amber-100 text-amber-800 border-amber-200">Tier {student.tier.toUpperCase()}</Badge>
                               ) : (
-                                <Badge variant="outline">Akses Khusus</Badge>
+                                <Badge variant="outline">Terdaftar</Badge>
                               )}
                             </td>
                             <td className="p-3 min-w-[200px]">
