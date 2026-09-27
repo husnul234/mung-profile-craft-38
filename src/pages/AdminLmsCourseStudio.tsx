@@ -50,6 +50,7 @@ function SortableModuleItem({
   isLessonCompleted,
   onToggleLessonCompleted,
   isModuleCompleted,
+  activeLessonId,
 }: {
   module: LmsModule;
   lessons: LmsLesson[];
