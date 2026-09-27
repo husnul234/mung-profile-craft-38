@@ -5,6 +5,7 @@ import {
   FolderOpen, Users, Moon, Sun, Youtube, Facebook, Instagram, MessageCircle, AtSign, Github,
 } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
+import { useProfile } from '@/hooks/useProfile';
 import { cn } from '@/lib/utils';
 
 const NAV_GROUPS = [
@@ -30,22 +31,24 @@ const NAV_GROUPS = [
   },
 ];
 
-const SOCIAL_LINKS = [
-  { href: 'https://wa.me/6288228511309', icon: MessageCircle, label: 'WhatsApp' },
-  { href: 'https://github.com/husnul234', icon: Github, label: 'GitHub' },
-  { href: 'https://www.youtube.com/@miztergood4473', icon: Youtube, label: 'YouTube' },
-  { href: 'https://www.facebook.com/husnul.khuluq.77', icon: Facebook, label: 'Facebook' },
-  { href: 'https://www.instagram.com/pakhusnul.id/', icon: Instagram, label: 'Instagram' },
-  { href: 'https://www.threads.com/@pakhusnul.id', icon: AtSign, label: 'Threads' },
-  { href: 'https://lynk.id/digiproshop', icon: ShoppingBag, label: 'Toko Online' },
+// Default social links if DB is empty
+const DEFAULT_SOCIAL_LINKS = [
+  { id: 'whatsapp', icon: MessageCircle, label: 'WhatsApp' },
+  { id: 'github', href: 'https://github.com/husnul234', icon: Github, label: 'GitHub' },
+  { id: 'youtube', icon: Youtube, label: 'YouTube' },
+  { id: 'facebook', icon: Facebook, label: 'Facebook' },
+  { id: 'instagram', icon: Instagram, label: 'Instagram' },
+  { id: 'threads', icon: AtSign, label: 'Threads' },
+  { id: 'shop_link', icon: ShoppingBag, label: 'Toko Online' },
 ];
 
-const AVATAR_URL = 'https://files.catbox.moe/zesag4.jpg';
+const DEFAULT_AVATAR = 'https://files.catbox.moe/zesag4.jpg';
 
 export function PublicSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, setTheme } = useTheme();
+  const { data: profile } = useProfile();
   const [clickCount, setClickCount] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -73,6 +76,19 @@ export function PublicSidebar() {
     setTheme((cycle[theme] || 'dark-blue') as never);
   };
 
+  const name = profile?.name || 'Husnul Khuluq';
+  const title = profile?.title || 'No-Code & AI Builder | Custom GPT | EduTech & Community Lead';
+  const avatarUrl = profile?.avatar_url || DEFAULT_AVATAR;
+
+  const socialLinks = DEFAULT_SOCIAL_LINKS.map(link => {
+    // If it has a hardcoded href (like github), use it, otherwise check profile
+    let href = link.href;
+    if (!href && profile) {
+      href = profile[link.id as keyof typeof profile] as string;
+    }
+    return { ...link, href };
+  }).filter(link => link.href && link.href.trim() !== '');
+
   return (
     <aside className="hidden lg:flex w-72 xl:w-80 shrink-0 border-r border-border/60 bg-card/40">
       <div className="sticky top-0 flex h-screen w-full flex-col">
@@ -83,18 +99,18 @@ export function PublicSidebar() {
             className="w-20 h-20 rounded-full overflow-hidden border border-border/60 shadow-lg select-none"
             aria-label="Foto profil"
           >
-            <img src={AVATAR_URL} alt="Husnul Khuluq" className="w-full h-full object-cover" />
+            <img src={avatarUrl} alt={name} className="w-full h-full object-cover" />
           </button>
-          <h2 className="mt-3 text-lg font-bold text-foreground">Husnul Khuluq</h2>
+          <h2 className="mt-3 text-lg font-bold text-foreground">{name}</h2>
           <p className="mt-1 text-xs leading-snug text-muted-foreground">
-            No-Code &amp; AI Builder | Custom GPT | EduTech &amp; Community Lead
+            {title}
           </p>
           <div className="mt-3 flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1">
             <span className="w-2 h-2 rounded-full bg-primary" />
             <span className="text-[10px] font-medium text-primary">Available for projects</span>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-            {SOCIAL_LINKS.map(({ href, icon: Icon, label }) => (
+            {socialLinks.map(({ href, icon: Icon, label }) => (
               <a
                 key={label}
                 href={href}

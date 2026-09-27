@@ -3,6 +3,7 @@ import { ProfileHeader } from '@/components/ProfileHeader';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { useAnalytics, useTimeTracking } from '@/hooks/useAnalytics';
 import { useTheme } from '@/hooks/useTheme';
+import { useProfile } from '@/hooks/useProfile';
 import { ExternalLink, Users, Briefcase, BookOpen, Bot, GraduationCap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAffiliateTracking } from '@/hooks/useAffiliateTracking';
@@ -25,6 +26,7 @@ const Index = () => {
   useTimeTracking('main_page');
   useTheme();
   useAffiliateTracking();
+  const { data: profile } = useProfile();
 
   React.useEffect(() => {
     trackView('main_page');
@@ -46,9 +48,9 @@ const Index = () => {
 
           <div className="lg:hidden">
             <ProfileHeader
-              name="Husnul Khuluq"
-              title="No-Code & AI Builder | Custom GPT | EduTech & Community Lead"
-              avatarUrl="https://files.catbox.moe/zesag4.jpg"
+              name={profile?.name || "Husnul Khuluq"}
+              title={profile?.title || "No-Code & AI Builder | Custom GPT | EduTech & Community Lead"}
+              avatarUrl={profile?.avatar_url || "https://files.catbox.moe/zesag4.jpg"}
             />
           </div>
 
