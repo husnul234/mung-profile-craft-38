@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, AppWindow, Lock } from 'lucide-react';
+import { ArrowLeft, ExternalLink, AppWindow, Lock, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFreeApps } from '@/hooks/useFreeApps';
@@ -22,7 +23,20 @@ const FreeApps = () => {
 
   useEffect(() => { trackView('free_apps_page'); }, [trackView]);
 
-  const activeApps = apps?.filter(a => a.is_active) ?? [];
+  const [search, setSearch] = useState('');
+
+  const activeApps = useMemo(() => {
+    if (!apps) return [];
+    let filtered = apps.filter(a => a.is_active);
+    if (search) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter(a => 
+        a.title.toLowerCase().includes(q) || 
+        (a.description && a.description.toLowerCase().includes(q))
+      );
+    }
+    return filtered;
+  }, [apps, search]);
 
   return (
     <PublicLayout>
@@ -51,10 +65,26 @@ const FreeApps = () => {
           <div className="text-center py-20 text-muted-foreground">Belum ada aplikasi tersedia.</div>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground mb-6">
-              {activeApps.length} aplikasi tersedia
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
+            <div className="flex flex-col sm:flex-row gap-3 mb-6">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Cari aplikasi..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            {activeApps.length === 0 ? (
+              <div className="text-center py-10 text-muted-foreground">Tidak ada aplikasi yang sesuai dengan pencarian Anda.</div>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground mb-6">
+                  {activeApps.length} aplikasi tersedia
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
               {activeApps.map(app => {
                 const tier = app.access_tier ?? 'public';
                 const hasAccess = canAccessTier(tier, !!user, profile?.tier, isApproved);
@@ -111,7 +141,9 @@ const FreeApps = () => {
                 </div>
                 );
               })}
-            </div>
+                </div>
+              </>
+            )}
           </>
         )}
       </main>

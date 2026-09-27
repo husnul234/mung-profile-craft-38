@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, FolderOpen, Lock } from 'lucide-react';
+import { ArrowLeft, ExternalLink, FolderOpen, Lock, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOtherResources } from '@/hooks/useOtherResources';
@@ -21,7 +22,20 @@ const OtherResources = () => {
 
   useEffect(() => { trackView('other_resources_page'); }, [trackView]);
 
-  const activeItems = items?.filter(a => a.is_active) ?? [];
+  const [search, setSearch] = useState('');
+
+  const activeItems = useMemo(() => {
+    if (!items) return [];
+    let filtered = items.filter(a => a.is_active);
+    if (search) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter(a => 
+        a.title.toLowerCase().includes(q) || 
+        (a.description && a.description.toLowerCase().includes(q))
+      );
+    }
+    return filtered;
+  }, [items, search]);
 
   return (
     <PublicLayout>
@@ -41,8 +55,24 @@ const OtherResources = () => {
           <div className="text-center py-20 text-muted-foreground">Belum ada resource tersedia.</div>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground mb-6">{activeItems.length} resource tersedia</p>
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
+            <div className="flex flex-col sm:flex-row gap-3 mb-6">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Cari resource..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            </div>
+            
+            {activeItems.length === 0 ? (
+              <div className="text-center py-10 text-muted-foreground">Tidak ada resource yang sesuai dengan pencarian Anda.</div>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground mb-6">{activeItems.length} resource tersedia</p>
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
               {activeItems.map(item => {
                 const tier = item.access_tier ?? 'public';
                 const hasAccess = canAccessTier(tier, !!user, profile?.tier, isApproved);
@@ -81,7 +111,9 @@ const OtherResources = () => {
                   </div>
                 );
               })}
-            </div>
+                </div>
+              </>
+            )}
           </>
         )}
       </main>
