@@ -54,15 +54,15 @@ export function ResourceAccessButton({
   if (cta.kind === 'open') {
     if (!href) {
       return (
-        <Button size="sm" variant="outline" disabled className={`w-full gap-1.5 ${className ?? ''}`}>
+        <Button size="sm" variant="outline" disabled className={`w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight/50 ${className ?? ''}`}>
           {unavailableLabel}
         </Button>
       );
     }
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" onClick={onOpen} className={`block ${className ?? ''}`}>
-        <Button size="sm" className="w-full gap-1.5">
-          {cta.label} <ExternalLink className="w-3.5 h-3.5" />
+        <Button size="sm" variant="outline" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
+          {cta.label} <ExternalLink className="w-4 h-4" />
         </Button>
       </a>
     );
@@ -70,8 +70,8 @@ export function ResourceAccessButton({
 
   if (cta.kind === 'pending') {
     return (
-      <Button size="sm" variant="outline" disabled className={`w-full gap-1.5 ${className ?? ''}`}>
-        <Lock className="w-3.5 h-3.5" /> {cta.label}
+      <Button size="sm" variant="outline" disabled className={`w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight/50 ${className ?? ''}`}>
+        <Lock className="w-4 h-4" /> {cta.label}
       </Button>
     );
   }
@@ -79,8 +79,8 @@ export function ResourceAccessButton({
   if (cta.kind === 'login') {
     return (
       <Link to={cta.to} className={`block ${className ?? ''}`}>
-        <Button size="sm" variant="outline" className="w-full gap-1.5">
-          <Lock className="w-3.5 h-3.5" /> {cta.label}
+        <Button size="sm" variant="outline" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
+          <Lock className="w-4 h-4" /> {cta.label}
         </Button>
       </Link>
     );
@@ -88,8 +88,8 @@ export function ResourceAccessButton({
 
   return (
     <Link to={cta.to} className={`block ${className ?? ''}`}>
-      <Button size="sm" className="w-full gap-1.5 bg-amber-600 hover:bg-amber-700 text-white">
-        {accessTier === 'vip' ? <Crown className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
+      <Button size="sm" variant="outline" className="w-full gap-2 border-amber-500/50 text-amber-500 hover:bg-amber-500/10 hover:text-amber-400 transition-colors">
+        {accessTier === 'vip' ? <Crown className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
         {cta.label}
       </Button>
     </Link>
