@@ -323,7 +323,7 @@ export default function AdminLmsCourseStudio() {
         const newIndex = modules.findIndex(m => 'mod-' + m.id === overId);
         const newOrder = arrayMove(modules, oldIndex, newIndex);
         
-        const updates = newOrder.map((m, idx) => ({ id: m.id, order_index: idx }));
+        const updates = newOrder.map((m, idx) => ({ ...m, order_index: idx }));
         reorderModules.mutate(updates);
       } else if (activeId.startsWith('les-') && overId.startsWith('les-')) {
         const oldIndex = lessons.findIndex(l => 'les-' + l.id === activeId);
@@ -337,7 +337,7 @@ export default function AdminLmsCourseStudio() {
           
           if (oldLocalIndex !== -1 && newLocalIndex !== -1) {
             const newOrder = arrayMove(modLessons, oldLocalIndex, newLocalIndex);
-            const updates = newOrder.map((l, idx) => ({ id: l.id, order_index: idx }));
+            const updates = newOrder.map((l, idx) => ({ ...l, order_index: idx }));
             reorderLessons.mutate(updates);
           }
         }
