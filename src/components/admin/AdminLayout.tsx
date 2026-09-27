@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { useAdmin } from '@/hooks/useAdmin';
 import { toast } from 'sonner';
 import { AdminSidebar } from './AdminSidebar';
-import { ThemeSelector } from '@/components/ThemeSelector';
 import { useTheme } from '@/hooks/useTheme';
 import { Menu } from 'lucide-react';
 
@@ -58,9 +57,6 @@ export const AdminLayout = ({ title, children }: AdminLayoutProps) => {
               <h1 className="text-lg md:text-2xl font-bold truncate">{title}</h1>
             </div>
             <div className="flex items-center gap-1 md:gap-2 shrink-0">
-              <div className="hidden sm:block">
-                <ThemeSelector currentTheme={theme} onThemeChange={setTheme} />
-              </div>
               <Button onClick={handleLogout} variant="outline" size="sm" className="md:h-10">
                 <span className="hidden sm:inline">Logout</span>
                 <span className="sm:hidden">Exit</span>

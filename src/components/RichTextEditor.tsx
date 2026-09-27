@@ -4,7 +4,6 @@ import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
-import Color from '@tiptap/extension-color';
 import Image from '@tiptap/extension-image';
 import Youtube from '@tiptap/extension-youtube';
 import Link from '@tiptap/extension-link';
@@ -47,8 +46,6 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
     extensions: [
       StarterKit,
       Underline,
-      TextStyle,
-      Color,
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Image.configure({ inline: false, allowBase64: false }),
       Youtube.configure({ width: 640, height: 360, nocookie: true }),
