@@ -40,6 +40,48 @@ import { CSS } from '@dnd-kit/utilities';
 import { toast } from 'sonner';
 
 // --- Sortable Module Item ---
+function SortableLessonItem({
+  lesson,
+  isDone,
+  isLessonActive,
+  onSelectLesson,
+  onToggleLessonCompleted
+}: {
+  lesson: LmsLesson;
+  isDone: boolean;
+  isLessonActive: boolean;
+  onSelectLesson: (l: LmsLesson) => void;
+  onToggleLessonCompleted?: (id: string) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: 'les-' + lesson.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
+
+  return (
+    <div ref={setNodeRef} style={style} className={`flex items-start gap-1 p-1.5 rounded cursor-pointer text-sm group ${isLessonActive ? 'bg-primary/15 border-l-2 border-primary text-primary font-medium' : 'hover:bg-muted'}`} onClick={() => onSelectLesson(lesson)}>
+      <div {...attributes} {...listeners} className="cursor-grab mt-0.5 opacity-40 hover:opacity-100"><GripVertical className="w-3.5 h-3.5 text-muted-foreground" /></div>
+      <button
+        type="button"
+        className="p-0.5 mt-0.5 rounded hover:bg-muted-foreground/10 transition-colors shrink-0"
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleLessonCompleted?.(lesson.id);
+        }}
+        title={isDone ? 'Materi selesai (Klik untuk ubah status)' : 'Tandai materi selesai'}
+      >
+        {isDone ? (
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 hover:opacity-80" />
+        ) : (
+          <Circle className="w-3.5 h-3.5 text-muted-foreground/50 hover:text-emerald-500" />
+        )}
+      </button>
+      {lesson.content_type === 'video' ? <Video className={`w-3 h-3 shrink-0 mt-1 ${isLessonActive ? 'text-primary' : 'text-muted-foreground'}`} /> : <FileText className={`w-3 h-3 shrink-0 mt-1 ${isLessonActive ? 'text-primary' : 'text-muted-foreground'}`} />}
+      <span className={`flex-1 leading-tight break-words ${isDone && !isLessonActive ? 'text-foreground' : isLessonActive ? 'text-primary' : 'text-muted-foreground'}`}>{lesson.title || 'Materi Tanpa Judul'}</span>
+      {lesson.is_free_preview && <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0 shrink-0 font-medium">Free</Badge>}
+      {!lesson.is_active && <Badge variant="outline" className="text-[8px] shrink-0">Draft</Badge>}
+    </div>
+  );
+}
+
 function SortableModuleItem({
   module,
   lessons,
@@ -89,33 +131,22 @@ function SortableModuleItem({
       {isExpanded && (
         <div className="p-2 space-y-1 bg-muted/5 border-t">
           {lessons.length === 0 && <p className="text-xs text-muted-foreground p-1">Belum ada materi.</p>}
-          {lessons.map(l => {
-            const isDone = isLessonCompleted?.(l.id);
-            const isLessonActive = activeLessonId && activeLessonId === l.id;
-            return (
-              <div key={l.id} className={`flex items-start gap-1.5 p-1.5 rounded cursor-pointer text-sm group ${isLessonActive ? 'bg-primary/15 border-l-2 border-primary text-primary font-medium' : 'hover:bg-muted'}`} onClick={() => onSelectLesson(l)}>
-                <button
-                  type="button"
-                  className="p-0.5 mt-0.5 rounded hover:bg-muted-foreground/10 transition-colors shrink-0"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleLessonCompleted?.(l.id);
-                  }}
-                  title={isDone ? 'Materi selesai (Klik untuk ubah status)' : 'Tandai materi selesai'}
-                >
-                  {isDone ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 hover:opacity-80" />
-                  ) : (
-                    <Circle className="w-3.5 h-3.5 text-muted-foreground/50 hover:text-emerald-500" />
-                  )}
-                </button>
-                {l.content_type === 'video' ? <Video className={`w-3 h-3 shrink-0 mt-1 ${isLessonActive ? 'text-primary' : 'text-muted-foreground'}`} /> : <FileText className={`w-3 h-3 shrink-0 mt-1 ${isLessonActive ? 'text-primary' : 'text-muted-foreground'}`} />}
-                <span className={`flex-1 leading-tight break-words ${isDone && !isLessonActive ? 'text-foreground' : isLessonActive ? 'text-primary' : 'text-muted-foreground'}`}>{l.title || 'Materi Tanpa Judul'}</span>
-                {l.is_free_preview && <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0 shrink-0 font-medium">Free</Badge>}
-                {!l.is_active && <Badge variant="outline" className="text-[8px] shrink-0">Draft</Badge>}
-              </div>
-            );
-          })}
+          <SortableContext items={lessons.map(l => 'les-' + l.id)} strategy={verticalListSortingStrategy}>
+            {lessons.map(l => {
+              const isDone = isLessonCompleted?.(l.id) || false;
+              const isLessonActive = activeLessonId ? activeLessonId === l.id : false;
+              return (
+                <SortableLessonItem
+                  key={l.id}
+                  lesson={l}
+                  isDone={isDone}
+                  isLessonActive={isLessonActive}
+                  onSelectLesson={onSelectLesson}
+                  onToggleLessonCompleted={onToggleLessonCompleted}
+                />
+              );
+            })}
+          </SortableContext>
           <Button variant="ghost" size="sm" className="w-full h-7 text-xs justify-start text-muted-foreground mt-1" onClick={onAddLesson}>
             <Plus className="w-3 h-3 mr-1" /> Tambah Materi
           </Button>
@@ -145,6 +176,7 @@ export default function AdminLmsCourseStudio() {
   const { create: createModule, update: updateModule, remove: removeModule } = useLmsModuleMutations();
   const { create: createLesson, update: updateLesson, remove: removeLesson } = useLmsLessonMutations();
   const reorderModules = useReorderLmsModules();
+  const reorderLessons = useReorderLmsLessons();
   const batchUpdateModules = useBatchUpdateModulesStatus();
   const batchUpdateLessons = useBatchUpdateLessonsStatus();
   const { confirm, ConfirmDialog } = useConfirmDialog();
@@ -280,15 +312,36 @@ export default function AdminLmsCourseStudio() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const handleDragEndModules = (event: DragEndEvent) => {
+  const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      const oldIndex = modules.findIndex(m => 'mod-' + m.id === active.id);
-      const newIndex = modules.findIndex(m => 'mod-' + m.id === over.id);
-      const newOrder = arrayMove(modules, oldIndex, newIndex);
-      
-      const updates = newOrder.map((m, idx) => ({ id: m.id, order_index: idx }));
-      reorderModules.mutate(updates);
+      const activeId = String(active.id);
+      const overId = String(over.id);
+
+      if (activeId.startsWith('mod-') && overId.startsWith('mod-')) {
+        const oldIndex = modules.findIndex(m => 'mod-' + m.id === activeId);
+        const newIndex = modules.findIndex(m => 'mod-' + m.id === overId);
+        const newOrder = arrayMove(modules, oldIndex, newIndex);
+        
+        const updates = newOrder.map((m, idx) => ({ id: m.id, order_index: idx }));
+        reorderModules.mutate(updates);
+      } else if (activeId.startsWith('les-') && overId.startsWith('les-')) {
+        const oldIndex = lessons.findIndex(l => 'les-' + l.id === activeId);
+        const newIndex = lessons.findIndex(l => 'les-' + l.id === overId);
+        
+        if (oldIndex !== -1 && newIndex !== -1) {
+          const modId = lessons[oldIndex].module_id;
+          const modLessons = lessons.filter(l => l.module_id === modId).sort((a,b) => a.order_index - b.order_index);
+          const oldLocalIndex = modLessons.findIndex(l => 'les-' + l.id === activeId);
+          const newLocalIndex = modLessons.findIndex(l => 'les-' + l.id === overId);
+          
+          if (oldLocalIndex !== -1 && newLocalIndex !== -1) {
+            const newOrder = arrayMove(modLessons, oldLocalIndex, newLocalIndex);
+            const updates = newOrder.map((l, idx) => ({ id: l.id, order_index: idx }));
+            reorderLessons.mutate(updates);
+          }
+        }
+      }
     }
   };
 
@@ -430,7 +483,7 @@ export default function AdminLmsCourseStudio() {
         </div>
       </div>
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEndModules}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={sortedModules.map(m => 'mod-' + m.id)} strategy={verticalListSortingStrategy}>
           {sortedModules.map(mod => {
             const modLessons = lessons.filter(l => l.module_id === mod.id && !l.parent_lesson_id).sort((a,b) => a.order_index - b.order_index);
