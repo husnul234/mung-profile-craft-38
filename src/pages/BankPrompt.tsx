@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePrompts, usePromptCategories } from '@/hooks/usePrompts';
-import { getPromptThumbnail } from '@/lib/promptThumbnail';
 import { type AccessTier } from '@/lib/promptAccess';
 import { MembershipBadge } from '@/components/ResourceAccessButton';
+import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 
 import { Lock } from 'lucide-react';
 
@@ -111,11 +111,10 @@ const BankPrompt = () => {
                   })()}
 
                   {(() => {
-                    const thumb = getPromptThumbnail(prompt.image_url, prompt.prompt_categories?.name);
-                    return thumb ? (
-                      <img src={thumb} alt={prompt.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" />
+                    return prompt.image_url ? (
+                      <img src={prompt.image_url} alt={prompt.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-portfolio-accent opacity-30 text-4xl">🧠</div>
+                      <ThumbnailFallback title={prompt.title} />
                     );
                   })()}
                 </div>

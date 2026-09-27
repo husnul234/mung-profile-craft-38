@@ -10,6 +10,7 @@ import { useAnalytics } from '@/hooks/useAnalytics';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessTier } from '@/lib/promptAccess';
 import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
+import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 
 
 const OtherResources = () => {
@@ -51,7 +52,7 @@ const OtherResources = () => {
                       {item.image_url ? (
                         <img src={item.image_url} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" loading="lazy" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center"><FolderOpen className="w-12 h-12 text-portfolio-accent opacity-30" /></div>
+                        <ThumbnailFallback title={item.title} />
                       )}
                       <MembershipBadge tier={tier} className="absolute top-2 left-2 z-10" />
                       {!hasAccess && (

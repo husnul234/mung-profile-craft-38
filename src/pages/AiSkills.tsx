@@ -12,6 +12,7 @@ import { usePromptCategories } from '@/hooks/usePrompts';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessTier } from '@/lib/promptAccess';
 import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
+import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 
 const AiSkills = () => {
   const [search, setSearch] = useState('');
@@ -91,9 +92,7 @@ const AiSkills = () => {
                   {skill.image_url ? (
                     <img src={skill.image_url} alt={skill.title} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" />
                   ) : (
-                    <div className="w-full h-full bg-portfolio-surface/30 flex items-center justify-center text-portfolio-accent opacity-30 text-5xl">
-                      🤖
-                    </div>
+                    <ThumbnailFallback title={skill.title} />
                   )}
                   <MembershipBadge tier={skill.access_tier ?? 'public'} className="absolute top-2 right-2 z-10" />
                 </div>

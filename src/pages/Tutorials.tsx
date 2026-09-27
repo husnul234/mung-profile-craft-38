@@ -12,6 +12,7 @@ import { useAnalytics } from '@/hooks/useAnalytics';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessTier } from '@/lib/promptAccess';
 import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
+import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 
 
 const getYouTubeThumbnail = (url: string): string | null => {
@@ -96,7 +97,7 @@ const Tutorials = () => {
                     {thumbnail ? (
                       <img src={thumbnail} alt={tutorial.title} className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105" loading="lazy" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl opacity-50">🎬</div>
+                      <ThumbnailFallback title={tutorial.title} />
                     )}
                     {hasAccess ? (
                       <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">

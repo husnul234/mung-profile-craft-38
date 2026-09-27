@@ -10,6 +10,7 @@ import { useAnalytics } from '@/hooks/useAnalytics';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessTier } from '@/lib/promptAccess';
 import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
+import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 
 
 const FreeApps = () => {
@@ -66,9 +67,7 @@ const FreeApps = () => {
                     {app.image_url ? (
                       <img src={app.image_url} alt={app.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <AppWindow className="w-12 h-12 text-muted-foreground/40" />
-                      </div>
+                      <ThumbnailFallback title={app.title} />
                     )}
                     {app.pricing_type === 'paid' && (
                       <span className="absolute top-2 right-2 text-[11px] px-2 py-0.5 rounded-full font-semibold bg-amber-500 text-white">

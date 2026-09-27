@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Search, ShoppingCart, Lock, ExternalLink, ArrowRight, Download, ArrowUpRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '@/hooks/useTheme';
+import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 
 const iconMap: Record<string, any> = { ShoppingCart, Lock, ExternalLink, ArrowRight, Download };
 
@@ -99,9 +100,7 @@ export default function AllProducts() {
                           className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-105"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-portfolio-accent opacity-30">
-                          <ShoppingCart className="w-10 h-10" />
-                        </div>
+                        <ThumbnailFallback title={product.title} />
                       )}
                     </div>
                     

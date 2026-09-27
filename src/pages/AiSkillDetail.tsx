@@ -10,6 +10,7 @@ import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessTier } from '@/lib/promptAccess';
 import { ResourceAccessButton } from '@/components/ResourceAccessButton';
 import { Lock } from 'lucide-react';
+import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 
 const AiSkillDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -73,8 +74,8 @@ const AiSkillDetail = () => {
                 className="w-full rounded-lg object-cover aspect-video"
               />
             ) : (
-              <div className="w-full aspect-video rounded-lg bg-gradient-to-br from-blue-600/40 via-purple-600/40 to-fuchsia-600/40 flex items-center justify-center text-6xl relative">
-                🤖
+              <div className="w-full aspect-video rounded-lg overflow-hidden flex items-center justify-center relative">
+                <ThumbnailFallback title={skill.title} />
               </div>
             )}
             <div className="space-y-1">

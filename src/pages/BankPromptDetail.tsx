@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getPromptThumbnail } from '@/lib/promptThumbnail';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessPrompt, ACCESS_TIER_LABELS, ACCESS_TIER_BADGE_CLASS } from '@/lib/promptAccess';
+import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 
 const getYouTubeEmbedUrl = (url: string) => {
   const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/);
@@ -80,19 +81,20 @@ const BankPromptDetail = () => {
     }
 
     if (previewType === 'website' && previewUrl) {
-      const thumb = getPromptThumbnail(prompt.image_url, prompt.prompt_categories?.name);
       return (
         <>
-          {thumb ? (
+          {prompt.image_url ? (
             <img
-              src={thumb}
+              src={prompt.image_url}
               alt={prompt.title}
               loading="lazy"
               className="w-full rounded-lg object-cover aspect-video cursor-pointer hover:opacity-90 transition-opacity"
-              onClick={() => prompt.image_url && setLightboxOpen(true)}
+              onClick={() => setLightboxOpen(true)}
             />
           ) : (
-            <div className="w-full aspect-video bg-muted rounded-lg flex items-center justify-center text-5xl">🧠</div>
+            <div className="w-full aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+              <ThumbnailFallback title={prompt.title} />
+            </div>
           )}
           <a href={previewUrl} target="_blank" rel="noopener noreferrer">
             <Button variant="outline" className="w-full gap-2 mt-2">
@@ -104,20 +106,23 @@ const BankPromptDetail = () => {
     }
 
     // Default: image with lightbox
-    const fallbackThumb = getPromptThumbnail(prompt.image_url, prompt.prompt_categories?.name);
-    if (fallbackThumb) {
+    if (prompt.image_url) {
       return (
         <img
-          src={fallbackThumb}
+          src={prompt.image_url}
           alt={prompt.title}
           loading="lazy"
           className="w-full rounded-lg object-cover aspect-video cursor-pointer hover:opacity-90 transition-opacity"
-          onClick={() => prompt.image_url && setLightboxOpen(true)}
+          onClick={() => setLightboxOpen(true)}
         />
       );
     }
 
-    return <div className="w-full aspect-video bg-muted rounded-lg flex items-center justify-center text-5xl">🧠</div>;
+    return (
+      <div className="w-full aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+        <ThumbnailFallback title={prompt.title} />
+      </div>
+    );
   };
 
   return (
