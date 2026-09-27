@@ -213,3 +213,9 @@ REVOKE ALL ON FUNCTION public.admin_delete_prompt(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.admin_delete_prompt(uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.admin_list_prompts() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.admin_list_prompts() TO authenticated;
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.prompt_payloads TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.prompt_payloads TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.prompt_payloads TO service_role;
+

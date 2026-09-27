@@ -66,3 +66,10 @@ BEGIN
     WHERE course_id = c.course_id AND module_id IS NULL;
   END LOOP;
 END $$;
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.lms_modules TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_modules TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_modules TO service_role;
+

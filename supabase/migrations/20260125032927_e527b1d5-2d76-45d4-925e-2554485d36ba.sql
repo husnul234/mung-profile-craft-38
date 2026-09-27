@@ -38,3 +38,9 @@ INSERT INTO public.service_items (title, description, image_url, link, icon, typ
 ('Vibe Coding', 'Bikin Web & App dengan AI', '/workshop-images/slide-1.jpeg', 'https://youtu.be/y-w56sNAjsc?si=RRUcJbCa3WKfAKTf', 'Sparkles', 'cta', 0),
 ('Private AI Session', 'Belajar AI 1-on-1 via Zoom', '/workshop-images/slide-2.jpeg', 'https://lynk.id/pakhusnul/vPyL7oE', 'Bot', 'service', 1),
 ('Grup Komunitas', 'Gabung WA Group AI Enthusiast', '/workshop-images/slide-3.jpg', 'https://chat.whatsapp.com/LxZPAOuJtOaGqXqJSa0ywV', 'Users', 'service', 2);
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.service_items TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.service_items TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.service_items TO service_role;
+

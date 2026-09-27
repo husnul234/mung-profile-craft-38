@@ -60,3 +60,10 @@ USING (
     WHERE c.id = lms_lessons.course_id AND c.is_active = true
   )
 );
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.lms_students TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_students TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_students TO service_role;
+

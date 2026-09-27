@@ -261,3 +261,25 @@ CREATE POLICY "Members upload to submissions folder"
     bucket_id = 'private-class-materials'
     AND (storage.foldername(name))[1] = 'submissions'
   );
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.private_class_program_materials TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_program_materials TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_program_materials TO service_role;
+
+GRANT SELECT ON public.private_class_slot_materials TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_slot_materials TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_slot_materials TO service_role;
+
+GRANT SELECT ON public.private_class_assignments TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_assignments TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_assignments TO service_role;
+
+GRANT SELECT ON public.private_class_submissions TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_submissions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_submissions TO service_role;
+
+GRANT SELECT ON public.private_class_assignment_reviews TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_assignment_reviews TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_assignment_reviews TO service_role;
+

@@ -64,3 +64,13 @@ VALUES ('default_layout', '{"style": "default", "enable_block_system": false}'::
 CREATE INDEX idx_content_blocks_order ON public.content_blocks(order_index);
 CREATE INDEX idx_content_blocks_type ON public.content_blocks(type);
 CREATE INDEX idx_content_blocks_active ON public.content_blocks(is_active);
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.content_blocks TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.content_blocks TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.content_blocks TO service_role;
+
+GRANT SELECT ON public.layout_preferences TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.layout_preferences TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.layout_preferences TO service_role;
+

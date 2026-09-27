@@ -54,3 +54,14 @@ CREATE POLICY "Members can view active lessons"
 CREATE TRIGGER update_lms_lessons_updated_at
   BEFORE UPDATE ON public.lms_lessons
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.lms_courses TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_courses TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_courses TO service_role;
+
+GRANT SELECT ON public.lms_lessons TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_lessons TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_lessons TO service_role;
+

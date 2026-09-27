@@ -54,3 +54,10 @@ CREATE POLICY "LMS students view enrolled lessons"
         AND s.is_approved = true
     )
   );
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.lms_enrollments TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_enrollments TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_enrollments TO service_role;
+

@@ -25,3 +25,10 @@ USING (is_active = true);
 CREATE TRIGGER trg_affiliate_external_links_updated_at
 BEFORE UPDATE ON public.affiliate_external_links
 FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.affiliate_external_links TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_external_links TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_external_links TO service_role;
+

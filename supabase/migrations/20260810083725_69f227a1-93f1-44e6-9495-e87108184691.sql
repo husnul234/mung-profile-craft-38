@@ -420,3 +420,9 @@ BEGIN
   RETURN affected;
 END;
 $$;
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.subscription_legacy_grants TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.subscription_legacy_grants TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.subscription_legacy_grants TO service_role;
+

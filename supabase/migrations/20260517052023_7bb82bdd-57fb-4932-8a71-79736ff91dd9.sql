@@ -85,3 +85,18 @@ CREATE POLICY "Admins delete auto prompt logs"
 
 -- Tag column on prompts table
 ALTER TABLE public.prompts ADD COLUMN IF NOT EXISTS is_auto_generated BOOLEAN NOT NULL DEFAULT false;
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.gemini_api_keys TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.gemini_api_keys TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.gemini_api_keys TO service_role;
+
+GRANT SELECT ON public.auto_prompt_topics TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.auto_prompt_topics TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.auto_prompt_topics TO service_role;
+
+GRANT SELECT ON public.auto_prompt_logs TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.auto_prompt_logs TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.auto_prompt_logs TO service_role;
+

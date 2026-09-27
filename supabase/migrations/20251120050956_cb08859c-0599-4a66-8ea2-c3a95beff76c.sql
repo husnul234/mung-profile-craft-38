@@ -255,3 +255,45 @@ CREATE TRIGGER update_tools_updated_at BEFORE UPDATE ON public.tools
 
 CREATE TRIGGER update_section_passwords_updated_at BEFORE UPDATE ON public.section_passwords
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.user_roles TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_roles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_roles TO service_role;
+
+GRANT SELECT ON public.profiles_config TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles_config TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles_config TO service_role;
+
+GRANT SELECT ON public.free_resources TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.free_resources TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.free_resources TO service_role;
+
+GRANT SELECT ON public.products TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.products TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.products TO service_role;
+
+GRANT SELECT ON public.workshop_items TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.workshop_items TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.workshop_items TO service_role;
+
+GRANT SELECT ON public.tools TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.tools TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.tools TO service_role;
+
+GRANT SELECT ON public.section_passwords TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.section_passwords TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.section_passwords TO service_role;
+
+GRANT SELECT ON public.analytics_views TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.analytics_views TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.analytics_views TO service_role;
+
+GRANT SELECT ON public.analytics_clicks TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.analytics_clicks TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.analytics_clicks TO service_role;
+
+GRANT SELECT ON public.analytics_time_spent TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.analytics_time_spent TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.analytics_time_spent TO service_role;
+

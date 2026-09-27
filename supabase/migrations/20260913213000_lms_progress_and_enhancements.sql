@@ -67,3 +67,10 @@ ALTER TABLE public.lms_courses
   ADD COLUMN IF NOT EXISTS level TEXT DEFAULT 'Semua Level',
   ADD COLUMN IF NOT EXISTS estimated_duration TEXT DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS category TEXT DEFAULT 'Umum';
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.lms_progress TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_progress TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.lms_progress TO service_role;
+

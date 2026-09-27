@@ -2,6 +2,7 @@ import React from 'react';
 import { ExternalLink, ShoppingCart, Lock, ArrowRight, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
+import { ThumbnailFallback } from './ThumbnailFallback';
 
 interface Product {
   id: string;
@@ -63,15 +64,19 @@ export const ProductCard = React.memo(({ product, variant = 'default' }: Product
   return (
     <div className={`${cardClasses} bg-card rounded-xl border border-border overflow-hidden shadow-md md:shadow-lg hover:shadow-lg md:hover:shadow-xl transition-all duration-300`}>
       <AspectRatio ratio={4/3}>
-        <img
-          src={product.image_url}
-          alt={product.title}
-          className="w-full h-full object-cover"
-          loading="lazy"
-          decoding="async"
-          width="320"
-          height="240"
-        />
+        {product.image_url ? (
+          <img
+            src={product.image_url}
+            alt={product.title}
+            className="w-full h-full object-cover"
+            loading="lazy"
+            decoding="async"
+            width="320"
+            height="240"
+          />
+        ) : (
+          <ThumbnailFallback title={product.title} />
+        )}
       </AspectRatio>
 
       <div className="p-3 space-y-2">

@@ -38,3 +38,10 @@ DROP TRIGGER IF EXISTS update_github_repos_updated_at ON public.github_repos;
 CREATE TRIGGER update_github_repos_updated_at
   BEFORE UPDATE ON public.github_repos
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.github_repos TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.github_repos TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.github_repos TO service_role;
+

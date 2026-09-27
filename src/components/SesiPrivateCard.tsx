@@ -5,6 +5,8 @@ import { useServiceItems } from '@/hooks/useServices';
 import { Skeleton } from './ui/skeleton';
 import { useAnalytics } from '@/hooks/useAnalytics';
 
+import { ThumbnailFallback } from './ThumbnailFallback';
+
 export const SesiPrivateCard = React.memo(() => {
   const { data: serviceItems, isLoading } = useServiceItems();
   const { trackClick } = useAnalytics();
@@ -21,7 +23,7 @@ export const SesiPrivateCard = React.memo(() => {
   const title = serviceItem?.title || 'Private AI Session';
   const description = serviceItem?.description || '1-on-1 Personalized AI coaching via Zoom. Tailored to your specific needs.';
   const link = serviceItem?.link || 'https://digiproshop.myscalev.com/sesi-one-on-one-duplicated';
-  const thumbnailUrl = serviceItem?.image_url || '/workshop-images/slide-2.jpeg';
+  const thumbnailUrl = serviceItem?.image_url;
 
   return (
       <BentoCard 
@@ -33,12 +35,16 @@ export const SesiPrivateCard = React.memo(() => {
         className="overflow-hidden p-0 group"
     >
       <div className="relative w-full aspect-video overflow-hidden rounded-t-2xl">
-        <img 
-          src={thumbnailUrl} 
-          alt={title}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          loading="lazy"
-        />
+        {thumbnailUrl ? (
+          <img 
+            src={thumbnailUrl} 
+            alt={title}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <ThumbnailFallback title={title} />
+        )}
         <div className="absolute top-3 right-3 px-2 py-0.5 rounded-lg bg-red-500/90 text-[10px] font-bold text-white">
           HOT
         </div>

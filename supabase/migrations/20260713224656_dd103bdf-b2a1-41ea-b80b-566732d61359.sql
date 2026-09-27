@@ -179,3 +179,10 @@ INSERT INTO public.subscription_plans (tier, duration_months, price, display_ord
   ('vip', 6, 0, 3, '6 Bulan'),
   ('vip', 12, 0, 4, '1 Tahun')
 ON CONFLICT (tier, duration_months) DO NOTHING;
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.subscription_transactions TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.subscription_transactions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.subscription_transactions TO service_role;
+

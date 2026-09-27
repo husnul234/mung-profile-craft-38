@@ -25,3 +25,10 @@ CREATE POLICY "Admins can manage tutorials"
 INSERT INTO public.tutorials (title, url, duration, platform, order_index) VALUES
   ('Custom GPT Setup Guide', 'https://www.youtube.com/@miztergood4473', '10 min', 'YouTube', 0),
   ('Gemini Game Gen', 'https://www.youtube.com/@miztergood4473', '15 min', 'YouTube', 1);
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.tutorials TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.tutorials TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.tutorials TO service_role;
+

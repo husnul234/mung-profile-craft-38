@@ -54,3 +54,18 @@ CREATE POLICY "Members can view active bundles they belong to"
 CREATE TRIGGER update_bonus_bundles_updated_at
   BEFORE UPDATE ON public.bonus_bundles
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.bonus_bundles TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bonus_bundles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bonus_bundles TO service_role;
+
+GRANT SELECT ON public.bonus_bundle_items TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bonus_bundle_items TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bonus_bundle_items TO service_role;
+
+GRANT SELECT ON public.bonus_bundle_members TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bonus_bundle_members TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bonus_bundle_members TO service_role;
+

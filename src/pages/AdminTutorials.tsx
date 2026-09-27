@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, Lock, Youtube, Search, X, ExternalLink, Clock, Play, Loader2 } from 'lucide-react';
+import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, Lock, Youtube, Search, X, ExternalLink, Clock, Play, Loader2, Eye } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';

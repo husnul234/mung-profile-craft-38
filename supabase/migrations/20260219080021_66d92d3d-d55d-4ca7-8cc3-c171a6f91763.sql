@@ -69,3 +69,14 @@ USING (bucket_id = 'prompt-images' AND is_admin(auth.uid()));
 CREATE POLICY "Admins can delete prompt images"
 ON storage.objects FOR DELETE
 USING (bucket_id = 'prompt-images' AND is_admin(auth.uid()));
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.prompt_categories TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.prompt_categories TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.prompt_categories TO service_role;
+
+GRANT SELECT ON public.prompts TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.prompts TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.prompts TO service_role;
+

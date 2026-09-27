@@ -4,6 +4,7 @@ import { BentoCard } from './ui/BentoCard';
 import { useProducts } from '@/hooks/useProducts';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { Link } from 'react-router-dom';
+import { ThumbnailFallback } from './ThumbnailFallback';
 import {
   Carousel,
   CarouselContent,
@@ -59,12 +60,16 @@ export const CompactProductsCard = React.memo(() => {
               >
                 <div className="rounded-xl overflow-hidden bg-card border border-border/60">
                   <div className="relative aspect-[4/3] overflow-hidden">
-                    <img 
-                      src={product.image_url} 
-                      alt={product.title} 
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
+                    {product.image_url ? (
+                      <img 
+                        src={product.image_url} 
+                        alt={product.title} 
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <ThumbnailFallback title={product.title} />
+                    )}
                     <div className="absolute bottom-2 left-2 px-2 py-1 rounded-lg bg-slate-900/80 backdrop-blur-sm text-xs font-bold text-white">
                       Rp {(product.price || 0).toLocaleString('id-ID')}
                     </div>

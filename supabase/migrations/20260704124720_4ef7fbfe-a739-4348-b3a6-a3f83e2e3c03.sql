@@ -63,3 +63,10 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.html_page_tier_limits TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.html_page_tier_limits TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.html_page_tier_limits TO service_role;
+

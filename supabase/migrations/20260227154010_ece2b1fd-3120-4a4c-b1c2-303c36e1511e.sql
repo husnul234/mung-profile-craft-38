@@ -260,3 +260,30 @@ CREATE TRIGGER on_affiliate_payout_changed
   AFTER INSERT OR UPDATE ON public.affiliate_payouts
   FOR EACH ROW
   EXECUTE FUNCTION public.on_affiliate_payout_change();
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.affiliate_settings TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_settings TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_settings TO service_role;
+
+GRANT SELECT ON public.affiliate_profiles TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_profiles TO service_role;
+
+GRANT SELECT ON public.product_commissions TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.product_commissions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.product_commissions TO service_role;
+
+GRANT SELECT ON public.affiliate_clicks TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_clicks TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_clicks TO service_role;
+
+GRANT SELECT ON public.affiliate_conversions TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_conversions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_conversions TO service_role;
+
+GRANT SELECT ON public.affiliate_payouts TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_payouts TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_payouts TO service_role;
+

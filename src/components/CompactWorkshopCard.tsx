@@ -6,6 +6,7 @@ import { useActiveWorkshops } from '@/hooks/useWorkshops';
 import { Skeleton } from './ui/skeleton';
 import { TrainingItem } from './TrainingItem';
 import useEmblaCarousel from 'embla-carousel-react';
+import { ThumbnailFallback } from './ThumbnailFallback';
 
 export const CompactWorkshopCard = React.memo(() => {
   const { trainingItems, isLoading: itemsLoading } = useWorkshopItems('training');
@@ -33,16 +34,19 @@ export const CompactWorkshopCard = React.memo(() => {
   const useCarousel = workshops && workshops.length > 1;
 
   const WorkshopCard = ({ ws }: { ws: NonNullable<typeof workshops>[number] }) => {
-    const image = resolveImageUrl(ws.image_url, '/workshop-images/slide-1.jpeg');
     return (
       <BentoCard size="full" variant="default" className="overflow-hidden group p-0">
         <div className="relative w-full aspect-video overflow-hidden rounded-t-2xl">
-          <img
-            src={image}
-            alt={ws.title}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
+          {ws.image_url ? (
+            <img
+              src={resolveImageUrl(ws.image_url, '')}
+              alt={ws.title}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <ThumbnailFallback title={ws.title} />
+          )}
         </div>
         <div className="p-4">
           <div className="flex items-center gap-1.5 mb-1.5">

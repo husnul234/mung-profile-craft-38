@@ -27,3 +27,9 @@ CREATE POLICY "Public can view active portfolios"
 CREATE TRIGGER update_portfolios_updated_at
   BEFORE UPDATE ON public.portfolios
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.portfolios TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.portfolios TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.portfolios TO service_role;
+

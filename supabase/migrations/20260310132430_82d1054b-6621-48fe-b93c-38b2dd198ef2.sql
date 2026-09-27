@@ -45,3 +45,14 @@ CREATE POLICY "Authenticated can view contest products"
     SELECT 1 FROM public.affiliate_contests ac
     WHERE ac.id = affiliate_contest_products.contest_id AND ac.is_active = true
   ));
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.affiliate_contests TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_contests TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_contests TO service_role;
+
+GRANT SELECT ON public.affiliate_contest_products TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_contest_products TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.affiliate_contest_products TO service_role;
+

@@ -173,3 +173,18 @@ USING (bucket_id = 'promo-materials' AND public.is_admin(auth.uid()));
 CREATE POLICY "Admins can delete promo materials"
 ON storage.objects FOR DELETE
 USING (bucket_id = 'promo-materials' AND public.is_admin(auth.uid()));
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.member_profiles TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.member_profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.member_profiles TO service_role;
+
+GRANT SELECT ON public.promo_materials TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.promo_materials TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.promo_materials TO service_role;
+
+GRANT SELECT ON public.promo_material_files TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.promo_material_files TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.promo_material_files TO service_role;
+

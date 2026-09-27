@@ -7,6 +7,8 @@ interface GPTCardProps {
   gptUrl: string;
 }
 
+import { ThumbnailFallback } from './ThumbnailFallback';
+
 export const GPTCard = React.memo(({ title, imageUrl, gptUrl }: GPTCardProps) => {
   const handleClick = () => {
     window.open(gptUrl, '_blank');
@@ -18,15 +20,21 @@ export const GPTCard = React.memo(({ title, imageUrl, gptUrl }: GPTCardProps) =>
       onClick={handleClick}
     >
       <div className="flex items-center gap-2">
-        <img 
-          src={imageUrl} 
-          alt={title}
-          className="w-8 h-8 rounded-lg object-cover"
-          loading="lazy"
-          decoding="async"
-          width="32"
-          height="32"
-        />
+        {imageUrl ? (
+          <img 
+            src={imageUrl} 
+            alt={title}
+            className="w-8 h-8 rounded-lg object-cover"
+            loading="lazy"
+            decoding="async"
+            width="32"
+            height="32"
+          />
+        ) : (
+          <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0">
+            <ThumbnailFallback title={title} hideTitle />
+          </div>
+        )}
         <div className="flex-1 min-w-0">
           <h4 className="text-white/90 font-medium text-xs truncate">{title}</h4>
           <p className="text-white/40 text-[10px]">Custom GPT</p>

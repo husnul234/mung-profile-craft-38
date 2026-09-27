@@ -19,3 +19,9 @@ CREATE POLICY "Authenticated can read bonus_text_contents"
   ON public.bonus_text_contents
   FOR SELECT TO authenticated
   USING (true);
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.bonus_text_contents TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bonus_text_contents TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bonus_text_contents TO service_role;
+

@@ -135,3 +135,17 @@ $$;
 CREATE TRIGGER private_class_slots_booking_change
 AFTER UPDATE ON public.private_class_slots
 FOR EACH ROW EXECUTE FUNCTION public.handle_slot_booking_change();
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.private_class_programs TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_programs TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_programs TO service_role;
+
+GRANT SELECT ON public.private_class_enrollments TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_enrollments TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_enrollments TO service_role;
+
+GRANT SELECT ON public.private_class_slots TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_slots TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.private_class_slots TO service_role;
+

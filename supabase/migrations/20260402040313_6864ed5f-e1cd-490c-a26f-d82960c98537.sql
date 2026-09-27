@@ -32,3 +32,10 @@ CREATE POLICY "Members can view active bonuses"
 CREATE TRIGGER update_member_bonuses_updated_at
   BEFORE UPDATE ON public.member_bonuses
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.member_bonuses TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.member_bonuses TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.member_bonuses TO service_role;
+

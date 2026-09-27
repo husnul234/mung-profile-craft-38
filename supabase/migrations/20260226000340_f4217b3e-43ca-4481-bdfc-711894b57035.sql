@@ -40,3 +40,14 @@ CREATE POLICY "Public can view active other_resources"
 CREATE TRIGGER update_other_resources_updated_at
   BEFORE UPDATE ON public.other_resources
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.custom_gpts TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.custom_gpts TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.custom_gpts TO service_role;
+
+GRANT SELECT ON public.other_resources TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.other_resources TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.other_resources TO service_role;
+

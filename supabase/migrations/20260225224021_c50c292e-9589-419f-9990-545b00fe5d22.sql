@@ -23,3 +23,9 @@ CREATE POLICY "Public can view active free_apps"
 CREATE TRIGGER update_free_apps_updated_at
   BEFORE UPDATE ON public.free_apps
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.free_apps TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.free_apps TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.free_apps TO service_role;
+

@@ -27,3 +27,10 @@ USING (true);
 
 -- Seed default row
 INSERT INTO public.social_proof_settings (id) VALUES (gen_random_uuid());
+
+
+-- Added automatic grants as per Supabase October 30 Data API changes
+GRANT SELECT ON public.social_proof_settings TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.social_proof_settings TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.social_proof_settings TO service_role;
+
