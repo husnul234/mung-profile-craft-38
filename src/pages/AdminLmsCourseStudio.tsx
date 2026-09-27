@@ -60,6 +60,7 @@ function SortableModuleItem({
   isLessonCompleted?: (id: string) => boolean;
   onToggleLessonCompleted?: (id: string) => void;
   isModuleCompleted?: (mod: LmsModule) => boolean;
+  activeLessonId?: string;
 }) {
   const [isExpanded, setIsExpanded] = useState(true);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: 'mod-' + module.id });
@@ -89,8 +90,9 @@ function SortableModuleItem({
           {lessons.length === 0 && <p className="text-xs text-muted-foreground p-1">Belum ada materi.</p>}
           {lessons.map(l => {
             const isDone = isLessonCompleted?.(l.id);
+            const isLessonActive = activeLessonId && activeLessonId === l.id;
             return (
-              <div key={l.id} className="flex items-start gap-1.5 p-1.5 rounded cursor-pointer hover:bg-muted text-sm group" onClick={() => onSelectLesson(l)}>
+              <div key={l.id} className={`flex items-start gap-1.5 p-1.5 rounded cursor-pointer text-sm group ${isLessonActive ? 'bg-primary/15 border-l-2 border-primary text-primary font-medium' : 'hover:bg-muted'}`} onClick={() => onSelectLesson(l)}>
                 <button
                   type="button"
                   className="p-0.5 mt-0.5 rounded hover:bg-muted-foreground/10 transition-colors shrink-0"
@@ -106,8 +108,8 @@ function SortableModuleItem({
                     <Circle className="w-3.5 h-3.5 text-muted-foreground/50 hover:text-emerald-500" />
                   )}
                 </button>
-                {l.content_type === 'video' ? <Video className="w-3 h-3 text-muted-foreground shrink-0 mt-1" /> : <FileText className="w-3 h-3 text-muted-foreground shrink-0 mt-1" />}
-                <span className={`flex-1 leading-tight break-words ${isDone ? 'text-foreground' : 'text-muted-foreground'}`}>{l.title || 'Materi Tanpa Judul'}</span>
+                {l.content_type === 'video' ? <Video className={`w-3 h-3 shrink-0 mt-1 ${isLessonActive ? 'text-primary' : 'text-muted-foreground'}`} /> : <FileText className={`w-3 h-3 shrink-0 mt-1 ${isLessonActive ? 'text-primary' : 'text-muted-foreground'}`} />}
+                <span className={`flex-1 leading-tight break-words ${isDone && !isLessonActive ? 'text-foreground' : isLessonActive ? 'text-primary' : 'text-muted-foreground'}`}>{l.title || 'Materi Tanpa Judul'}</span>
                 {l.is_free_preview && <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0 shrink-0 font-medium">Free</Badge>}
                 {!l.is_active && <Badge variant="outline" className="text-[8px] shrink-0">Draft</Badge>}
               </div>
@@ -443,6 +445,7 @@ export default function AdminLmsCourseStudio() {
                 isLessonCompleted={production.isLessonCompleted}
                 onToggleLessonCompleted={production.toggleLesson}
                 isModuleCompleted={production.isModuleCompleted}
+                activeLessonId={activeItem.type === 'lesson' ? activeItem.data?.id : undefined}
               />
             );
           })}
@@ -502,7 +505,7 @@ export default function AdminLmsCourseStudio() {
 
           <TabsContent value="curriculum" className="flex-1 flex flex-col md:flex-row min-h-0 m-0 data-[state=inactive]:hidden">
             {/* Left Pane: Curriculum Tree (Desktop) */}
-            <div className="w-[220px] border-r bg-background hidden md:flex flex-col overflow-y-auto p-3 shrink-0">
+            <div className="w-[300px] lg:w-[340px] border-r bg-background hidden md:flex flex-col overflow-y-auto p-3 shrink-0">
               {CurriculumTree}
             </div>
 
