@@ -1088,7 +1088,7 @@ export default function AdminLmsCourseStudio() {
 
                       <div><Label>{editorData.content_type === 'video' ? 'Catatan / Ringkasan Materi' : 'Isi Materi (Artikel)'}</Label>
                         <div className="border rounded-md mt-1 overflow-hidden">
-                          <RichTextEditor content={editorData.content || ''} onChange={html => setEditorData({...editorData, content: html})} />
+                          <RichTextEditor key={editorData.id || 'new'} content={editorData.content || ''} onChange={html => setEditorData({...editorData, content: html})} />
                         </div>
                       </div>
 
