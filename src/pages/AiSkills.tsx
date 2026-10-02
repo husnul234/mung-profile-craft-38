@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAiSkills } from '@/hooks/useAiSkills';
-import { usePromptCategories } from '@/hooks/usePrompts';
+import { useAiSkillCategories } from '@/hooks/useAiSkills';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessTier } from '@/lib/promptAccess';
 import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
@@ -18,7 +18,7 @@ const AiSkills = () => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
-  const { data: categories, isLoading: catLoading } = usePromptCategories();
+  const { data: categories, isLoading: catLoading } = useAiSkillCategories();
   const { data: skills, isLoading } = useAiSkills(
     categoryFilter !== 'all' ? categoryFilter : undefined,
     search || undefined
@@ -44,10 +44,10 @@ const AiSkills = () => {
             </Link>
           </div>
           <h1 className="text-2xl font-bold text-foreground">
-            🤖 AI Skills & CustomGPT <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span>
+            🤖 AI Skills <span className="text-muted-foreground font-normal text-lg">by pakhusnul.id</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Kumpulan instruksi sistem dan asisten AI siap pakai untuk Claude, Gemini, ChatGPT, dan lainnya.
+            Kumpulan instruksi sistem dan AI Skills siap pakai untuk mempercepat kerja Anda.
           </p>
         </div>
       </header>
@@ -57,7 +57,7 @@ const AiSkills = () => {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Cari AI Skill atau CustomGPT..."
+              placeholder="Cari AI Skill..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-9"
@@ -98,9 +98,9 @@ const AiSkills = () => {
                 </div>
 
                 <div className="flex flex-col flex-1 px-1">
-                  {skill.prompt_categories && (
+                  {skill.ai_skill_categories && (
                     <div className="flex items-center gap-2 mb-2.5 text-[10px] font-bold uppercase tracking-wider text-portfolio-accent">
-                      <span>{skill.prompt_categories.name}</span>
+                      <span>{skill.ai_skill_categories.name}</span>
                     </div>
                   )}
                   
@@ -150,7 +150,7 @@ const AiSkills = () => {
                             {skill.url && (
                               <a href={skill.url} target="_blank" rel="noopener noreferrer" className="flex-1">
                                 <Button variant="default" size="sm" className="w-full gap-2">
-                                  <ExternalLink className="w-4 h-4" /> CustomGPT
+                                  <ExternalLink className="w-4 h-4" /> Buka
                                 </Button>
                               </a>
                             )}

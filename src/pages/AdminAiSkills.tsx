@@ -13,7 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { usePromptCategories } from '@/hooks/usePrompts';
+import { useAiSkillCategories } from '@/hooks/useAiSkills';
 import {
   useAllAiSkills, useCreateAiSkill, useUpdateAiSkill, useDeleteAiSkill,
   type AiSkill,
@@ -21,14 +21,14 @@ import {
 import { SEGMENT_LABELS, type AutoPromptSegment } from '@/hooks/useAutoPromptTopics';
 import type { AccessTier } from '@/lib/promptAccess';
 
-const SEGMENTS: AutoPromptSegment[] = ['guru', 'content_creator', 'digital_product_creator', 'image_creator'];
+const SEGMENTS: AutoPromptSegment[] = ['guru', 'content_creator', 'digital_product_creator'];
 const ACCESS_TIERS: AccessTier[] = ['public', 'free', 'premium', 'vip'];
 
 const AdminAiSkills = () => {
   const { isAdmin, isLoading: authLoading } = useAdmin();
   const navigate = useNavigate();
   const { data: skills, isLoading } = useAllAiSkills();
-  const { data: categories } = usePromptCategories();
+  const { data: categories } = useAiSkillCategories();
   const createMut = useCreateAiSkill();
   const updateMut = useUpdateAiSkill();
   const deleteMut = useDeleteAiSkill();
@@ -76,7 +76,7 @@ const AdminAiSkills = () => {
     setDescription(s.description ?? '');
     setSkillContent(s.skill_content ?? '');
     setUrl(s.url ?? '');
-    setCategoryId(s.category_id ?? '');
+    setCategoryId(s.skill_category_id ?? '');
     setSegment(s.segment ?? 'none');
     setTagsStr((s.tags ?? []).join(', '));
     setStatus(s.status);
@@ -106,7 +106,7 @@ const AdminAiSkills = () => {
       description: description.trim() || null,
       skill_content: skillContent.trim() || null,
       url: url.trim() || null,
-      category_id: categoryId || null,
+      skill_category_id: categoryId || null,
       segment: segment === 'none' ? null : segment,
       tags, status,
       image_url: imageUrl || null,
@@ -142,7 +142,7 @@ const AdminAiSkills = () => {
         if (!matchTitle && !matchUseCase && !matchDesc && !matchTags) return false;
       }
       if (selectedCategory !== 'all') {
-        if (item.category_id !== selectedCategory) return false;
+        if (item.skill_category_id !== selectedCategory) return false;
       }
       if (selectedSegment !== 'all') {
         if (item.segment !== selectedSegment) return false;
@@ -166,7 +166,7 @@ const AdminAiSkills = () => {
   if (authLoading) return <AdminLayout title="AI Skills"><div className="p-6">Loading...</div></AdminLayout>;
 
   return (
-    <AdminLayout title="AI Skills & CustomGPT">
+    <AdminLayout title="AI Skills">
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5">
           <div className="space-y-1">
@@ -174,13 +174,13 @@ const AdminAiSkills = () => {
               <div className="p-2 rounded-lg bg-primary/10 text-primary">
                 <Bot className="w-5 h-5" />
               </div>
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight">AI Skills & CustomGPT</h1>
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight">AI Skills</h1>
               <Badge variant="secondary" className="font-semibold text-xs px-2.5 py-0.5">
                 {skills?.length || 0} Items
               </Badge>
             </div>
             <p className="text-xs md:text-sm text-muted-foreground">
-              Kelola prompt skill dan link CustomGPT.
+              Kelola koleksi AI Skills.
             </p>
           </div>
           <Button onClick={openNew} className="gap-2 shrink-0 self-start sm:self-auto shadow-sm">
@@ -300,7 +300,7 @@ const AdminAiSkills = () => {
                         <h3 className="font-semibold text-base text-foreground break-words">{s.title}</h3>
                         {s.url && (
                           <Badge variant="outline" className="text-[10px] gap-1">
-                            <ExternalLink className="w-3 h-3" /> CustomGPT
+                            <ExternalLink className="w-3 h-3" /> External Link
                           </Badge>
                         )}
                       </div>
@@ -325,9 +325,9 @@ const AdminAiSkills = () => {
                         {s.access_tier} Tier
                       </Badge>
 
-                      {s.prompt_categories && (
+                      {s.ai_skill_categories && (
                         <Badge variant="secondary" className="text-[11px] font-normal">
-                          {s.prompt_categories.name}
+                          {s.ai_skill_categories.name}
                         </Badge>
                       )}
 
@@ -407,7 +407,7 @@ const AdminAiSkills = () => {
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{editItem ? 'Edit AI Skill / CustomGPT' : 'Tambah AI Skill / CustomGPT'}</DialogTitle>
+              <DialogTitle>{editItem ? 'Edit AI Skill' : 'Tambah AI Skill'}</DialogTitle>
               <DialogDescription>
                 {editItem ? 'Perbarui informasi prompt atau link eksternal AI Assistant.' : 'Lengkapi instruksi dan metadata AI Assistant baru.'}
               </DialogDescription>
@@ -440,7 +440,7 @@ const AdminAiSkills = () => {
                   </Select>
                 </div>
               </div>
-              <div>
+              <div className="hidden">
                 <Label>Link URL / CustomGPT (opsional)</Label>
                 <Input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://chatgpt.com/g/..." />
                 <p className="text-xs text-muted-foreground mt-1">Isi jika item ini adalah link menuju platform AI eksternal seperti ChatGPT.</p>

@@ -9,22 +9,27 @@ const MODEL_CHAIN = [
   'gemini-flash-latest',
 ];
 
-type Segment = 'guru' | 'content_creator' | 'digital_product_creator' | 'image_creator';
+type Segment = 'guru' | 'content_creator' | 'digital_product_creator';
 type TimeSlot = 'pagi' | 'siang' | 'sore';
 
 const SEGMENT_LABEL: Record<Segment, string> = {
   guru: 'guru / pendidik',
   content_creator: 'content creator',
   digital_product_creator: 'digital product creator',
-  image_creator: 'desainer visual / image creator (poster, flyer, thumbnail, photo manipulation)',
 };
 
-// Map segment → prompt_categories.id (from existing rows)
-const SEGMENT_CATEGORY_ID: Record<Segment, string> = {
+// Map segment → prompt_categories.id (for prompts)
+const SEGMENT_PROMPT_CATEGORY_ID: Record<Segment, string> = {
   guru: '9a4ee3b4-9117-411d-8ea1-2a19ac4f94e8',                 // MPI
   content_creator: 'a7680de0-b876-4feb-bdfc-b51beac63db6',      // Copywriting
   digital_product_creator: '224a6b48-e66b-411d-ad59-271c659ba99f', // Marketing
-  image_creator: 'b30b5830-9cb1-4b1a-98fc-664668000ecc',        // Poster
+};
+
+// Map segment → ai_skill_categories.id (for ai_skills)
+const SEGMENT_SKILL_CATEGORY_ID: Record<Segment, string> = {
+  guru: '1eb02d2e-da9d-4b19-a97b-8136f26b6aa8',                 // Perangkat Ajar
+  content_creator: 'ba5d5ea5-e28e-4775-ab82-11b2d48884c1',      // Ide & Naskah Konten
+  digital_product_creator: 'f701d490-e380-4e7f-8675-13bc8a4d7578', // Marketing & Lead Magnet
 };
 
 function buildMetaPrompt(segment: Segment, topic: string, slot: TimeSlot): string {
@@ -50,48 +55,66 @@ Bahasa: Indonesia. Hindari basa-basi. Hanya JSON. (Konteks internal untuk varias
 }
 
 function buildSkillMetaPrompt(segment: Segment, topic: string): string {
-  return `Kamu adalah ahli dalam merancang instruksi sistem (system prompt) untuk AI. Buat sebuah Claude Skill lengkap dalam Bahasa Indonesia dengan topik: "${topic}".
+  return `Kamu adalah ahli dalam merancang instruksi sistem (system prompt) untuk AI. Buat sebuah AI Skill lengkap dalam Bahasa Indonesia dengan topik: "${topic}".
 
 Target pengguna: ${SEGMENT_LABEL[segment]}.
 
-Format output HARUS persis seperti ini (gunakan markdown murni, TANPA fence \`\`\`):
+Format output HARUS persis seperti ini (gunakan markdown murni, TANPA fence \`\`\`, dan WAJIB diawali dengan Frontmatter YAML):
 
-# [Judul Skill yang Menarik — TANPA kata pagi/siang/sore/slot]
+---
+title: "Judul Skill yang Menarik — TANPA kata pagi/siang/sore/slot"
+description: "1-2 kalimat manfaat skill ini bagi user — TANPA menyebut waktu"
+tags: ["tag1", "tag2", "tag3"]
+category: "Kategori yang sesuai"
+segment: "${segment}"
+---
 
-## 🎯 Tujuan
-[1-2 kalimat: apa yang skill ini bantu Claude lakukan]
+Anda adalah [Peran AI yang spesifik dan ahli di bidangnya].
 
-## 📋 Cara Pakai
-[Instruksi singkat cara memasang skill ini sebagai system prompt di Claude/Gemini/ChatGPT]
+Tugas Anda adalah [Penjelasan tugas utama yang harus dilakukan AI].
 
-## 🤖 Instruksi Sistem untuk Claude
-[Tulis instruksi sistem yang komprehensif, spesifik, dan actionable. Minimal 200 kata. Ini adalah inti dari skill. Sertakan role, tugas, constraint, format output, dan tone of voice.]
+## Panduan Respons
+1. [Aturan 1]
+2. [Aturan 2]
+3. [Aturan 3]
 
-## 💡 Contoh Penggunaan
-Input contoh: [contoh pertanyaan/tugas yang diberikan user]
-Output yang diharapkan: [gambaran respons Claude setelah skill dipasang]
+## Contoh Penggunaan
+Input: [contoh pertanyaan/tugas yang diberikan user]
+Output: [gambaran respons AI setelah skill dipasang]
 
-## ⚠️ Catatan
-[Batasan atau tips penggunaan]
-
-Jangan tambahkan penjelasan, basa-basi, atau code fence di luar format di atas. Output langsung mulai dari "# ".`;
+Jangan tambahkan penjelasan, basa-basi, menyebut platform AI tertentu (seperti Claude/CustomGPT), atau code fence di luar format di atas. Output langsung dimulai dari "---".`;
 }
 
-function parseSkillMarkdown(md: string): { title: string; description: string; use_case: string; sections: Record<string, string> } {
+function parseSkillMarkdown(md: string): { title: string; description: string; tags: string[]; use_case: string } {
   const text = md.replace(/^```(?:markdown)?\s*/i, '').replace(/```\s*$/i, '').trim();
-  const titleMatch = text.match(/^#\s+(.+?)\s*$/m);
-  const title = titleMatch ? titleMatch[1].trim() : '';
-  const sections: Record<string, string> = {};
-  const regex = /^##\s+(.+?)\s*$([\s\S]*?)(?=^##\s|\Z)/gm;
-  let m: RegExpExecArray | null;
-  while ((m = regex.exec(text)) !== null) {
-    const key = m[1].trim().toLowerCase().replace(/^[^\p{L}\p{N}]+/u, '').trim();
-    sections[key] = m[2].trim();
+  
+  let title = '';
+  let description = '';
+  let tags: string[] = [];
+  
+  const fmMatch = text.match(/^---\s*([\s\S]*?)\s*---/);
+  if (fmMatch) {
+    const fmText = fmMatch[1];
+    const titleMatch = fmText.match(/title:\s*"([^"]+)"/i) || fmText.match(/title:\s*(.+)/i);
+    if (titleMatch) title = titleMatch[1].trim();
+    
+    const descMatch = fmText.match(/description:\s*"([^"]+)"/i) || fmText.match(/description:\s*(.+)/i);
+    if (descMatch) description = descMatch[1].trim();
+    
+    const tagsMatch = fmText.match(/tags:\s*\[(.*?)\]/i);
+    if (tagsMatch) {
+      tags = tagsMatch[1].split(',').map(t => t.replace(/"/g, '').replace(/'/g, '').trim()).filter(Boolean);
+    }
   }
-  const tujuan = Object.entries(sections).find(([k]) => k.includes('tujuan'))?.[1] ?? '';
-  const description = tujuan.split(/(?<=[.!?])\s+/)[0]?.trim() || '';
-  const use_case = tujuan.replace(/\s+/g, ' ').slice(0, 140).trim();
-  return { title, description, use_case, sections };
+
+  // Fallback if frontmatter fails
+  if (!title) {
+    const fallbackTitle = text.match(/^#\s+(.+?)\s*$/m);
+    if (fallbackTitle) title = fallbackTitle[1].trim();
+  }
+
+  const use_case = description.slice(0, 140).trim();
+  return { title, description, tags, use_case };
 }
 
 // Hapus kata "slot", "pagi/siang/sore", dan trailing parens "(Slot Pagi)" / "(Sore)" dari judul/teks
@@ -166,7 +189,7 @@ Deno.serve(async (req) => {
 
     // Deterministic rotation per day × slot. Cycle 4 segments so each slot
     // gets a different segment daily; full cycle repeats every 4 days.
-    const SEGMENT_CYCLE: Segment[] = ['guru', 'content_creator', 'digital_product_creator', 'image_creator'];
+    const SEGMENT_CYCLE: Segment[] = ['guru', 'content_creator', 'digital_product_creator'];
     const SLOT_IDX: Record<TimeSlot, number> = { pagi: 0, siang: 1, sore: 2 };
     const wibNow = new Date(Date.now() + 7 * 3600_000);
     const dayOfYear = Math.floor((wibNow.getTime() - Date.UTC(wibNow.getUTCFullYear(), 0, 0)) / 86400000);
@@ -255,17 +278,19 @@ Deno.serve(async (req) => {
       const cleanTitle = sanitizeTitle(parsed.title || topic).slice(0, 200);
       const description = parsed.description ? sanitizeTitle(parsed.description) : null;
       const useCase = parsed.use_case ? sanitizeTitle(parsed.use_case) : null;
-      // Generate simple tags from segment + topic words
+      
+      // Merge AI generated tags with topic words
       const topicWords = topic.toLowerCase().split(/\s+/).filter(w => w.length > 3).slice(0, 3);
-      const tags = sanitizeTags(['claude skill', 'system prompt', segment.replace(/_/g, ' '), ...topicWords]);
+      const combinedTags = [...parsed.tags, segment.replace(/_/g, ' '), ...topicWords];
+      const tags = sanitizeTags(combinedTags);
 
       const { data: skillRow, error: sErr } = await supabase.from('ai_skills').insert({
         title: cleanTitle,
-        skill_content: success.text.trim(),
+        skill_content: success.text.replace(/^```(?:markdown)?\s*/i, '').replace(/```\s*$/i, '').trim(),
         description,
         use_case: useCase,
         segment,
-        category_id: SEGMENT_CATEGORY_ID[segment] ?? null,
+        skill_category_id: SEGMENT_SKILL_CATEGORY_ID[segment] ?? null,
         tags,
         status: 'published',
         is_active: true,
@@ -305,7 +330,7 @@ Deno.serve(async (req) => {
         description: cleanDesc,
         tags: cleanTags.length ? cleanTags : [segment],
         sections: Array.isArray(parsed.sections) ? parsed.sections : null,
-        category_id: SEGMENT_CATEGORY_ID[segment] ?? null,
+        category_id: SEGMENT_PROMPT_CATEGORY_ID[segment] ?? null,
         status: 'published',
         is_active: true,
         is_auto_generated: true,

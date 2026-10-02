@@ -135,23 +135,6 @@ const AiSkillDetail = () => {
               </div>
             ) : (
               <>
-                {skill.url && (
-                  <div className="rounded-xl border bg-card p-6 flex flex-col items-center justify-center text-center space-y-4">
-                    <div className="w-12 h-12 bg-primary/10 text-primary rounded-full flex items-center justify-center">
-                      <ExternalLink className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">CustomGPT Link</h3>
-                      <p className="text-sm text-muted-foreground mb-4">Skill ini tersedia sebagai asisten AI di platform eksternal.</p>
-                      <a href={skill.url} target="_blank" rel="noopener noreferrer">
-                        <Button className="gap-2">
-                          <ExternalLink className="w-4 h-4" /> Buka CustomGPT
-                        </Button>
-                      </a>
-                    </div>
-                  </div>
-                )}
-
                 {skill.skill_content && (
                   <>
                     <div className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
