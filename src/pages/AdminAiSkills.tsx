@@ -409,13 +409,13 @@ const AdminAiSkills = () => {
             <DialogHeader>
               <DialogTitle>{editItem ? 'Edit AI Skill' : 'Tambah AI Skill'}</DialogTitle>
               <DialogDescription>
-                {editItem ? 'Perbarui informasi prompt atau link eksternal AI Assistant.' : 'Lengkapi instruksi dan metadata AI Assistant baru.'}
+                {editItem ? 'Perbarui informasi dan instruksi AI Skill.' : 'Lengkapi instruksi sistem dan metadata AI Skill baru.'}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 pt-2">
               <div>
                 <Label>Judul *</Label>
-                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Contoh: Pembangkit Ide Lead Magnet Unggul" />
+                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Contoh: Rancang Modul Ajar Kurikulum Merdeka Praktis" />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -446,22 +446,22 @@ const AdminAiSkills = () => {
                 <p className="text-xs text-muted-foreground mt-1">Isi jika item ini adalah link menuju platform AI eksternal seperti ChatGPT.</p>
               </div>
               <div>
-                <Label>Skill Content (Markdown System Prompt) (opsional)</Label>
+                <Label>Skill Content (Markdown System Prompt) *</Label>
                 <Textarea
                   value={skillContent}
                   onChange={e => setSkillContent(e.target.value)}
                   className="min-h-[220px] font-mono text-sm leading-relaxed"
-                  placeholder="# Judul Skill&#10;&#10;## 🎯 Tujuan&#10;Deskripsikan tujuan utama skill ini...&#10;&#10;## 🤖 Instruksi Sistem&#10;Tuliskan instruksi sistem detail di sini..."
+                  placeholder="---&#10;name: rancang-modul-ajar-kurikulum-merdeka&#10;description: >-&#10;  Gunakan skill ini setiap kali...&#10;---&#10;&#10;# Petunjuk Penggunaan..."
                 />
-                <p className="text-xs text-muted-foreground mt-1">Isi jika item ini adalah Prompt Skill yang akan digunakan pengguna secara lokal / copy-paste.</p>
+                <p className="text-xs text-muted-foreground mt-1">Instruksi sistem format Markdown. Wajib cantumkan frontmatter YAML hanya dengan 'name' dan 'description'.</p>
               </div>
               <div>
                 <Label>Use Case / Kasus Penggunaan (opsional)</Label>
-                <Input value={useCase} onChange={e => setUseCase(e.target.value)} placeholder="Mis. Membantu guru membuat rubrik penilaian terstandar" />
+                <Input value={useCase} onChange={e => setUseCase(e.target.value)} placeholder="Contoh: Cocok kalau guru ingin menyusun modul ajar berdiferensiasi secara cepat" />
               </div>
               <div>
-                <Label>Deskripsi Tambahan (opsional)</Label>
-                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Keterangan tambahan untuk pengunjung..." />
+                <Label>Ringkasan Kartu (opsional, maks 160 karakter)</Label>
+                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Ringkasan ringkas dan menarik untuk ditampilkan pada kartu katalog..." />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

@@ -31,3 +31,5 @@ dist-ssr
 # Backups and database dumps
 backup_database_*
 database-export-*.json
+backup-ai-skills-*.json
+supabase/.temp/
