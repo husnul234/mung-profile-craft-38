@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { MemberLayout } from '@/components/member/MemberLayout';
-import { PromoMaterialsView } from '@/components/member/PromoMaterialsView';
+import { WhatsNewSection } from '@/components/member/WhatsNewSection';
 import { usePromoMaterials } from '@/hooks/usePromoMaterials';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { useMemberBonuses } from '@/hooks/useMemberBonuses';
@@ -37,7 +37,6 @@ const MemberDashboard = () => {
   const waInquiryLink = 'https://wa.me/6288228511309?text=Assalamu%E2%80%99alaikum%20Pak%20Husnul,%20saya%20ingin%20tanya%20slot%20kosong%20dan%20materi%20sesi%20privat.';
   const formatDate = (iso?: string) => iso ? new Date(iso).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) : '-';
   const formatTime = (iso?: string) => iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
-  const latestMaterialCount = materials.slice(0, 3).length;
   const shortcuts = [
     { title: 'Materi Promosi', icon: Package, path: '/member/promo-materials', desc: 'Akses semua materi promosi' },
     { title: 'Sesi Privat', icon: CalendarClock, path: '/member/private-class', desc: 'Lihat slot dan booking sesi' },
@@ -159,21 +158,7 @@ const MemberDashboard = () => {
               </Card>
             </div>
 
-            <div className="grid gap-4">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between gap-4">
-                  <div>
-                    <CardDescription>Preview materi</CardDescription>
-                    <CardTitle>Materi Promosi Terbaru</CardTitle>
-                  </div>
-                  <Button asChild variant="outline"><Link to="/member/promo-materials">Lihat Semua</Link></Button>
-                </CardHeader>
-                <CardContent>
-                  {latestMaterialCount > 0 ? <PromoMaterialsView limitProducts={2} previewMode /> : <p className="text-sm text-muted-foreground">Belum ada materi promosi terbaru.</p>}
-                </CardContent>
-              </Card>
-
-            </div>
+            <WhatsNewSection />
           </>
         )}
       </div>
