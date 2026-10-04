@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Copy, Check, Calendar, Tag, Lightbulb, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Copy, Check, Calendar, Tag, Lightbulb, ExternalLink, Download } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,12 +11,14 @@ import { canAccessTier } from '@/lib/promptAccess';
 import { ResourceAccessButton } from '@/components/ResourceAccessButton';
 import { Lock } from 'lucide-react';
 import { ThumbnailFallback } from '@/components/ThumbnailFallback';
+import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 
 const AiSkillDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: skill, isLoading } = useAiSkillDetail(id!);
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
   const { user, profile } = useMemberAuth();
   const isApproved = !!profile?.is_approved;
 
@@ -24,8 +26,19 @@ const AiSkillDetail = () => {
     if (!skill || !skill.skill_content) return;
     await navigator.clipboard.writeText(skill.skill_content);
     setCopied(true);
-    toast({ title: 'Copied!', description: 'AI Skill berhasil disalin.' });
+    toast({ title: 'Copied!', description: 'AI Skill berhasil disalin ke clipboard.' });
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownload = () => {
+    if (!skill || !skill.skill_content) return;
+    const filename = downloadMarkdownSkill(skill.title, skill.skill_content);
+    setDownloaded(true);
+    toast({
+      title: 'Download Dimulai',
+      description: `File "${filename}" berhasil diunduh.`,
+    });
+    setTimeout(() => setDownloaded(false), 2000);
   };
 
   if (isLoading) {
@@ -138,19 +151,32 @@ const AiSkillDetail = () => {
                 {skill.skill_content && (
                   <>
                     <div className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
-                      <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700">
+                      <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700 flex-wrap gap-2">
                         <span className="text-sm font-medium text-purple-400">
                           🤖 {skill.title} — AI Skill Siap Pakai
                         </span>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700"
-                          onClick={copyContent}
-                        >
-                          {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                          {copied ? 'Copied!' : 'Copy Skill'}
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700 hover:text-white"
+                            onClick={handleDownload}
+                            title="Download sebagai file .md"
+                          >
+                            {downloaded ? <Check className="w-4 h-4 text-emerald-400" /> : <Download className="w-4 h-4 text-purple-400" />}
+                            {downloaded ? 'Downloaded!' : 'Download .md'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700 hover:text-white"
+                            onClick={copyContent}
+                            title="Salin isi skill ke clipboard"
+                          >
+                            {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-purple-400" />}
+                            {copied ? 'Copied!' : 'Copy Skill'}
+                          </Button>
+                        </div>
                       </div>
                       <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-[70vh]">
                         {skill.skill_content}

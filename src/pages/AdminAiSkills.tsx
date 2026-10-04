@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAdmin } from '@/hooks/useAdmin';
 import { useNavigate } from 'react-router-dom';
@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2, Upload, Download, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAiSkillCategories } from '@/hooks/useAiSkills';
@@ -20,6 +20,7 @@ import {
 } from '@/hooks/useAiSkills';
 import { SEGMENT_LABELS, type AutoPromptSegment } from '@/hooks/useAutoPromptTopics';
 import type { AccessTier } from '@/lib/promptAccess';
+import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 
 const SEGMENTS: AutoPromptSegment[] = ['guru', 'content_creator', 'digital_product_creator'];
 const ACCESS_TIERS: AccessTier[] = ['public', 'free', 'premium', 'vip'];
@@ -62,10 +63,96 @@ const AdminAiSkills = () => {
   const [imageUrl, setImageUrl] = useState('');
   const [accessTier, setAccessTier] = useState<AccessTier>('public');
   const [uploading, setUploading] = useState(false);
+  const mdFileInputRef = useRef<HTMLInputElement>(null);
+  const [isDraggingMd, setIsDraggingMd] = useState(false);
 
   const resetForm = () => {
     setTitle(''); setUseCase(''); setDescription(''); setSkillContent(''); setUrl('');
     setCategoryId(''); setSegment('none'); setTagsStr(''); setStatus('published'); setImageUrl(''); setAccessTier('public');
+  };
+
+  const handleMdFile = (file: File) => {
+    if (!file) return;
+    const isMd =
+      file.name.endsWith('.md') ||
+      file.name.endsWith('.markdown') ||
+      file.type.includes('markdown') ||
+      file.type.includes('text');
+
+    if (!isMd) {
+      toast({
+        title: 'Format tidak didukung',
+        description: 'Mohon upload file dengan ekstensi .md atau .markdown',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const content = (e.target?.result as string) || '';
+      if (!content.trim()) {
+        toast({
+          title: 'File kosong',
+          description: 'File yang diunggah tidak memiliki teks/konten.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      setSkillContent(content);
+
+      // Smart auto-detect Title if empty
+      if (!title.trim()) {
+        const h1Match = content.match(/^#\s+(.+)$/m);
+        if (h1Match && h1Match[1]) {
+          setTitle(h1Match[1].trim());
+        } else {
+          const nameMatch = content.match(/^name:\s*(.+)$/m);
+          if (nameMatch && nameMatch[1]) {
+            const cleanName = nameMatch[1].trim().replace(/^["']|["']$/g, '');
+            const formatted = cleanName
+              .split(/[-_]+/)
+              .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(' ');
+            setTitle(formatted);
+          } else {
+            const fallback = file.name.replace(/\.[^/.]+$/, "");
+            setTitle(fallback);
+          }
+        }
+      }
+
+      // Smart auto-detect ringkasan kartu (description) if empty
+      if (!description.trim()) {
+        const descMatch = content.match(/description:\s*(?:>-\s*|\s*)([^\r\n]+(?:\r?\n\s+[^\r\n]+)*)/);
+        if (descMatch && descMatch[1]) {
+          const cleanDesc = descMatch[1]
+            .split(/\r?\n/)
+            .map(l => l.trim())
+            .join(' ')
+            .trim();
+          if (cleanDesc) {
+            setDescription(cleanDesc.slice(0, 160));
+          }
+        }
+      }
+
+      toast({
+        title: 'File .md berhasil diunggah',
+        description: `${file.name} (${(file.size / 1024).toFixed(1)} KB) berhasil dimuat ke editor.`,
+      });
+    };
+
+    reader.onerror = () => {
+      toast({
+        title: 'Gagal membaca file',
+        description: 'Terjadi kesalahan saat membaca file markdown.',
+        variant: 'destructive',
+      });
+    };
+
+    reader.readAsText(file, 'UTF-8');
   };
 
   const openNew = () => { resetForm(); setEditItem(null); setDialogOpen(true); };
@@ -359,15 +446,29 @@ const AdminAiSkills = () => {
 
                 <div className="flex items-center gap-1.5 shrink-0 self-end md:self-start pt-2 md:pt-0 border-t md:border-t-0 w-full md:w-auto justify-end">
                   {s.skill_content && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs gap-1"
-                      onClick={() => window.open(`/ai-skill/${s.id}`, '_blank')}
-                      title="Buka Preview Skill"
-                    >
-                      <Eye className="w-3.5 h-3.5" /> Skill
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs gap-1"
+                        onClick={() => window.open(`/ai-skill/${s.id}`, '_blank')}
+                        title="Buka Preview Skill"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Skill
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs gap-1 text-muted-foreground hover:text-foreground"
+                        onClick={() => {
+                          const fn = downloadMarkdownSkill(s.title, s.skill_content || '');
+                          toast({ title: 'Download Dimulai', description: `File ${fn} berhasil diunduh.` });
+                        }}
+                        title="Download File .md"
+                      >
+                        <Download className="w-3.5 h-3.5" /> .md
+                      </Button>
+                    </>
                   )}
                   {s.url && (
                     <Button
@@ -446,14 +547,97 @@ const AdminAiSkills = () => {
                 <p className="text-xs text-muted-foreground mt-1">Isi jika item ini adalah link menuju platform AI eksternal seperti ChatGPT.</p>
               </div>
               <div>
-                <Label>Skill Content (Markdown System Prompt) *</Label>
-                <Textarea
-                  value={skillContent}
-                  onChange={e => setSkillContent(e.target.value)}
-                  className="min-h-[220px] font-mono text-sm leading-relaxed"
-                  placeholder="---&#10;name: rancang-modul-ajar-kurikulum-merdeka&#10;description: >-&#10;  Gunakan skill ini setiap kali...&#10;---&#10;&#10;# Petunjuk Penggunaan..."
-                />
-                <p className="text-xs text-muted-foreground mt-1">Instruksi sistem format Markdown. Wajib cantumkan frontmatter YAML hanya dengan 'name' dan 'description'.</p>
+                <div className="flex items-center justify-between mb-1.5 flex-wrap gap-2">
+                  <Label htmlFor="skill-content" className="flex items-center gap-1.5 font-medium">
+                    <FileText className="w-4 h-4 text-primary" />
+                    Skill Content (Markdown System Prompt) *
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="file"
+                      ref={mdFileInputRef}
+                      accept=".md,.markdown,text/markdown,text/plain"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleMdFile(file);
+                        e.target.value = '';
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => mdFileInputRef.current?.click()}
+                      className="h-7 px-2.5 text-xs gap-1.5 border-dashed border-primary/50 text-primary hover:bg-primary/10 hover:border-primary transition-colors"
+                      title="Pilih file .md dari komputer Anda"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      Upload File .md
+                    </Button>
+                    {skillContent && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const fn = downloadMarkdownSkill(title, skillContent);
+                          toast({ title: 'Download Dimulai', description: `File ${fn} berhasil diunduh.` });
+                        }}
+                        className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
+                        title="Download konten ini sebagai file .md"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Download .md
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  className={`relative rounded-md transition-all ${
+                    isDraggingMd ? 'ring-2 ring-primary ring-offset-2 bg-primary/5' : ''
+                  }`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingMd(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingMd(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDraggingMd(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) handleMdFile(file);
+                  }}
+                >
+                  <Textarea
+                    id="skill-content"
+                    value={skillContent}
+                    onChange={e => setSkillContent(e.target.value)}
+                    className="min-h-[240px] font-mono text-sm leading-relaxed"
+                    placeholder="---&#10;name: rancang-modul-ajar-kurikulum-merdeka&#10;description: >-&#10;  Gunakan skill ini setiap kali...&#10;---&#10;&#10;# Petunjuk Penggunaan..."
+                  />
+                  {isDraggingMd && (
+                    <div className="absolute inset-0 bg-background/90 backdrop-blur-sm border-2 border-dashed border-primary rounded-md flex flex-col items-center justify-center pointer-events-none z-10">
+                      <Upload className="w-8 h-8 text-primary animate-bounce mb-2" />
+                      <p className="text-sm font-semibold text-primary">Lepaskan file .md di sini untuk memuat</p>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground mt-1.5 flex-wrap gap-1">
+                  <span>Instruksi sistem format Markdown (bisa ketik manual atau upload file .md). Wajib frontmatter YAML 'name' & 'description'.</span>
+                  {skillContent && (
+                    <span className="font-mono text-[11px] text-muted-foreground/80">
+                      {skillContent.length.toLocaleString('id-ID')} karakter
+                    </span>
+                  )}
+                </div>
               </div>
               <div>
                 <Label>Use Case / Kasus Penggunaan (opsional)</Label>

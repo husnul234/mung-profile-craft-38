@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { Link } from 'react-router-dom';
-import { Search, Eye, ArrowLeft, BookOpen, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Search, Eye, ArrowLeft, BookOpen, ExternalLink, ShieldCheck, Download } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,11 @@ import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessTier } from '@/lib/promptAccess';
 import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
 import { ThumbnailFallback } from '@/components/ThumbnailFallback';
+import { useToast } from '@/hooks/use-toast';
+import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 
 const AiSkills = () => {
+  const { toast } = useToast();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
@@ -141,11 +144,25 @@ const AiSkills = () => {
                         return (
                           <div className="flex gap-2 w-full">
                             {skill.skill_content && (
-                              <Link to={`/ai-skill/${skill.id}`} className="flex-1">
-                                <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
-                                  <Eye className="w-4 h-4" /> Lihat Skill
+                              <>
+                                <Link to={`/ai-skill/${skill.id}`} className="flex-1">
+                                  <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
+                                    <Eye className="w-4 h-4" /> Lihat Skill
+                                  </Button>
+                                </Link>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="px-2.5 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent shrink-0"
+                                  title="Download file .md"
+                                  onClick={() => {
+                                    const fn = downloadMarkdownSkill(skill.title, skill.skill_content || '');
+                                    toast({ title: 'Download Dimulai', description: `File ${fn} berhasil diunduh.` });
+                                  }}
+                                >
+                                  <Download className="w-4 h-4" />
                                 </Button>
-                              </Link>
+                              </>
                             )}
                             {skill.url && (
                               <a href={skill.url} target="_blank" rel="noopener noreferrer" className="flex-1">
