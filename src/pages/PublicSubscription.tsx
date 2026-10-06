@@ -32,12 +32,13 @@ const freeBenefits = [
 const freeBonus: string[] = [];
 
 const premiumBenefits = [
-  'Prompt kurasi',
+  'Bank Prompt kurasi',
   'Tutorial lanjutan',
   'Template promosi',
-  'CustomGPT',
+  'AI Skills & Free Apps',
+  'Akses GitHub Repos',
   'HTML Pages hingga 10 halaman',
-  'Konten premium',
+  'Konten premium lainnya',
 ];
 const premiumBonus = [
   'Diskon 10% semua kursus',
@@ -211,7 +212,7 @@ const PublicSubscription = () => {
             Kuasai AI Lebih Cepat dengan <span className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent">Membership Kami</span>
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">
-            Akses ke ribuan prompt kurasi, HTML Pages siap pakai, dan komunitas eksklusif. Bergabung sekarang dan mulailah membangun sistem otomatisasi Anda!
+            Akses ke koleksi Bank Prompt kurasi, AI Skills, aplikasi siap pakai, tutorial, hingga GitHub Repos. Bergabung sekarang dan tingkatkan produktivitas Anda!
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
             <Button size="lg" className="rounded-full w-full sm:w-auto h-12 px-8" onClick={() => {

@@ -46,12 +46,13 @@ const freeBenefits = [
 const freeBonus: string[] = [];
 
 const premiumBenefits = [
-  'Prompt kurasi',
+  'Bank Prompt kurasi',
   'Tutorial lanjutan',
   'Template promosi',
-  'CustomGPT',
+  'AI Skills & Free Apps',
+  'Akses GitHub Repos',
   'HTML Pages hingga 10 halaman',
-  'Konten premium',
+  'Konten premium lainnya',
 ];
 const premiumBonus = [
   'Diskon 10% semua kursus',
@@ -238,7 +239,7 @@ const MemberSubscription = () => {
             Membership <span className="bg-gradient-to-r from-blue-500 via-indigo-500 to-amber-500 bg-clip-text text-transparent">pakhusnul.id</span>
           </h1>
           <p className="text-muted-foreground text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
-            Belajar AI lebih cepat dengan akses prompt, template, tools, dan berbagai konten eksklusif.
+            Belajar AI lebih cepat dengan koleksi Bank Prompt, AI Skills, Free Apps, tutorial, dan GitHub Repos.
           </p>
         </section>
 

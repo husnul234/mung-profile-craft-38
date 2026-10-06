@@ -315,9 +315,9 @@ const ActiveTab = () => {
 // ---------- Promo tab ----------
 const PromoTab = () => {
   const link = 'https://pakhusnul.id/subscription';
-  const caption1 = `Ketinggalan update AI? 🤖 Tingkatkan produktivitas & skill kamu di pakhusnul.id!\n\nDapatkan akses tak terbatas ke Bank Prompt Eksklusif, Template Promosi, dan HTML Pages siap pakai. Belajar AI jadi lebih cepat dan mudah!\n\n🚀 Cek paket membership-nya sekarang di sini: ${link}`;
+  const caption1 = `Ketinggalan update AI? 🤖 Tingkatkan produktivitas & skill kamu di pakhusnul.id!\n\nDapatkan akses ke koleksi Bank Prompt Eksklusif, AI Skills, Free Apps, Tutorial, hingga Github Repos. Belajar AI jadi lebih cepat dan mudah!\n\n🚀 Cek paket membership-nya sekarang di sini: ${link}`;
   
-  const caption2 = `Sudah punya tools AI tapi bingung cara pakainya untuk nambah penghasilan? 😵‍💫 Gabung membership pakhusnul.id dan temukan caranya!\n\n🔥 Ratusan prompt kurasi siap pakai\n🔥 Akses eksklusif tutorial lanjutan & tools baru\n🔥 CustomGPT untuk permudah kerjamu\n\n👉 Mulai belajar & daftar sekarang: ${link}`;
+  const caption2 = `Sudah punya tools AI tapi bingung cara pakainya untuk nambah penghasilan? 😵‍💫 Gabung membership pakhusnul.id dan temukan caranya!\n\n🔥 Koleksi Bank Prompt siap pakai\n🔥 Akses eksklusif Tutorial & AI Skills\n🔥 Free Apps & GitHub Repos untuk mempermudah kerjamu\n\n👉 Mulai belajar & daftar sekarang: ${link}`;
 
   const copyText = (text: string) => {
     navigator.clipboard.writeText(text);
