@@ -312,6 +312,39 @@ const ActiveTab = () => {
   );
 };
 
+// ---------- Promo tab ----------
+const PromoTab = () => {
+  const link = 'https://pakhusnul.id/subscription';
+  const caption1 = `Ketinggalan update AI? 🤖 Tingkatkan produktivitas & skill kamu di pakhusnul.id!\n\nDapatkan akses tak terbatas ke Bank Prompt Eksklusif, Template Promosi, dan HTML Pages siap pakai. Belajar AI jadi lebih cepat dan mudah!\n\n🚀 Cek paket membership-nya sekarang di sini: ${link}`;
+  
+  const caption2 = `Sudah punya tools AI tapi bingung cara pakainya untuk nambah penghasilan? 😵‍💫 Gabung membership pakhusnul.id dan temukan caranya!\n\n🔥 Ratusan prompt kurasi siap pakai\n🔥 Akses eksklusif tutorial lanjutan & tools baru\n🔥 CustomGPT untuk permudah kerjamu\n\n👉 Mulai belajar & daftar sekarang: ${link}`;
+
+  const copyText = (text: string) => {
+    navigator.clipboard.writeText(text);
+    alert('Teks promosi berhasil disalin!');
+  };
+
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-semibold">Materi Promosi Membership</h2>
+      <p className="text-sm text-muted-foreground mb-4">Gunakan caption di bawah ini untuk mempromosikan halaman Subscription publik. Klik tombol copy dan bagikan ke grup WhatsApp, Telegram, atau media sosial.</p>
+      
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="border rounded-xl p-4 bg-muted/20 flex flex-col">
+          <h3 className="font-semibold mb-2">Variasi 1 (Fokus Fitur Utama)</h3>
+          <Textarea className="min-h-[160px] text-sm mb-3 flex-1" readOnly value={caption1} />
+          <Button onClick={() => copyText(caption1)} className="w-full">Copy Text Variasi 1</Button>
+        </div>
+        <div className="border rounded-xl p-4 bg-muted/20 flex flex-col">
+          <h3 className="font-semibold mb-2">Variasi 2 (Fokus Solusi Masalah)</h3>
+          <Textarea className="min-h-[160px] text-sm mb-3 flex-1" readOnly value={caption2} />
+          <Button onClick={() => copyText(caption2)} className="w-full">Copy Text Variasi 2</Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const AdminSubscriptions = () => (
   <AdminLayout title="Langganan">
     <div className="space-y-4">
@@ -324,10 +357,12 @@ const AdminSubscriptions = () => (
           <TabsTrigger value="transactions">Transaksi</TabsTrigger>
           <TabsTrigger value="plans">Paket</TabsTrigger>
           <TabsTrigger value="active">Member Aktif</TabsTrigger>
+          <TabsTrigger value="promo">Promosi</TabsTrigger>
         </TabsList>
         <TabsContent value="transactions"><Card><CardContent className="pt-6"><TransactionsTab /></CardContent></Card></TabsContent>
         <TabsContent value="plans"><Card><CardContent className="pt-6"><PlansTab /></CardContent></Card></TabsContent>
         <TabsContent value="active"><Card><CardContent className="pt-6"><ActiveTab /></CardContent></Card></TabsContent>
+        <TabsContent value="promo"><Card><CardContent className="pt-6"><PromoTab /></CardContent></Card></TabsContent>
       </Tabs>
     </div>
   </AdminLayout>

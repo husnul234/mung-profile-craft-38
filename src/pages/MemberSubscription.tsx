@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Crown, Sparkles, MessageCircle, Check, Star, Trophy } from 'lucide-react';
+import { Crown, Sparkles, MessageCircle, Check, Star, Trophy, User } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 
@@ -35,6 +35,15 @@ const statusBadge = (s: string) => {
   };
   return <Badge variant="outline" className={map[s] || ''}>{s}</Badge>;
 };
+
+const freeBenefits = [
+  'Akses ke bank prompt dasar',
+  'Tutorial pemula',
+  'HTML Pages hingga 1 halaman',
+  'Akses komunitas publik',
+  'Update reguler',
+];
+const freeBonus: string[] = [];
 
 const premiumBenefits = [
   'Prompt kurasi',
@@ -88,25 +97,29 @@ const badgeFor = (p: SubscriptionPlan) => {
 function BenefitCard({
   tier, title, description, benefits, bonus,
 }: {
-  tier: 'premium' | 'vip';
+  tier: 'free' | 'premium' | 'vip';
   title: string;
   description: string;
   benefits: string[];
   bonus: string[];
 }) {
   const isVip = tier === 'vip';
+  const isPremium = tier === 'premium';
+  
   return (
     <div
       className={cn(
         'relative rounded-3xl p-6 md:p-8 border transition-shadow',
         isVip
           ? 'bg-gradient-to-br from-amber-500/10 via-background to-background border-amber-500/40 shadow-[0_8px_30px_-12px_rgba(245,158,11,0.35)]'
-          : 'bg-gradient-to-br from-blue-500/5 via-background to-background border-blue-500/30 shadow-sm'
+          : isPremium
+          ? 'bg-gradient-to-br from-blue-500/5 via-background to-background border-blue-500/30 shadow-sm'
+          : 'bg-gradient-to-br from-zinc-500/5 via-background to-background border-zinc-500/30 shadow-sm'
       )}
     >
       <div className="flex items-center gap-2 mb-3">
-        {isVip ? <Crown className="w-5 h-5 text-amber-500" /> : <Sparkles className="w-5 h-5 text-blue-500" />}
-        <h3 className={cn('text-xl font-bold tracking-tight', isVip ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400')}>
+        {isVip ? <Crown className="w-5 h-5 text-amber-500" /> : isPremium ? <Sparkles className="w-5 h-5 text-blue-500" /> : <User className="w-5 h-5 text-zinc-500" />}
+        <h3 className={cn('text-xl font-bold tracking-tight', isVip ? 'text-amber-600 dark:text-amber-400' : isPremium ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-600 dark:text-zinc-400')}>
           {title}
         </h3>
       </div>
@@ -114,20 +127,20 @@ function BenefitCard({
       <ul className="space-y-2.5 mb-5">
         {benefits.map(b => (
           <li key={b} className="flex items-start gap-2 text-sm">
-            <Check className={cn('w-4 h-4 mt-0.5 shrink-0', isVip ? 'text-amber-500' : 'text-blue-500')} />
+            <Check className={cn('w-4 h-4 mt-0.5 shrink-0', isVip ? 'text-amber-500' : isPremium ? 'text-blue-500' : 'text-zinc-500')} />
             <span>{b}</span>
           </li>
         ))}
       </ul>
       {bonus.length > 0 && (
-        <div className={cn('rounded-2xl p-4 border', isVip ? 'border-amber-500/30 bg-amber-500/5' : 'border-blue-500/20 bg-blue-500/5')}>
+        <div className={cn('rounded-2xl p-4 border', isVip ? 'border-amber-500/30 bg-amber-500/5' : isPremium ? 'border-blue-500/20 bg-blue-500/5' : 'border-zinc-500/20 bg-zinc-500/5')}>
           <p className="text-xs font-semibold uppercase tracking-wider mb-2 text-muted-foreground">
             Bonus paket 6 bulan & 1 tahun
           </p>
           <ul className="space-y-1.5">
             {bonus.map(b => (
               <li key={b} className="text-sm flex items-start gap-2">
-                <span className={cn('mt-1 w-1.5 h-1.5 rounded-full shrink-0', isVip ? 'bg-amber-500' : 'bg-blue-500')} />
+                <span className={cn('mt-1 w-1.5 h-1.5 rounded-full shrink-0', isVip ? 'bg-amber-500' : isPremium ? 'bg-blue-500' : 'bg-zinc-500')} />
                 <span>{b}</span>
               </li>
             ))}
@@ -260,7 +273,14 @@ const MemberSubscription = () => {
             <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Bandingkan Benefit</h2>
             <p className="text-muted-foreground text-sm mt-2">Pilih tier yang paling sesuai dengan kebutuhanmu.</p>
           </div>
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-3 md:grid-cols-2">
+            <BenefitCard
+              tier="free"
+              title="FREE"
+              description="Cocok untuk pemula yang ingin mulai mengeksplorasi dan belajar dasar-dasar AI."
+              benefits={freeBenefits}
+              bonus={freeBonus}
+            />
             <BenefitCard
               tier="premium"
               title="PREMIUM"

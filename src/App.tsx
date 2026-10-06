@@ -67,6 +67,7 @@ import AdminSubscriptions from "./pages/AdminSubscriptions";
 import MemberSubscription from "./pages/MemberSubscription";
 import GithubRepos from "./pages/GithubRepos";
 import AdminGithubRepos from "./pages/AdminGithubRepos";
+import PublicSubscription from "./pages/PublicSubscription";
 
 const queryClient = new QueryClient();
 
@@ -148,6 +149,8 @@ const App = () => (
           <Route path="/admin/html-page-limits" element={<AdminHtmlPageLimits />} />
           <Route path="/admin/subscriptions" element={<AdminSubscriptions />} />
           <Route path="/member/subscription" element={<MemberSubscription />} />
+          <Route path="/subscription" element={<PublicSubscription />} />
+          <Route path="/premium" element={<Navigate to="/subscription" replace />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
