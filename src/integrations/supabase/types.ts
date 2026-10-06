@@ -1358,14 +1358,20 @@ export type Database = {
       portfolios: {
         Row: {
           category: string
+          client_name: string | null
+          content: string | null
           created_at: string | null
           description: string | null
+          gallery: string[] | null
           id: string
           image_url: string | null
           is_active: boolean | null
           is_featured: boolean | null
           order_index: number
+          role: string | null
+          slug: string | null
           tags: string[] | null
+          timeline: string | null
           title: string
           type: string
           updated_at: string | null
@@ -1373,14 +1379,20 @@ export type Database = {
         }
         Insert: {
           category?: string
+          client_name?: string | null
+          content?: string | null
           created_at?: string | null
           description?: string | null
+          gallery?: string[] | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
           is_featured?: boolean | null
           order_index?: number
+          role?: string | null
+          slug?: string | null
           tags?: string[] | null
+          timeline?: string | null
           title: string
           type?: string
           updated_at?: string | null
@@ -1388,14 +1400,20 @@ export type Database = {
         }
         Update: {
           category?: string
+          client_name?: string | null
+          content?: string | null
           created_at?: string | null
           description?: string | null
+          gallery?: string[] | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
           is_featured?: boolean | null
           order_index?: number
+          role?: string | null
+          slug?: string | null
           tags?: string[] | null
+          timeline?: string | null
           title?: string
           type?: string
           updated_at?: string | null

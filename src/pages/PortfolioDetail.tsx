@@ -171,8 +171,28 @@ export default function PortfolioDetail() {
           {project.content && (
             <div className="max-w-[800px] mx-auto mb-24">
               <h2 className="text-2xl font-sora font-bold mb-8 text-center text-portfolio-accent">About the Project</h2>
-              <div className="prose prose-invert prose-p:text-portfolio-highlight/80 prose-headings:text-portfolio-highlight font-manrope text-lg leading-relaxed max-w-none">
-                <ReactMarkdown>{project.content}</ReactMarkdown>
+              <div className="font-manrope text-base sm:text-lg leading-relaxed text-portfolio-highlight/80 space-y-4">
+                <ReactMarkdown
+                  components={{
+                    h1: ({ children }) => <h1 className="text-3xl font-sora font-bold text-portfolio-highlight mt-8 mb-4">{children}</h1>,
+                    h2: ({ children }) => <h2 className="text-2xl font-sora font-bold text-portfolio-highlight mt-6 mb-3">{children}</h2>,
+                    h3: ({ children }) => <h3 className="text-xl font-sora font-semibold text-portfolio-accent mt-5 mb-2">{children}</h3>,
+                    h4: ({ children }) => <h4 className="text-lg font-sora font-semibold text-portfolio-accent mt-4 mb-2">{children}</h4>,
+                    p: ({ children }) => <p className="mb-4 leading-relaxed text-portfolio-highlight/80">{children}</p>,
+                    strong: ({ children }) => <strong className="font-bold text-portfolio-highlight">{children}</strong>,
+                    em: ({ children }) => <em className="italic text-portfolio-highlight/90">{children}</em>,
+                    ul: ({ children }) => <ul className="list-disc list-outside pl-6 mb-4 space-y-1">{children}</ul>,
+                    ol: ({ children }) => <ol className="list-decimal list-outside pl-6 mb-4 space-y-1">{children}</ol>,
+                    li: ({ children }) => <li className="text-portfolio-highlight/80">{children}</li>,
+                    code: ({ children }) => <code className="px-1.5 py-0.5 rounded bg-portfolio-surface text-portfolio-accent text-sm font-mono">{children}</code>,
+                    pre: ({ children }) => <pre className="bg-portfolio-surface rounded-lg p-4 overflow-x-auto mb-4 text-sm">{children}</pre>,
+                    blockquote: ({ children }) => <blockquote className="border-l-4 border-portfolio-accent pl-4 italic text-portfolio-highlight/60 mb-4">{children}</blockquote>,
+                    hr: () => <hr className="border-portfolio-surface/50 my-6" />,
+                    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-portfolio-accent underline underline-offset-2 hover:opacity-80 transition-opacity">{children}</a>,
+                  }}
+                >
+                  {project.content}
+                </ReactMarkdown>
               </div>
             </div>
           )}
