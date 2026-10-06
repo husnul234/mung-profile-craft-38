@@ -42,12 +42,18 @@ const categoryColors: Record<string, string> = {
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Title wajib diisi').max(200),
+  slug: z.string().trim().optional().or(z.literal('')),
   description: z.string().trim().optional().or(z.literal('')),
+  content: z.string().trim().optional().or(z.literal('')),
   url: z.string().trim().optional().or(z.literal('')),
   image_url: z.string().trim().optional().or(z.literal('')),
+  gallery: z.string().trim().optional().or(z.literal('')),
   category: z.string().min(1),
   type: z.string().min(1),
   tags: z.string().trim().optional().or(z.literal('')),
+  client_name: z.string().trim().optional().or(z.literal('')),
+  role: z.string().trim().optional().or(z.literal('')),
+  timeline: z.string().trim().optional().or(z.literal('')),
   is_featured: z.boolean().default(false),
   order_index: z.coerce.number().int().min(0).default(0),
 });
@@ -64,24 +70,37 @@ export default function AdminPortfolios() {
 
   const { register, handleSubmit, reset, control, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { title: '', description: '', url: '', image_url: '', category: 'personal', type: 'other', tags: '', is_featured: false, order_index: 0 },
+    defaultValues: { title: '', slug: '', description: '', content: '', url: '', image_url: '', gallery: '', category: 'personal', type: 'other', tags: '', client_name: '', role: '', timeline: '', is_featured: false, order_index: 0 },
   });
 
   const createMutation = useMutation({
     mutationFn: async (formData: FormData) => {
       const tags = formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
-      const { error } = await supabase.from('portfolios' as any).insert([{
+      const gallery = formData.gallery ? formData.gallery.split('\n').map(t => t.trim()).filter(Boolean) : [];
+      
+      const payload: any = {
         title: formData.title,
         description: formData.description || null,
+        content: formData.content || null,
         url: formData.url || null,
         image_url: formData.image_url || null,
+        gallery,
         category: formData.category,
         type: formData.type,
         tags,
+        client_name: formData.client_name || null,
+        role: formData.role || null,
+        timeline: formData.timeline || null,
         is_featured: formData.is_featured,
         order_index: formData.order_index,
         is_active: true,
-      }]);
+      };
+
+      if (formData.slug) {
+        payload.slug = formData.slug;
+      }
+
+      const { error } = await supabase.from('portfolios' as any).insert([payload]);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -96,17 +115,30 @@ export default function AdminPortfolios() {
   const updateMutation = useMutation({
     mutationFn: async ({ id, formData }: { id: string; formData: FormData }) => {
       const tags = formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
-      const { error } = await supabase.from('portfolios' as any).update({
+      const gallery = formData.gallery ? formData.gallery.split('\n').map(t => t.trim()).filter(Boolean) : [];
+      
+      const payload: any = {
         title: formData.title,
         description: formData.description || null,
+        content: formData.content || null,
         url: formData.url || null,
         image_url: formData.image_url || null,
+        gallery,
         category: formData.category,
         type: formData.type,
         tags,
+        client_name: formData.client_name || null,
+        role: formData.role || null,
+        timeline: formData.timeline || null,
         is_featured: formData.is_featured,
         order_index: formData.order_index,
-      }).eq('id', id);
+      };
+
+      if (formData.slug) {
+        payload.slug = formData.slug;
+      }
+
+      const { error } = await supabase.from('portfolios' as any).update(payload).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -164,7 +196,7 @@ export default function AdminPortfolios() {
 
   const handleAdd = () => {
     setEditingItem(null);
-    reset({ title: '', description: '', url: '', image_url: '', category: 'personal', type: 'other', tags: '', is_featured: false, order_index: 0 });
+    reset({ title: '', slug: '', description: '', content: '', url: '', image_url: '', gallery: '', category: 'personal', type: 'other', tags: '', client_name: '', role: '', timeline: '', is_featured: false, order_index: 0 });
     setIsDialogOpen(true);
   };
 
@@ -172,12 +204,18 @@ export default function AdminPortfolios() {
     setEditingItem(item);
     reset({
       title: item.title,
+      slug: item.slug || '',
       description: item.description || '',
+      content: item.content || '',
       url: item.url || '',
       image_url: item.image_url || '',
+      gallery: item.gallery?.join('\n') || '',
       category: item.category,
       type: item.type,
       tags: item.tags?.join(', ') || '',
+      client_name: item.client_name || '',
+      role: item.role || '',
+      timeline: item.timeline || '',
       is_featured: item.is_featured,
       order_index: item.order_index,
     });
@@ -288,16 +326,42 @@ export default function AdminPortfolios() {
               {errors.title && <p className="text-sm text-destructive mt-1">{errors.title.message}</p>}
             </div>
             <div>
-              <Label htmlFor="description">Deskripsi</Label>
-              <Textarea id="description" {...register('description')} placeholder="Deskripsi singkat karya..." />
+              <Label htmlFor="slug">Slug (Opsional, untuk URL)</Label>
+              <Input id="slug" {...register('slug')} placeholder="nama-project" />
             </div>
             <div>
-              <Label htmlFor="url">URL Karya</Label>
+              <Label htmlFor="description">Deskripsi Singkat (Card)</Label>
+              <Textarea id="description" {...register('description')} placeholder="Deskripsi singkat karya..." />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="client_name">Client (Opsional)</Label>
+                <Input id="client_name" {...register('client_name')} placeholder="Nama klien..." />
+              </div>
+              <div>
+                <Label htmlFor="role">Role (Opsional)</Label>
+                <Input id="role" {...register('role')} placeholder="Contoh: Frontend Dev" />
+              </div>
+              <div>
+                <Label htmlFor="timeline">Timeline (Opsional)</Label>
+                <Input id="timeline" {...register('timeline')} placeholder="Contoh: 3 Bulan" />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="url">URL Karya (Live Site)</Label>
               <Input id="url" {...register('url')} placeholder="https://..." />
             </div>
             <div>
-              <Label htmlFor="image_url">Image URL</Label>
+              <Label htmlFor="image_url">Image URL (Hero/Utama)</Label>
               <Input id="image_url" {...register('image_url')} placeholder="https://..." />
+            </div>
+            <div>
+              <Label htmlFor="gallery">Gallery / Screenshots URL (Satu URL per baris)</Label>
+              <Textarea id="gallery" {...register('gallery')} placeholder="https://...\nhttps://..." rows={3} />
+            </div>
+            <div>
+              <Label htmlFor="content">Konten / Cerita Project (Detail)</Label>
+              <Textarea id="content" {...register('content')} placeholder="Penjelasan lengkap tentang project, fitur-fitur, dll (Bisa Markdown/HTML)..." rows={6} />
             </div>
             <div>
               <Label>Kategori *</Label>

@@ -24,6 +24,7 @@ import AdminFreeApps from "./pages/AdminFreeApps";
 import AdminOtherResources from "./pages/AdminOtherResources";
 import AdminPortfolios from "./pages/AdminPortfolios";
 import Portfolio from "./pages/Portfolio";
+import PortfolioDetail from "./pages/PortfolioDetail";
 import BankPrompt from "./pages/BankPrompt";
 import BankPromptDetail from "./pages/BankPromptDetail";
 import Tutorials from "./pages/Tutorials";
@@ -110,6 +111,7 @@ const App = () => (
           <Route path="/admin/portfolios" element={<AdminPortfolios />} />
           <Route path="/admin/social-proof" element={<AdminSocialProof />} />
           <Route path="/portfolio" element={<Portfolio />} />
+          <Route path="/portfolio/:slug" element={<PortfolioDetail />} />
           <Route path="/member/register" element={<MemberRegister />} />
           <Route path="/member/login" element={<MemberLogin />} />
           <Route path="/member/dashboard" element={<MemberDashboard />} />

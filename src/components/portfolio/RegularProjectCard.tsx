@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Portfolio } from '@/hooks/usePortfolios';
 import { ImageIcon, ArrowUpRight } from 'lucide-react';
 import { useAnalytics } from '@/hooks/useAnalytics';
@@ -77,20 +78,16 @@ export const RegularProjectCard: React.FC<{ project: Portfolio }> = ({ project }
     </div>
   );
 
-  if (project.url) {
-    return (
-      <a 
-        href={project.url} 
-        target="_blank" 
-        rel="noopener noreferrer" 
-        onClick={handleClick}
-        className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portfolio-accent rounded-xl"
-        aria-label={`Lihat project ${project.title}`}
-      >
-        {CardContent}
-      </a>
-    );
-  }
+  const detailUrl = `/portfolio/${project.slug || project.id}`;
 
-  return <div className="h-full">{CardContent}</div>;
+  return (
+    <Link 
+      to={detailUrl}
+      onClick={handleClick}
+      className="block h-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portfolio-accent rounded-xl"
+      aria-label={`Lihat detail project ${project.title}`}
+    >
+      {CardContent}
+    </Link>
+  );
 };
