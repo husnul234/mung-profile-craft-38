@@ -152,7 +152,7 @@ export default function PortfolioDetail() {
             </div>
 
             {/* Hero Image */}
-            <div className="w-full md:w-5/12 lg:w-1/2 rounded-2xl overflow-hidden bg-portfolio-surface/20 border border-portfolio-surface/50 aspect-square sm:aspect-[4/3] md:aspect-[3/4] lg:aspect-square flex-shrink-0">
+            <div className="w-full md:w-5/12 lg:w-1/2 rounded-2xl overflow-hidden bg-portfolio-surface/20 border border-portfolio-surface/50 aspect-video flex-shrink-0">
               {project.image_url ? (
                 <img 
                   src={project.image_url} 
