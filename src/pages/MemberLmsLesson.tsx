@@ -771,7 +771,7 @@ const MemberLmsLesson = () => {
 
                   {isHtml ? (
                     <div
-                      className="prose prose-sm sm:prose-base max-w-none dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-li:text-foreground/90 prose-a:text-primary prose-pre:bg-muted prose-pre:border prose-pre:border-border leading-relaxed"
+                      className="prose prose-sm sm:prose-base max-w-none dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-li:text-foreground/90 prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff] prose-pre:bg-muted prose-pre:border prose-pre:border-border leading-relaxed"
                       dangerouslySetInnerHTML={{ __html: lesson.content! }}
                     />
                   ) : (

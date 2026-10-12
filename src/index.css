@@ -282,6 +282,29 @@
   text-decoration: underline;
 }
 
+.ProseMirror a {
+  color: #5B8DEF !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  word-break: break-word;
+  transition: color var(--dur-fast, 150ms) ease;
+}
+
+.ProseMirror a:hover {
+  color: #8bb4ff !important;
+  text-decoration: underline !important;
+}
+
+.light-clean .ProseMirror a {
+  color: #2563eb !important;
+}
+
+.light-clean .ProseMirror a:hover {
+  color: #1d4ed8 !important;
+}
+
 /* React Quill Editor Styles */
 .ql-container {
   font-family: inherit;
@@ -375,8 +398,29 @@
   @apply border-l-4 border-primary pl-4 italic my-4;
 }
 
+.prose a,
 .prose-custom a {
-  @apply text-primary hover:underline;
+  color: #5B8DEF !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+  font-weight: 500 !important;
+  transition: color var(--dur-fast, 150ms) ease;
+}
+
+.prose a:hover,
+.prose-custom a:hover {
+  color: #8bb4ff !important;
+  text-decoration: underline !important;
+}
+
+.light-clean .prose a,
+.light-clean .prose-custom a {
+  color: #2563eb !important;
+}
+
+.light-clean .prose a:hover,
+.light-clean .prose-custom a:hover {
+  color: #1d4ed8 !important;
 }
 
 .prose-custom strong {

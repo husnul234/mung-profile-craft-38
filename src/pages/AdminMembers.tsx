@@ -161,10 +161,7 @@ const AdminMembers = () => {
         if (error) throw error;
         return;
       }
-      const input = window.prompt('Durasi langganan (bulan). Kosongkan & isi 0 untuk akses permanen.', '1');
-      if (input === null) return;
-      const months = Number(input);
-      if (!Number.isFinite(months) || months < 0) throw new Error('Durasi tidak valid');
+      const months = 1;
       if (months === 0) {
         const { error } = await (supabase.rpc as any)('admin_set_member_permanent', { p_member_id: id, p_tier: tier });
         if (error) throw error;

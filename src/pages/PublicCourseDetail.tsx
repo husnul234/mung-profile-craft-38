@@ -729,7 +729,7 @@ export default function PublicCourseDetail() {
             {/* Lesson Text / Content */}
             {previewLesson?.content && (
               <div
-                className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground pt-2"
+                className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground pt-2 prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff]"
                 dangerouslySetInnerHTML={{ __html: previewLesson.content }}
               />
             )}
