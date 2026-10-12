@@ -27,8 +27,9 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Progress } from '@/components/ui/progress';
-import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles, Circle, Target, Check, Rocket } from 'lucide-react';
+import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles, Circle, Target, Check, Rocket, Terminal, Code2, Download, ArrowUp, ArrowDown } from 'lucide-react';
 import { RichTextEditor } from '@/components/RichTextEditor';
+import { parsePromptLessonContent, serializePromptLessonContent, downloadPromptAsTxt } from '@/lib/lmsPromptHelper';
 
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent
@@ -39,45 +40,190 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { toast } from 'sonner';
 
-// --- Sortable Module Item ---
+// --- Sortable Lesson & Submateri Item ---
 function SortableLessonItem({
   lesson,
+  subLessons = [],
   isDone,
   isLessonActive,
   onSelectLesson,
-  onToggleLessonCompleted
+  onToggleLessonCompleted,
+  onAddSubLesson,
+  isLessonCompleted,
+  activeLessonId,
 }: {
   lesson: LmsLesson;
+  subLessons?: LmsLesson[];
   isDone: boolean;
   isLessonActive: boolean;
   onSelectLesson: (l: LmsLesson) => void;
   onToggleLessonCompleted?: (id: string) => void;
+  onAddSubLesson?: (parent: LmsLesson) => void;
+  isLessonCompleted?: (id: string) => boolean;
+  activeLessonId?: string;
 }) {
+  const isAnySubActive = subLessons.some(s => s.id === activeLessonId);
+  const [isSubOpen, setIsSubOpen] = useState(isAnySubActive);
+
+  React.useEffect(() => {
+    if (isAnySubActive) {
+      setIsSubOpen(true);
+    }
+  }, [isAnySubActive]);
+
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: 'les-' + lesson.id });
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
 
+  const getLessonIcon = (type: string, active: boolean) => {
+    if (type === 'video') return <Video className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${active ? 'text-primary' : 'text-muted-foreground'}`} />;
+    if (type === 'prompt') return <Terminal className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${active ? 'text-amber-500' : 'text-amber-500/80'}`} />;
+    return <FileText className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${active ? 'text-primary' : 'text-muted-foreground'}`} />;
+  };
+
   return (
-    <div ref={setNodeRef} style={style} className={`flex items-start gap-1 p-1.5 rounded cursor-pointer text-sm group ${isLessonActive ? 'bg-primary/15 border-l-2 border-primary text-primary font-medium' : 'hover:bg-muted'}`} onClick={() => onSelectLesson(lesson)}>
-      <div {...attributes} {...listeners} className="cursor-grab mt-0.5 opacity-40 hover:opacity-100"><GripVertical className="w-3.5 h-3.5 text-muted-foreground" /></div>
-      <button
-        type="button"
-        className="p-0.5 mt-0.5 rounded hover:bg-muted-foreground/10 transition-colors shrink-0"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleLessonCompleted?.(lesson.id);
-        }}
-        title={isDone ? 'Materi selesai (Klik untuk ubah status)' : 'Tandai materi selesai'}
+    <div ref={setNodeRef} style={style} className="space-y-1">
+      <div
+        className={`flex items-start gap-1 p-1.5 rounded cursor-pointer text-sm group transition-colors ${
+          isLessonActive
+            ? 'bg-primary/15 border-l-2 border-primary text-primary font-medium'
+            : 'hover:bg-muted'
+        }`}
+        onClick={() => onSelectLesson(lesson)}
       >
-        {isDone ? (
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 hover:opacity-80" />
-        ) : (
-          <Circle className="w-3.5 h-3.5 text-muted-foreground/50 hover:text-emerald-500" />
+        <div {...attributes} {...listeners} className="cursor-grab mt-0.5 opacity-40 hover:opacity-100">
+          <GripVertical className="w-3.5 h-3.5 text-muted-foreground" />
+        </div>
+
+        <button
+          type="button"
+          className="p-0.5 mt-0.5 rounded hover:bg-muted-foreground/10 transition-colors shrink-0"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleLessonCompleted?.(lesson.id);
+          }}
+          title={isDone ? 'Materi selesai (Klik untuk ubah status)' : 'Tandai materi selesai'}
+        >
+          {isDone ? (
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 hover:opacity-80" />
+          ) : (
+            <Circle className="w-3.5 h-3.5 text-muted-foreground/50 hover:text-emerald-500" />
+          )}
+        </button>
+
+        {getLessonIcon(lesson.content_type, isLessonActive)}
+
+        <span
+          className={`flex-1 leading-tight break-words text-xs sm:text-sm ${
+            isDone && !isLessonActive ? 'text-foreground' : isLessonActive ? 'text-primary' : 'text-muted-foreground'
+          }`}
+        >
+          {lesson.title || 'Materi Tanpa Judul'}
+        </span>
+
+        {lesson.content_type === 'prompt' && (
+          <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[8px] px-1 py-0 shrink-0 font-medium">
+            Prompt
+          </Badge>
         )}
-      </button>
-      {lesson.content_type === 'video' ? <Video className={`w-3 h-3 shrink-0 mt-1 ${isLessonActive ? 'text-primary' : 'text-muted-foreground'}`} /> : <FileText className={`w-3 h-3 shrink-0 mt-1 ${isLessonActive ? 'text-primary' : 'text-muted-foreground'}`} />}
-      <span className={`flex-1 leading-tight break-words ${isDone && !isLessonActive ? 'text-foreground' : isLessonActive ? 'text-primary' : 'text-muted-foreground'}`}>{lesson.title || 'Materi Tanpa Judul'}</span>
-      {lesson.is_free_preview && <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0 shrink-0 font-medium">Free</Badge>}
-      {!lesson.is_active && <Badge variant="outline" className="text-[8px] shrink-0">Draft</Badge>}
+
+        {/* Submateri Counter & Expand Toggle */}
+        {subLessons.length > 0 && (
+          <button
+            type="button"
+            className="flex items-center gap-0.5 text-[9px] px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground hover:text-foreground shrink-0 border border-border/50"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsSubOpen(!isSubOpen);
+            }}
+            title={`${subLessons.length} Submateri di dalam materi ini`}
+          >
+            <span>{subLessons.length} sub</span>
+            {isSubOpen ? <ChevronDown className="w-2.5 h-2.5" /> : <ChevronRight className="w-2.5 h-2.5" />}
+          </button>
+        )}
+
+        {/* Quick Add Sub-Lesson */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAddSubLesson?.(lesson);
+          }}
+          className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-primary/20 text-muted-foreground hover:text-primary transition-all shrink-0"
+          title="Tambah Submateri di materi ini"
+        >
+          <Plus className="w-3 h-3" />
+        </button>
+
+        {lesson.is_free_preview && (
+          <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[9px] px-1.5 py-0 shrink-0 font-medium">
+            Free
+          </Badge>
+        )}
+        {!lesson.is_active && <Badge variant="outline" className="text-[8px] shrink-0">Draft</Badge>}
+      </div>
+
+      {/* Indented Submateri List */}
+      {isSubOpen && subLessons.length > 0 && (
+        <div className="pl-4 ml-2.5 space-y-1 border-l-2 border-primary/25 py-0.5">
+          {subLessons.map((sub, sIdx) => {
+            const isSubActive = activeLessonId === sub.id;
+            const isSubDone = isLessonCompleted?.(sub.id) || false;
+
+            return (
+              <div
+                key={sub.id}
+                className={`flex items-center gap-1.5 px-2 py-1 rounded cursor-pointer text-xs group transition-colors ${
+                  isSubActive
+                    ? 'bg-primary/20 text-primary font-medium border-l-2 border-primary'
+                    : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+                }`}
+                onClick={() => onSelectLesson(sub)}
+              >
+                <button
+                  type="button"
+                  className="p-0.5 rounded hover:bg-muted-foreground/10 shrink-0"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleLessonCompleted?.(sub.id);
+                  }}
+                  title={isSubDone ? 'Submateri selesai' : 'Tandai submateri selesai'}
+                >
+                  {isSubDone ? (
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  ) : (
+                    <Circle className="w-3 h-3 text-muted-foreground/40 hover:text-emerald-500" />
+                  )}
+                </button>
+
+                {getLessonIcon(sub.content_type, isSubActive)}
+
+                <span className="text-[10px] text-muted-foreground font-mono shrink-0">
+                  {sIdx + 1}.
+                </span>
+                <span className="flex-1 truncate text-xs">
+                  {sub.title || 'Submateri Tanpa Judul'}
+                </span>
+
+                {sub.content_type === 'prompt' && (
+                  <span className="text-[8px] px-1 py-0 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-mono font-medium">
+                    prompt
+                  </span>
+                )}
+                {!sub.is_active && <Badge variant="outline" className="text-[7px] px-1 py-0 shrink-0">Draft</Badge>}
+              </div>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => onAddSubLesson?.(lesson)}
+            className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary py-1 px-2 rounded hover:bg-muted/50 w-full transition-colors"
+          >
+            <Plus className="w-3 h-3" />
+            <span>Tambah Submateri</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -85,10 +231,12 @@ function SortableLessonItem({
 function SortableModuleItem({
   module,
   lessons,
+  allLessons = [],
   isActive,
   onSelect,
   onSelectLesson,
   onAddLesson,
+  onAddSubLesson,
   isLessonCompleted,
   onToggleLessonCompleted,
   isModuleCompleted,
@@ -96,10 +244,12 @@ function SortableModuleItem({
 }: {
   module: LmsModule;
   lessons: LmsLesson[];
+  allLessons?: LmsLesson[];
   isActive: boolean;
   onSelect: () => void;
   onSelectLesson: (l: LmsLesson) => void;
   onAddLesson: () => void;
+  onAddSubLesson?: (parent: LmsLesson) => void;
   isLessonCompleted?: (id: string) => boolean;
   onToggleLessonCompleted?: (id: string) => void;
   isModuleCompleted?: (mod: LmsModule) => boolean;
@@ -135,14 +285,22 @@ function SortableModuleItem({
             {lessons.map(l => {
               const isDone = isLessonCompleted?.(l.id) || false;
               const isLessonActive = activeLessonId ? activeLessonId === l.id : false;
+              const subLessons = allLessons
+                .filter(sub => sub.parent_lesson_id === l.id)
+                .sort((a, b) => a.order_index - b.order_index);
+
               return (
                 <SortableLessonItem
                   key={l.id}
                   lesson={l}
+                  subLessons={subLessons}
                   isDone={isDone}
                   isLessonActive={isLessonActive}
                   onSelectLesson={onSelectLesson}
                   onToggleLessonCompleted={onToggleLessonCompleted}
+                  onAddSubLesson={onAddSubLesson}
+                  isLessonCompleted={isLessonCompleted}
+                  activeLessonId={activeLessonId}
                 />
               );
             })}
@@ -331,18 +489,59 @@ export default function AdminLmsCourseStudio() {
         
         if (oldIndex !== -1 && newIndex !== -1) {
           const modId = lessons[oldIndex].module_id;
-          const modLessons = lessons.filter(l => l.module_id === modId).sort((a,b) => a.order_index - b.order_index);
-          const oldLocalIndex = modLessons.findIndex(l => 'les-' + l.id === activeId);
-          const newLocalIndex = modLessons.findIndex(l => 'les-' + l.id === overId);
+          const parentId = lessons[oldIndex].parent_lesson_id || null;
+          const siblingLessons = lessons
+            .filter(l => l.module_id === modId && (l.parent_lesson_id || null) === parentId)
+            .sort((a,b) => a.order_index - b.order_index);
+          const oldLocalIndex = siblingLessons.findIndex(l => 'les-' + l.id === activeId);
+          const newLocalIndex = siblingLessons.findIndex(l => 'les-' + l.id === overId);
           
           if (oldLocalIndex !== -1 && newLocalIndex !== -1) {
-            const newOrder = arrayMove(modLessons, oldLocalIndex, newLocalIndex);
-            const updates = newOrder.map((l, idx) => ({ ...l, order_index: idx }));
+            const newOrder = arrayMove(siblingLessons, oldLocalIndex, newLocalIndex);
+            const updates = newOrder.map((l, idx) => ({ id: l.id, order_index: idx, module_id: l.module_id, parent_lesson_id: l.parent_lesson_id }));
             reorderLessons.mutate(updates);
           }
         }
       }
     }
+  };
+
+  const handleAddSubLesson = (parentLesson: LmsLesson, defaultType: string = 'prompt') => {
+    const existingSubs = lessons.filter(l => l.parent_lesson_id === parentLesson.id);
+    onSelectFromMenu(
+      'lesson',
+      {
+        course_id: course?.id,
+        module_id: parentLesson.module_id,
+        parent_lesson_id: parentLesson.id,
+        title: '',
+        content_type: defaultType,
+        content: '',
+        duration_minutes: 5,
+        is_active: true,
+        order_index: existingSubs.length,
+      },
+      'new'
+    );
+  };
+
+  const handleMoveSubLesson = (subLesson: LmsLesson, direction: 'up' | 'down') => {
+    const siblings = lessons
+      .filter(l => l.parent_lesson_id === subLesson.parent_lesson_id)
+      .sort((a, b) => a.order_index - b.order_index);
+    const curIdx = siblings.findIndex(s => s.id === subLesson.id);
+    if (curIdx === -1) return;
+    const targetIdx = direction === 'up' ? curIdx - 1 : curIdx + 1;
+    if (targetIdx < 0 || targetIdx >= siblings.length) return;
+
+    const newOrder = arrayMove(siblings, curIdx, targetIdx);
+    const updates = newOrder.map((l, idx) => ({
+      id: l.id,
+      order_index: idx,
+      module_id: l.module_id,
+      parent_lesson_id: l.parent_lesson_id,
+    }));
+    reorderLessons.mutate(updates);
   };
 
   const handleSave = () => {
@@ -354,21 +553,37 @@ export default function AdminLmsCourseStudio() {
       }
     } else if (activeItem.type === 'module') {
       if (editorData.id) updateModule.mutate(editorData);
-      else createModule.mutate(editorData, { onSuccess: () => setActiveItem({ type: 'course' }) });
+      else createModule.mutate(editorData, { onSuccess: (created: any) => {
+        if (created?.id) setActiveItem({ type: 'module', id: created.id, data: created });
+        else setActiveItem({ type: 'course' });
+      }});
     } else if (activeItem.type === 'lesson') {
-      if (editorData.id) updateLesson.mutate(editorData);
-      else createLesson.mutate(editorData, { onSuccess: () => setActiveItem({ type: 'course' }) });
+      if (editorData.id) {
+        updateLesson.mutate(editorData);
+      } else {
+        createLesson.mutate(editorData, {
+          onSuccess: (created: any) => {
+            if (created?.id) {
+              setActiveItem({ type: 'lesson', id: created.id, data: created });
+            }
+          }
+        });
+      }
     }
   };
 
   const handleDelete = async () => {
     if (!editorData || !editorData.id) return;
     const isMod = activeItem.type === 'module';
+    const isSub = activeItem.type === 'lesson' && !!editorData.parent_lesson_id;
+    const parentId = editorData.parent_lesson_id;
     const ok = await confirm({
-      title: isMod ? 'Hapus Modul Ini?' : 'Hapus Materi Ini?',
+      title: isMod ? 'Hapus Modul Ini?' : isSub ? 'Hapus Submateri Ini?' : 'Hapus Materi Ini?',
       description: isMod
         ? `Modul "${editorData.title || 'Tanpa Judul'}" beserta seluruh materi di dalamnya akan dihapus secara permanen dari kurikulum.`
-        : `Materi "${editorData.title || 'Tanpa Judul'}" akan dihapus secara permanen dari kurikulum.`,
+        : isSub
+        ? `Submateri "${editorData.title || 'Tanpa Judul'}" akan dihapus secara permanen.`
+        : `Materi "${editorData.title || 'Tanpa Judul'}" beserta seluruh submateri di dalamnya akan dihapus secara permanen dari kurikulum.`,
       confirmText: 'Ya, Hapus Permanen',
       cancelText: 'Batal',
       variant: 'destructive',
@@ -382,7 +597,16 @@ export default function AdminLmsCourseStudio() {
         });
       } else {
         removeLesson.mutate(editorData.id, {
-          onSuccess: () => setActiveItem({ type: 'course' }),
+          onSuccess: () => {
+            if (parentId) {
+              const parent = lessons.find(l => l.id === parentId);
+              if (parent) {
+                setActiveItem({ type: 'lesson', id: parent.id, data: parent });
+                return;
+              }
+            }
+            setActiveItem({ type: 'course' });
+          },
         });
       }
     }
@@ -486,16 +710,19 @@ export default function AdminLmsCourseStudio() {
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={sortedModules.map(m => 'mod-' + m.id)} strategy={verticalListSortingStrategy}>
           {sortedModules.map(mod => {
-            const modLessons = lessons.filter(l => l.module_id === mod.id && !l.parent_lesson_id).sort((a,b) => a.order_index - b.order_index);
+            const modAllLessons = lessons.filter(l => l.module_id === mod.id);
+            const modLessons = modAllLessons.filter(l => !l.parent_lesson_id).sort((a,b) => a.order_index - b.order_index);
             return (
               <SortableModuleItem
                 key={mod.id}
                 module={mod}
                 lessons={modLessons}
+                allLessons={modAllLessons}
                 isActive={activeItem.type === 'module' && activeItem.data?.id === mod.id}
                 onSelect={() => onSelectFromMenu('module', mod, mod.id)}
                 onSelectLesson={(l) => onSelectFromMenu('lesson', l, l.id)}
                 onAddLesson={() => onSelectFromMenu('lesson', { course_id: course.id, module_id: mod.id, title: '', content_type: 'text', content: '', is_active: true, order_index: modLessons.length }, 'new')}
+                onAddSubLesson={(parent) => handleAddSubLesson(parent)}
                 isLessonCompleted={production.isLessonCompleted}
                 onToggleLessonCompleted={production.toggleLesson}
                 isModuleCompleted={production.isModuleCompleted}
@@ -1125,78 +1352,515 @@ export default function AdminLmsCourseStudio() {
                     </div>
                   )}
 
-                  {activeItem.type === 'lesson' && (
-                    <div className="space-y-5">
-                      <div><Label>Judul Materi</Label><Input value={editorData.title || ''} onChange={e => setEditorData({...editorData, title: e.target.value})} placeholder="Judul materi..." className="text-lg font-medium" /></div>
-                      
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div><Label>Tipe Konten</Label>
-                          <Select value={editorData.content_type || 'text'} onValueChange={v => setEditorData({...editorData, content_type: v})}>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent><SelectItem value="text">Teks / Artikel</SelectItem><SelectItem value="video">Video</SelectItem></SelectContent>
-                          </Select>
+                  {activeItem.type === 'lesson' && (() => {
+                    const isSubmateri = !!editorData.parent_lesson_id;
+                    const parentLesson = isSubmateri ? lessons.find(l => l.id === editorData.parent_lesson_id) : null;
+                    const subLessonsOfCurrent = !isSubmateri && editorData.id
+                      ? lessons.filter(l => l.parent_lesson_id === editorData.id).sort((a, b) => a.order_index - b.order_index)
+                      : [];
+                    const parsedPrompt = parsePromptLessonContent(editorData.content);
+
+                    return (
+                      <div className="space-y-6">
+                        {/* Submateri Breadcrumb Banner (jika sedang mengedit submateri) */}
+                        {isSubmateri && (
+                          <div className="flex items-center justify-between p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                            <div className="flex items-center gap-2 text-xs flex-wrap">
+                              <span className="font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider text-[10px]">
+                                Submateri
+                              </span>
+                              <span className="text-muted-foreground">di dalam materi induk:</span>
+                              <Badge variant="outline" className="font-semibold text-foreground bg-background">
+                                {parentLesson?.title || 'Materi Induk'}
+                              </Badge>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 text-xs text-amber-600 dark:text-amber-400 hover:underline gap-1 shrink-0"
+                              onClick={() => {
+                                if (parentLesson) onSelectFromMenu('lesson', parentLesson, parentLesson.id);
+                              }}
+                            >
+                              <ChevronLeft className="w-3.5 h-3.5" /> Kembali ke Materi Induk
+                            </Button>
+                          </div>
+                        )}
+
+                        {/* Judul Materi / Submateri */}
+                        <div>
+                          <Label>{isSubmateri ? 'Judul Submateri' : 'Judul Materi'}</Label>
+                          <Input
+                            value={editorData.title || ''}
+                            onChange={e => setEditorData({ ...editorData, title: e.target.value })}
+                            placeholder={isSubmateri ? "Contoh: 1. Membuat Aplikasi / Prompt Generator" : "Contoh: 01 - Prompt Templates"}
+                            className="text-lg font-medium"
+                          />
                         </div>
-                        <div><Label>Durasi Estimasi (Menit)</Label><Input type="number" value={editorData.duration_minutes || ''} onChange={e => setEditorData({...editorData, duration_minutes: parseInt(e.target.value) || 0})} placeholder="Misal: 15" /></div>
-                      </div>
 
-                      {editorData.content_type === 'video' && (
-                        <div><Label>URL Video (YouTube / Vimeo / MP4)</Label><Input value={editorData.video_url || ''} onChange={e => setEditorData({...editorData, video_url: e.target.value})} placeholder="https://youtube.com/..." /></div>
-                      )}
+                        {/* Pengaturan Hierarki Induk & Modul */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <Label>Hierarki Materi</Label>
+                            <Select
+                              value={editorData.parent_lesson_id || 'root'}
+                              onValueChange={(val) => {
+                                setEditorData({
+                                  ...editorData,
+                                  parent_lesson_id: val === 'root' ? null : val
+                                });
+                              }}
+                            >
+                              <SelectTrigger><SelectValue placeholder="Pilih posisi hierarki..." /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="root">Materi Utama (Tanpa Induk)</SelectItem>
+                                {lessons
+                                  .filter(l => l.module_id === editorData.module_id && !l.parent_lesson_id && l.id !== editorData.id)
+                                  .map(p => (
+                                    <SelectItem key={p.id} value={p.id}>
+                                      Submateri di dalam: {p.title || 'Materi Tanpa Judul'}
+                                    </SelectItem>
+                                  ))}
+                              </SelectContent>
+                            </Select>
+                            <p className="text-[11px] text-muted-foreground mt-1">
+                              {isSubmateri ? 'Materi ini tersimpan sebagai submateri turunan.' : 'Materi ini berdiri sendiri sebagai materi utama.'}
+                            </p>
+                          </div>
 
-                      <div><Label>{editorData.content_type === 'video' ? 'Catatan / Ringkasan Materi' : 'Isi Materi (Artikel)'}</Label>
-                        <div className="border rounded-md mt-1 overflow-hidden">
-                          <RichTextEditor key={editorData.id || 'new'} content={editorData.content || ''} onChange={html => setEditorData({...editorData, content: html})} />
+                          <div>
+                            <Label>Modul Tempat Materi</Label>
+                            <Select
+                              value={editorData.module_id || ''}
+                              onValueChange={(mId) => setEditorData({ ...editorData, module_id: mId })}
+                            >
+                              <SelectTrigger><SelectValue placeholder="Pilih Modul..." /></SelectTrigger>
+                              <SelectContent>
+                                {modules.map(m => (
+                                  <SelectItem key={m.id} value={m.id}>{m.title}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="mt-6 pt-4 border-t space-y-3">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-3">
-                            {/* Publikasikan Materi Switch */}
-                            <div className="flex items-center gap-2">
-                              <Switch id="is-active-switch" checked={editorData.is_active} onCheckedChange={v => setEditorData({...editorData, is_active: v})} />
-                              <Label htmlFor="is-active-switch" className="cursor-pointer text-sm font-medium">Publikasikan Materi</Label>
+                        {/* Grid Tipe Konten & Durasi */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <Label>Tipe Konten</Label>
+                            <Select
+                              value={editorData.content_type || 'text'}
+                              onValueChange={v => setEditorData({ ...editorData, content_type: v })}
+                            >
+                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="prompt">
+                                  <div className="flex items-center gap-2">
+                                    <Terminal className="w-4 h-4 text-amber-500" />
+                                    <span>Prompt Siap Pakai (Dengan Tombol Copy & Unduh .txt)</span>
+                                  </div>
+                                </SelectItem>
+                                <SelectItem value="text">
+                                  <div className="flex items-center gap-2">
+                                    <FileText className="w-4 h-4 text-blue-500" />
+                                    <span>Teks / Artikel (Rich Text)</span>
+                                  </div>
+                                </SelectItem>
+                                <SelectItem value="video">
+                                  <div className="flex items-center gap-2">
+                                    <Video className="w-4 h-4 text-red-500" />
+                                    <span>Video (YouTube / Vimeo / MP4)</span>
+                                  </div>
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          <div>
+                            <Label>Durasi Estimasi (Menit)</Label>
+                            <Input
+                              type="number"
+                              value={editorData.duration_minutes || ''}
+                              onChange={e => setEditorData({ ...editorData, duration_minutes: parseInt(e.target.value) || 0 })}
+                              placeholder="Misal: 5"
+                            />
+                          </div>
+                        </div>
+
+                        {/* TIPE 1: PROMPT SIAP PAKAI */}
+                        {editorData.content_type === 'prompt' && (
+                          <div className="p-4 sm:p-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 space-y-4">
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <Label className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                                  <Terminal className="w-4 h-4 text-amber-500" />
+                                  Format Prompt Siap Pakai
+                                </Label>
+                                <p className="text-xs text-muted-foreground">
+                                  Template ini akan langsung muncul dengan tombol <strong>Salin Prompt</strong> dan <strong>Unduh .TXT</strong> di halaman peserta.
+                                </p>
+                              </div>
+
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs border-amber-500/30 hover:bg-amber-500/10 text-amber-700 dark:text-amber-400 gap-1 font-semibold"
+                                onClick={() => {
+                                  const samplePrompt = `Bertindak sebagai Senior Full-Stack Web Developer.\n\nSaya ingin membuat aplikasi bernama:\n[NAMA APLIKASI]\n\nMasalah yang ingin diselesaikan:\n[MASALAH]\n\nTarget pengguna:\n[TARGET PENGGUNA]\n\nTujuan aplikasi:\n[TUJUAN]\n\nBerikut Application Blueprint yang menjadi acuan:\n[PASTE APPLICATION BLUEPRINT]\n\nBangun aplikasi berdasarkan blueprint tersebut.\nPrioritaskan fitur utama terlebih dahulu dan pastikan fitur tersebut dapat digunakan dengan baik.`;
+                                  const sampleDesc = `Digunakan ketika ingin memulai aplikasi baru berdasarkan ide, masalah, atau Application Blueprint.`;
+                                  setEditorData({
+                                    ...editorData,
+                                    content: serializePromptLessonContent(samplePrompt, sampleDesc)
+                                  });
+                                  toast.info('Template prompt contoh berhasil dimasukkan');
+                                }}
+                              >
+                                <Sparkles className="w-3 h-3 text-amber-500" />
+                                <span>Gunakan Template Contoh</span>
+                              </Button>
                             </div>
 
-                            {/* Tandai Materi Selesai (Checklist Produksi) Switch */}
-                            <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg">
-                              <Switch
-                                id="is-completed-switch"
-                                checked={editorData.id ? production.isLessonCompleted(editorData.id) : false}
-                                onCheckedChange={v => {
-                                  if (editorData.id) {
-                                    production.toggleLesson(editorData.id, v);
-                                    if (v && !editorData.is_active) {
-                                      setEditorData({ ...editorData, is_active: true });
-                                      toast.info('Materi ditandai selesai & otomatis diaktifkan');
-                                    }
-                                  } else {
-                                    toast.info('Simpan materi terlebih dahulu sebelum menandai selesai');
-                                  }
+                            {/* Panduan / Deskripsi Penggunaan */}
+                            <div>
+                              <Label className="text-xs">Panduan / Deskripsi Penggunaan Prompt (Opsional)</Label>
+                              <Textarea
+                                value={parsedPrompt.description}
+                                onChange={e => {
+                                  setEditorData({
+                                    ...editorData,
+                                    content: serializePromptLessonContent(parsedPrompt.prompt, e.target.value)
+                                  });
                                 }}
+                                rows={2}
+                                placeholder="Contoh: Digunakan ketika ingin memulai aplikasi baru berdasarkan ide, masalah, atau Application Blueprint."
+                                className="mt-1 text-xs sm:text-sm bg-background border-border"
                               />
-                              <Label htmlFor="is-completed-switch" className="cursor-pointer text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                                Tandai Materi Selesai
-                                {editorData.id && production.isLessonCompleted(editorData.id) && (
-                                  <Badge className="bg-emerald-500 text-white text-[9px] px-1.5 py-0 font-bold ml-0.5">Selesai</Badge>
-                                )}
+                            </div>
+
+                            {/* Isi Prompt */}
+                            <div>
+                              <Label className="text-xs">Isi Template Prompt (Plain Text yang Siap Digunakan)</Label>
+                              <Textarea
+                                value={parsedPrompt.prompt}
+                                onChange={e => {
+                                  setEditorData({
+                                    ...editorData,
+                                    content: serializePromptLessonContent(e.target.value, parsedPrompt.description)
+                                  });
+                                }}
+                                rows={10}
+                                placeholder="Ketik atau tempel template prompt di sini...\nContoh:\nBertindak sebagai Senior Web Developer...\nSaya ingin membuat aplikasi bernama:\n[NAMA APLIKASI]"
+                                className="mt-1 font-mono text-xs sm:text-sm bg-neutral-950 text-neutral-100 p-3.5 border-neutral-800 rounded-xl leading-relaxed"
+                              />
+                            </div>
+
+                            {/* Live Interactive Preview */}
+                            <div className="space-y-1.5 pt-1">
+                              <Label className="text-xs text-muted-foreground">Live Preview Tampilan Peserta:</Label>
+                              <div className="rounded-xl border border-border bg-[#18181b] dark:bg-[#121214] text-neutral-100 overflow-hidden shadow-sm">
+                                <div className="flex items-center justify-between px-3.5 py-2 bg-neutral-900 border-b border-neutral-800 text-xs">
+                                  <div className="flex items-center gap-1.5 text-neutral-400 font-mono text-[11px]">
+                                    <Code2 className="w-3.5 h-3.5 text-amber-400" />
+                                    <span>&lt;/&gt; Plain text</span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-7 text-xs text-neutral-200 hover:text-white hover:bg-neutral-800 gap-1 rounded-md px-2"
+                                      onClick={() => {
+                                        if (parsedPrompt.prompt) {
+                                          navigator.clipboard.writeText(parsedPrompt.prompt);
+                                          toast.success('Prompt berhasil disalin!');
+                                        }
+                                      }}
+                                    >
+                                      <Copy className="w-3 h-3" />
+                                      <span>Salin</span>
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      className="h-7 text-xs border-neutral-700 bg-neutral-800 text-neutral-200 hover:bg-neutral-700 hover:text-white gap-1 rounded-md px-2"
+                                      onClick={() => {
+                                        if (parsedPrompt.prompt) {
+                                          downloadPromptAsTxt(editorData.title || 'prompt', parsedPrompt.prompt, parsedPrompt.description);
+                                          toast.success('File prompt .txt berhasil diunduh!');
+                                        }
+                                      }}
+                                    >
+                                      <Download className="w-3 h-3 text-primary" />
+                                      <span>Unduh .TXT</span>
+                                    </Button>
+                                  </div>
+                                </div>
+                                <div className="p-3.5 max-h-48 overflow-y-auto">
+                                  <pre className="whitespace-pre-wrap font-mono text-xs text-neutral-300 leading-relaxed">
+                                    {parsedPrompt.prompt || '(Isi prompt masih kosong)'}
+                                  </pre>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* TIPE 2: VIDEO */}
+                        {editorData.content_type === 'video' && (
+                          <div className="space-y-4">
+                            <div>
+                              <Label>URL Video (YouTube / Vimeo / MP4)</Label>
+                              <Input
+                                value={editorData.video_url || ''}
+                                onChange={e => setEditorData({ ...editorData, video_url: e.target.value })}
+                                placeholder="https://youtube.com/..."
+                              />
+                            </div>
+                            <div>
+                              <Label>Catatan / Ringkasan Materi Video</Label>
+                              <div className="border rounded-md mt-1 overflow-hidden">
+                                <RichTextEditor
+                                  key={editorData.id || 'new'}
+                                  content={editorData.content || ''}
+                                  onChange={html => setEditorData({ ...editorData, content: html })}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* TIPE 3: TEKS / ARTIKEL */}
+                        {editorData.content_type === 'text' && (
+                          <div>
+                            <Label>Isi Materi (Artikel)</Label>
+                            <div className="border rounded-md mt-1 overflow-hidden">
+                              <RichTextEditor
+                                key={editorData.id || 'new'}
+                                content={editorData.content || ''}
+                                onChange={html => setEditorData({ ...editorData, content: html })}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {/* BAGIAN DAFTAR SUBMATERI DALAM MATERI INI (Hanya jika ini materi utama) */}
+                        {!isSubmateri && editorData.id && (
+                          <div className="p-5 rounded-2xl border border-primary/20 bg-primary/5 space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="space-y-0.5">
+                                <div className="flex items-center gap-2 font-bold text-sm text-foreground">
+                                  <Terminal className="w-4 h-4 text-amber-500" />
+                                  <span>Submateri Dalam Materi Ini</span>
+                                  <Badge className="bg-primary/20 text-primary border border-primary/30 text-[10px]">
+                                    {subLessonsOfCurrent.length} Submateri
+                                  </Badge>
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                  Kelola materi turunan, prompt siap pakai (dengan tombol Copy & Unduh .txt), atau video yang berada di dalam materi ini.
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="h-8 text-xs gap-1 bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-xs"
+                                  onClick={() => handleAddSubLesson(editorData, 'prompt')}
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>+ Submateri Prompt</span>
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 text-xs gap-1"
+                                  onClick={() => handleAddSubLesson(editorData, 'text')}
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>+ Submateri Umum</span>
+                                </Button>
+                              </div>
+                            </div>
+
+                            {subLessonsOfCurrent.length > 0 ? (
+                              <div className="divide-y divide-border/60 rounded-xl border border-border bg-card overflow-hidden">
+                                {subLessonsOfCurrent.map((sub, sIdx) => (
+                                  <div key={sub.id} className="flex items-center justify-between p-3 gap-3 hover:bg-muted/40 transition-colors">
+                                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                      <span className="text-xs font-mono text-muted-foreground w-5 text-center shrink-0">
+                                        {sIdx + 1}.
+                                      </span>
+                                      <div className="shrink-0">
+                                        {sub.content_type === 'prompt' ? (
+                                          <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                                            <Terminal className="w-3.5 h-3.5" />
+                                          </div>
+                                        ) : sub.content_type === 'video' ? (
+                                          <div className="p-1.5 rounded-lg bg-red-500/10 text-red-500 border border-red-500/20">
+                                            <Video className="w-3.5 h-3.5" />
+                                          </div>
+                                        ) : (
+                                          <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/20">
+                                            <FileText className="w-3.5 h-3.5" />
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-2">
+                                          <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                                            {sub.title || 'Submateri Tanpa Judul'}
+                                          </p>
+                                          <Badge variant="outline" className="text-[9px] px-1 py-0 uppercase">
+                                            {sub.content_type}
+                                          </Badge>
+                                          {!sub.is_active && (
+                                            <Badge variant="secondary" className="text-[9px] px-1 py-0">Draft</Badge>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      {/* Move Up / Down */}
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                        disabled={sIdx === 0}
+                                        onClick={() => handleMoveSubLesson(sub, 'up')}
+                                        title="Pindah ke atas"
+                                      >
+                                        <ArrowUp className="w-3.5 h-3.5" />
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                        disabled={sIdx === subLessonsOfCurrent.length - 1}
+                                        onClick={() => handleMoveSubLesson(sub, 'down')}
+                                        title="Pindah ke bawah"
+                                      >
+                                        <ArrowDown className="w-3.5 h-3.5" />
+                                      </Button>
+
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 text-xs px-2.5 ml-1"
+                                        onClick={() => onSelectFromMenu('lesson', sub, sub.id)}
+                                      >
+                                        Edit
+                                      </Button>
+
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                                        onClick={async () => {
+                                          const ok = await confirm({
+                                            title: 'Hapus Submateri Ini?',
+                                            description: `Submateri "${sub.title || 'Tanpa Judul'}" akan dihapus permanen.`,
+                                            confirmText: 'Ya, Hapus',
+                                            cancelText: 'Batal',
+                                            variant: 'destructive',
+                                          });
+                                          if (ok) removeLesson.mutate(sub.id);
+                                        }}
+                                        title="Hapus submateri"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-center py-6 border border-dashed border-border rounded-xl p-4 bg-background/50 space-y-2">
+                                <Terminal className="w-7 h-7 mx-auto text-muted-foreground/40" />
+                                <p className="text-xs text-muted-foreground">
+                                  Materi ini belum memiliki submateri. Buat submateri (misal template prompt seperti "Membuat Aplikasi", "Menambahkan Fitur", dll.) agar peserta dapat langsung meng-copy dan mengunduhnya.
+                                </p>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="h-7 text-xs bg-amber-500 hover:bg-amber-600 text-white font-medium"
+                                  onClick={() => handleAddSubLesson(editorData, 'prompt')}
+                                >
+                                  <Plus className="w-3 h-3 mr-1" /> Buat Submateri Prompt Pertama
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Publikasi & Checklist */}
+                        <div className="mt-6 pt-4 border-t space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-3">
+                              {/* Publikasikan Materi Switch */}
+                              <div className="flex items-center gap-2">
+                                <Switch
+                                  id="is-active-switch"
+                                  checked={editorData.is_active}
+                                  onCheckedChange={v => setEditorData({ ...editorData, is_active: v })}
+                                />
+                                <Label htmlFor="is-active-switch" className="cursor-pointer text-sm font-medium">
+                                  {isSubmateri ? 'Publikasikan Submateri' : 'Publikasikan Materi'}
+                                </Label>
+                              </div>
+
+                              {/* Tandai Selesai Checklist Switch */}
+                              <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-lg">
+                                <Switch
+                                  id="is-completed-switch"
+                                  checked={editorData.id ? production.isLessonCompleted(editorData.id) : false}
+                                  onCheckedChange={v => {
+                                    if (editorData.id) {
+                                      production.toggleLesson(editorData.id, v);
+                                      if (v && !editorData.is_active) {
+                                        setEditorData({ ...editorData, is_active: true });
+                                        toast.info('Ditandai selesai & otomatis diaktifkan');
+                                      }
+                                    } else {
+                                      toast.info('Simpan terlebih dahulu sebelum menandai selesai');
+                                    }
+                                  }}
+                                />
+                                <Label htmlFor="is-completed-switch" className="cursor-pointer text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                                  Tandai Selesai
+                                  {editorData.id && production.isLessonCompleted(editorData.id) && (
+                                    <Badge className="bg-emerald-500 text-white text-[9px] px-1.5 py-0 font-bold ml-0.5">Selesai</Badge>
+                                  )}
+                                </Label>
+                              </div>
+                            </div>
+
+                            {/* Gratis Preview Teaser */}
+                            <div className="flex items-center gap-2.5 bg-blue-500/10 border border-blue-500/30 px-3 py-1.5 rounded-lg shrink-0">
+                              <Switch
+                                id="free-preview-switch"
+                                checked={editorData.is_free_preview || false}
+                                onCheckedChange={v => setEditorData({ ...editorData, is_free_preview: v })}
+                              />
+                              <Label htmlFor="free-preview-switch" className="cursor-pointer text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                                <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                                Gratis Preview (Bebas Akses)
                               </Label>
                             </div>
                           </div>
-
-                          {/* Gratis Preview Teaser */}
-                          <div className="flex items-center gap-2.5 bg-blue-500/10 border border-blue-500/30 px-3 py-1.5 rounded-lg shrink-0">
-                            <Switch id="free-preview-switch" checked={editorData.is_free_preview || false} onCheckedChange={v => setEditorData({...editorData, is_free_preview: v})} />
-                            <Label htmlFor="free-preview-switch" className="cursor-pointer text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                              Gratis Preview (Teaser Publik Bebas Akses)
-                            </Label>
-                          </div>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               ) : (
                 <div className="h-64 flex items-center justify-center text-muted-foreground flex-col border-2 border-dashed rounded-xl p-8">

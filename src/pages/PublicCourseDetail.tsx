@@ -20,7 +20,7 @@ import {
   GraduationCap, PlayCircle, Lock, CheckCircle2, Clock, Star,
   ShieldCheck, Sparkles, ArrowLeft, ArrowRight, ExternalLink,
   Users, BookOpen, Layers, Award, MessageCircle, FileText, Video,
-  Check, ChevronRight, Share2, HelpCircle, Wrench
+  Check, ChevronRight, Share2, HelpCircle, Wrench, Terminal
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useCourseCountdown } from '@/hooks/useCourseCountdown';
@@ -569,6 +569,7 @@ export default function PublicCourseDetail() {
                       <AccordionContent className="pt-1 pb-4 px-4 space-y-2">
                         {moduleLessons.map((lesson) => {
                           const isFree = !!lesson.is_free_preview;
+                          const subs = activeLessons.filter(l => l.parent_lesson_id === lesson.id);
 
                           return (
                             <div
@@ -590,7 +591,7 @@ export default function PublicCourseDetail() {
                                 </div>
 
                                 <div className="min-w-0">
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-medium text-xs sm:text-sm text-foreground truncate">
                                       {lesson.title}
                                     </span>
@@ -599,13 +600,19 @@ export default function PublicCourseDetail() {
                                         Preview Gratis
                                       </Badge>
                                     )}
+                                    {subs.length > 0 && (
+                                      <Badge variant="outline" className="text-[10px] text-amber-500 border-amber-500/30 bg-amber-500/10 font-mono py-0 gap-1">
+                                        <Terminal className="w-2.5 h-2.5" />
+                                        +{subs.length} template / submateri
+                                      </Badge>
+                                    )}
                                   </div>
                                 </div>
                               </div>
 
                               <div className="flex items-center gap-2 shrink-0">
                                 <span className="text-[11px] text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-md">
-                                  {lesson.content_type === 'video' ? 'Video' : 'Modul'}
+                                  {lesson.content_type === 'video' ? 'Video' : lesson.content_type === 'prompt' ? 'Prompt' : 'Materi'}
                                 </span>
                                 {lesson.duration_minutes && (
                                   <span className="text-[11px] text-muted-foreground font-mono">

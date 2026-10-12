@@ -320,19 +320,29 @@ export function useLmsLessonMutations() {
 
   const create = useMutation({
     mutationFn: async (lesson: Partial<LmsLesson>) => {
-      const { error } = await supabase.from('lms_lessons').insert(lesson as any);
+      const { data, error } = await supabase.from('lms_lessons').insert(lesson as any).select().single();
       if (error) throw error;
+      return data as unknown as LmsLesson;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast.success('Materi berhasil ditambahkan'); },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['lms-lessons'] });
+      queryClient.invalidateQueries({ queryKey: ['lms-all-lessons'] });
+      toast.success(data?.parent_lesson_id ? 'Submateri berhasil ditambahkan' : 'Materi berhasil ditambahkan');
+    },
     onError: (e: Error) => { toast.error('Gagal menambahkan materi: ' + e.message); },
   });
 
   const update = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<LmsLesson> & { id: string }) => {
-      const { error } = await supabase.from('lms_lessons').update(updates as any).eq('id', id);
+      const { data, error } = await supabase.from('lms_lessons').update(updates as any).eq('id', id).select().single();
       if (error) throw error;
+      return data as unknown as LmsLesson;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast.success('Materi berhasil diperbarui'); },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['lms-lessons'] });
+      queryClient.invalidateQueries({ queryKey: ['lms-all-lessons'] });
+      toast.success(data?.parent_lesson_id ? 'Submateri berhasil diperbarui' : 'Materi berhasil diperbarui');
+    },
     onError: (e: Error) => { toast.error('Gagal mengupdate materi: ' + e.message); },
   });
 
@@ -340,8 +350,13 @@ export function useLmsLessonMutations() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('lms_lessons').delete().eq('id', id);
       if (error) throw error;
+      return id;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['lms-lessons'] }); toast.success('Materi berhasil dihapus'); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['lms-lessons'] });
+      queryClient.invalidateQueries({ queryKey: ['lms-all-lessons'] });
+      toast.success('Materi berhasil dihapus');
+    },
     onError: (e: Error) => { toast.error('Gagal menghapus materi: ' + e.message); },
   });
 
