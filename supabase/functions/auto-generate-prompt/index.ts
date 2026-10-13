@@ -391,6 +391,30 @@ Deno.serve(async (req) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   );
 
+  // Verifikasi otorisasi (CRON_SECRET, SERVICE_ROLE_KEY, atau Admin User Token) - OWASP A01
+  const authHeader = req.headers.get('Authorization') || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '');
+  const cronSecret = Deno.env.get('CRON_SECRET');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+  let isAuthorized = false;
+  if (token && ((cronSecret && token === cronSecret) || (serviceKey && token === serviceKey))) {
+    isAuthorized = true;
+  } else if (token) {
+    const { data: { user } } = await supabase.auth.getUser(token);
+    if (user) {
+      const { data: isAdmin } = await supabase.rpc('is_admin', { user_id: user.id });
+      if (isAdmin) isAuthorized = true;
+    }
+  }
+
+  if (!isAuthorized) {
+    return new Response(
+      JSON.stringify({ ok: false, error: 'Unauthorized: Akses ditolak. Diperlukan sesi Admin atau CRON_SECRET yang valid.' }),
+      { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+
   try {
     const body = await req.json().catch(() => ({} as any));
     const slot: TimeSlot = (body.time_slot as TimeSlot) || (() => {

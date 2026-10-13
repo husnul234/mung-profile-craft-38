@@ -32,4 +32,7 @@ dist-ssr
 backup_database_*
 database-export-*.json
 backup-ai-skills-*.json
+import-users.sql
+query-results-export-*.csv
+create-admin.mjs
 supabase/.temp/

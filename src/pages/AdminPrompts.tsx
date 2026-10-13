@@ -21,6 +21,7 @@ import {
   useCreatePrompt, useUpdatePrompt, useDeletePrompt,
   type PromptCategory, type Prompt, type PromptSection,
 } from '@/hooks/usePrompts';
+import { validateFileUpload } from '@/lib/fileValidation';
 
 // ---- Category Management ----
 const CategoriesTab = () => {
@@ -220,8 +221,15 @@ const PromptsTab = () => {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const validation = validateFileUpload(file);
+    if (!validation.valid) {
+      toast({ title: 'Upload ditolak', description: validation.error, variant: 'destructive' });
+      return;
+    }
+
     setUploading(true);
-    const ext = file.name.split('.').pop();
+    const ext = validation.sanitizedFilename.split('.').pop();
     const path = `${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage.from('prompt-images').upload(path, file);
     if (error) { toast({ title: 'Upload gagal', description: error.message, variant: 'destructive' }); setUploading(false); return; }

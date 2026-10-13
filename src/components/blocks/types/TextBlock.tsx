@@ -1,4 +1,5 @@
 import { Tables } from '@/integrations/supabase/types';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 type ContentBlock = Tables<'content_blocks'>;
 
@@ -16,7 +17,7 @@ export function TextBlock({ block, layoutStyle = 'default' }: TextBlockProps) {
       <div className="bg-muted/50 rounded-lg p-4 border border-border">
         <h4 className="font-semibold text-foreground mb-2 text-sm">{block.title}</h4>
         {content.html ? (
-          <div className="prose prose-xs max-w-none text-muted-foreground line-clamp-3" dangerouslySetInnerHTML={{ __html: content.html }} />
+          <div className="prose prose-xs max-w-none text-muted-foreground line-clamp-3" dangerouslySetInnerHTML={{ __html: sanitizeHtml(content.html) }} />
         ) : content.text ? (
           <p className="text-sm text-muted-foreground line-clamp-3">{content.text}</p>
         ) : null}
@@ -30,7 +31,7 @@ export function TextBlock({ block, layoutStyle = 'default' }: TextBlockProps) {
       <div className="space-y-4">
         <h2 className="text-3xl font-bold text-foreground">{block.title}</h2>
         {content.html ? (
-          <div className="prose prose-lg max-w-none text-foreground" dangerouslySetInnerHTML={{ __html: content.html }} />
+          <div className="prose prose-lg max-w-none text-foreground" dangerouslySetInnerHTML={{ __html: sanitizeHtml(content.html) }} />
         ) : content.text ? (
           <p className="text-lg text-muted-foreground whitespace-pre-wrap">{content.text}</p>
         ) : (
@@ -46,7 +47,7 @@ export function TextBlock({ block, layoutStyle = 'default' }: TextBlockProps) {
       <div className="bg-card rounded-lg p-4 shadow-sm border border-border h-full">
         <h4 className="font-semibold text-foreground mb-3 text-sm">{block.title}</h4>
         {content.html ? (
-          <div className="prose prose-xs max-w-none text-muted-foreground" dangerouslySetInnerHTML={{ __html: content.html }} />
+          <div className="prose prose-xs max-w-none text-muted-foreground" dangerouslySetInnerHTML={{ __html: sanitizeHtml(content.html) }} />
         ) : content.text ? (
           <p className="text-sm text-muted-foreground">{content.text}</p>
         ) : null}
@@ -61,7 +62,7 @@ export function TextBlock({ block, layoutStyle = 'default' }: TextBlockProps) {
       {content.html ? (
         <div
           className="prose prose-sm max-w-none text-muted-foreground"
-          dangerouslySetInnerHTML={{ __html: content.html }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(content.html) }}
         />
       ) : content.text ? (
         <div className="prose prose-sm max-w-none text-muted-foreground whitespace-pre-wrap">

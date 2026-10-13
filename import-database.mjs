@@ -7,9 +7,11 @@ import path from 'path';
 // Mengimpor seluruh data dari file database-export JSON ke instance Supabase baru
 // ============================================================================
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://vcdetvaxofphwdcsecos.supabase.co';
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjZGV0dmF4b2ZwaHdkY3NlY29zIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4OTMwMTAyMSwiZXhwIjoyMTA0ODc3MDIxfQ.nZd4zcLOtQ0N3ZDcxaVB1wfKAcodPY9ksPw2Yi1jI1I';
+const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.argv[3];
+if (!SERVICE_ROLE_KEY) {
+  console.error('ERROR: Harap sediakan SUPABASE_SERVICE_ROLE_KEY via .env atau argumen CLI.');
+  process.exit(1);
+}
 
 const BACKUP_FILE = process.argv[2] || 'database-export-2026-09-13.json';
 

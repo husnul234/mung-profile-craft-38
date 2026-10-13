@@ -6,12 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { LogIn } from 'lucide-react';
+import { LogIn, Lock } from 'lucide-react';
+import { RateLimiter } from '@/lib/rateLimiter';
+import { logSecurityEvent } from '@/lib/securityLogger';
+
+const memberRateLimiter = new RateLimiter('member_login');
 
 const MemberLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [lockoutSec, setLockoutSec] = useState(0);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -21,21 +26,91 @@ const MemberLogin = () => {
     });
   }, [navigate]);
 
+  useEffect(() => {
+    const status = memberRateLimiter.isLocked();
+    if (status.locked) {
+      setLockoutSec(status.remainingSeconds);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (lockoutSec <= 0) return;
+    const timer = setInterval(() => {
+      setLockoutSec((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockoutSec]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const lockStatus = memberRateLimiter.isLocked();
+    if (lockStatus.locked) {
+      setLockoutSec(lockStatus.remainingSeconds);
+      toast({
+        title: 'Percobaan Dikunci',
+        description: `Terlalu banyak percobaan gagal. Silakan tunggu ${lockStatus.remainingSeconds} detik.`,
+        variant: 'destructive',
+      });
+      logSecurityEvent({
+        type: 'AUTH_RATE_LIMITED',
+        message: 'Member login percobaan diblokir oleh rate limiter',
+        context: { email },
+      });
+      return;
+    }
+
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
 
     if (error) {
-      toast({ title: 'Gagal login', description: error.message, variant: 'destructive' });
+      const failStatus = memberRateLimiter.recordFailure();
+      logSecurityEvent({
+        type: 'AUTH_LOGIN_FAILED',
+        message: 'Percobaan login member gagal',
+        context: { email, attempts: failStatus.attempts },
+      });
+
+      if (failStatus.locked) {
+        setLockoutSec(failStatus.remainingSeconds);
+        toast({
+          title: 'Akses Dikunci Sementara',
+          description: `Terlalu banyak percobaan gagal. Silakan tunggu ${failStatus.remainingSeconds} detik.`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Gagal login',
+          description: error.message || 'Email atau password salah.',
+          variant: 'destructive',
+        });
+      }
       setLoading(false);
       return;
     }
 
+    memberRateLimiter.reset();
+    logSecurityEvent({
+      type: 'AUTH_LOGIN_SUCCESS',
+      message: 'Member berhasil masuk',
+      context: { email },
+    });
+
     navigate('/member/dashboard');
     setLoading(false);
   };
+
+  const isLocked = lockoutSec > 0;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -51,14 +126,40 @@ const MemberLogin = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="email@contoh.com" />
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                required
+                placeholder="email@contoh.com"
+                disabled={loading || isLocked}
+                autoComplete="email"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="Password Anda" />
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+                placeholder="Password Anda"
+                disabled={loading || isLocked}
+                autoComplete="current-password"
+              />
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Masuk...' : 'Login'}
+
+            {isLocked && (
+              <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg text-xs flex items-center gap-2">
+                <Lock className="w-4 h-4 shrink-0" />
+                <span>Percobaan dikunci sementara. Silakan tunggu {lockoutSec} detik.</span>
+              </div>
+            )}
+
+            <Button type="submit" className="w-full" disabled={loading || isLocked}>
+              {loading ? 'Masuk...' : isLocked ? `Terkunci (${lockoutSec}s)` : 'Login'}
             </Button>
           </form>
           <p className="text-center text-sm text-muted-foreground mt-4">

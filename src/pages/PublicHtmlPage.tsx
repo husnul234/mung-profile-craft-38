@@ -27,11 +27,9 @@ export default function PublicHtmlPage() {
       setState('ok');
       document.title = `${data.title} · pakhusnul.id`;
 
-      // fire-and-forget view increment
+      // fire-and-forget view increment via secure RPC
       supabase
-        .from('member_html_pages')
-        .update({ view_count: (data.view_count ?? 0) + 1 })
-        .eq('id', data.id)
+        .rpc('increment_html_page_views', { p_page_id: data.id })
         .then(() => {});
     })();
   }, [slug]);

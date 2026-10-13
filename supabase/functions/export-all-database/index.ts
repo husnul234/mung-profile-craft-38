@@ -153,7 +153,8 @@ Deno.serve(async (req) => {
       },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
+    console.error('[export-all-database error]', e);
+    return new Response(JSON.stringify({ error: 'Terjadi kesalahan internal server saat ekspor database.' }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

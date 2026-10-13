@@ -21,6 +21,7 @@ import {
 import { SEGMENT_LABELS, type AutoPromptSegment } from '@/hooks/useAutoPromptTopics';
 import type { AccessTier } from '@/lib/promptAccess';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
+import { validateFileUpload } from '@/lib/fileValidation';
 
 const SEGMENTS: AutoPromptSegment[] = ['guru', 'content_creator', 'digital_product_creator'];
 const ACCESS_TIERS: AccessTier[] = ['public', 'free', 'premium', 'vip'];
@@ -175,8 +176,15 @@ const AdminAiSkills = () => {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const validation = validateFileUpload(file);
+    if (!validation.valid) {
+      toast({ title: 'Upload ditolak', description: validation.error, variant: 'destructive' });
+      return;
+    }
+
     setUploading(true);
-    const ext = file.name.split('.').pop();
+    const ext = validation.sanitizedFilename.split('.').pop();
     const path = `ai-skills/${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage.from('prompt-images').upload(path, file);
     if (error) { toast({ title: 'Upload gagal', description: error.message, variant: 'destructive' }); setUploading(false); return; }

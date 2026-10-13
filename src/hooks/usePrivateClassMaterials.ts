@@ -1,6 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import {
+  validateFileUpload,
+  DEFAULT_DOCUMENT_MIME_TYPES,
+  DEFAULT_DOCUMENT_EXTENSIONS,
+  MAX_FILE_SIZE_20MB,
+} from '@/lib/fileValidation';
 
 export type MaterialType = 'file' | 'link' | 'text';
 
@@ -35,7 +41,18 @@ export type SlotMaterial = {
 const BUCKET = 'private-class-materials';
 
 export const uploadMaterialFile = async (file: File, folder: string) => {
-  const ext = file.name.split('.').pop();
+  const validation = validateFileUpload(file, {
+    allowedMimeTypes: DEFAULT_DOCUMENT_MIME_TYPES,
+    allowedExtensions: DEFAULT_DOCUMENT_EXTENSIONS,
+    maxSizeBytes: MAX_FILE_SIZE_20MB,
+  });
+
+  if (!validation.valid) {
+    toast.error(validation.error || 'Berkas tidak valid');
+    throw new Error(validation.error || 'Berkas tidak valid');
+  }
+
+  const ext = validation.sanitizedFilename.split('.').pop();
   const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, file);
   if (error) throw error;

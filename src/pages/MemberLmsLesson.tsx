@@ -23,6 +23,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { parsePromptLessonContent, downloadPromptAsTxt, downloadAllPromptsPack } from '@/lib/lmsPromptHelper';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 function getYouTubeEmbedUrl(url: string): string | null {
   try {
@@ -956,7 +957,7 @@ const MemberLmsLesson = () => {
                   {isHtml ? (
                     <div
                       className="prose prose-sm sm:prose-base max-w-none dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-li:text-foreground/90 prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff] prose-pre:bg-muted prose-pre:border prose-pre:border-border leading-relaxed"
-                      dangerouslySetInnerHTML={{ __html: lesson.content! }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(lesson.content!) }}
                     />
                   ) : (
                     <pre className="whitespace-pre-wrap text-xs sm:text-sm font-mono leading-relaxed text-foreground bg-muted/40 p-4 rounded-xl border border-border">

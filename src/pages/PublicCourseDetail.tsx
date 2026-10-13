@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useCourseCountdown } from '@/hooks/useCourseCountdown';
 import { CourseCountdown } from '@/components/lms/CourseCountdown';
 import { cn } from '@/lib/utils';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 function getYouTubeEmbedUrl(url: string): string | null {
   try {
@@ -737,7 +738,7 @@ export default function PublicCourseDetail() {
             {previewLesson?.content && (
               <div
                 className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground pt-2 prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff]"
-                dangerouslySetInnerHTML={{ __html: previewLesson.content }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(previewLesson.content) }}
               />
             )}
 
