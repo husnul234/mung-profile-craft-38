@@ -37,3 +37,4 @@ import-users.sql
 query-results-export-*.csv
 create-admin.mjs
 supabase/.temp/
+*.tsbuildinfo

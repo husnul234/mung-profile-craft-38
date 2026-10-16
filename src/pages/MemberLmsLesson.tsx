@@ -555,15 +555,17 @@ const MemberLmsLesson = () => {
   const handleDownloadAllPrompts = () => {
     if (!lesson || subLessons.length === 0) return;
     const items = subLessons.map((sub) => {
-      const parsed = parsePromptLessonContent(sub.content);
+      const isSubPrompt = sub.content_type === 'prompt';
+      const parsed = isSubPrompt ? parsePromptLessonContent(sub.content) : null;
+      const body = isSubPrompt ? (parsed?.prompt || '') : stripHtml(sub.content || '');
       return {
         title: sub.title,
-        prompt: parsed.prompt || sub.content || '',
-        description: parsed.description,
+        prompt: body,
+        description: isSubPrompt ? parsed?.description : undefined,
       };
     });
     downloadAllPromptsPack(lesson.title, items);
-    toast({ title: `Paket ${items.length} prompt berhasil diunduh! 📦` });
+    toast({ title: `Paket ${items.length} materi berhasil diunduh! 📦` });
   };
 
   const handleCopy = async () => {
@@ -956,7 +958,7 @@ const MemberLmsLesson = () => {
 
                   {isHtml ? (
                     <div
-                      className="prose prose-sm sm:prose-base max-w-none dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-li:text-foreground/90 prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff] prose-pre:bg-muted prose-pre:border prose-pre:border-border leading-relaxed"
+                      className="prose prose-sm sm:prose-base max-w-none dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-li:text-foreground/90 prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff] prose-pre:bg-muted prose-pre:border prose-pre:border-border prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:bg-muted/40 prose-blockquote:py-2.5 prose-blockquote:px-4 prose-blockquote:rounded-r-xl prose-blockquote:not-italic prose-blockquote:font-normal prose-blockquote:text-foreground prose-hr:border-border prose-hr:my-6 leading-relaxed"
                       dangerouslySetInnerHTML={{ __html: sanitizeHtml(lesson.content!) }}
                     />
                   ) : (
@@ -972,145 +974,272 @@ const MemberLmsLesson = () => {
                 </div>
               ) : null}
 
-              {/* JIKA MEMILIKI SUBMATERI (CONTOH: MODUL 7 MATERI 1 - PROMPT TEMPLATE PACK) */}
-              {subLessons.length > 0 && (
-                <div className="pt-2 space-y-6">
-                  {/* Header Submateri Pack */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border border-primary/20">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Terminal className="w-5 h-5 text-primary" />
-                        <h3 className="text-base font-bold text-foreground">
-                          Bahan Siap Pakai & Submateri ({subLessons.length})
-                        </h3>
+              {/* JIKA MEMILIKI SUBMATERI (CONTOH: MODUL 7 MATERI 1 - PROMPT TEMPLATE PACK ATAU SUBMATERI UMUM) */}
+              {subLessons.length > 0 && (() => {
+                const hasPromptSubs = subLessons.some(s => s.content_type === 'prompt');
+
+                return (
+                  <div className="pt-2 space-y-6">
+                    {/* Header Submateri Pack */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border border-primary/20">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          {hasPromptSubs ? (
+                            <Terminal className="w-5 h-5 text-amber-500" />
+                          ) : (
+                            <Layers className="w-5 h-5 text-primary" />
+                          )}
+                          <h3 className="text-base font-bold text-foreground">
+                            {hasPromptSubs ? 'Bahan Siap Pakai & Submateri' : 'Daftar Submateri'} ({subLessons.length})
+                          </h3>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {hasPromptSubs
+                            ? 'Kumpulan template prompt dan submateri praktis di bawah ini siap langsung Anda salin dan unduh untuk pengerjaan proyek.'
+                            : 'Pelajari dan selesaikan rangkaian materi atau submateri pendukung di bawah ini.'}
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        Kumpulan template prompt dan submateri praktis di bawah ini siap langsung Anda salin dan unduh untuk pengerjaan proyek.
-                      </p>
+
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={handleDownloadAllPrompts}
+                        className="rounded-xl text-xs gap-1.5 h-9 font-semibold shadow-sm shrink-0 self-start sm:self-center"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>{hasPromptSubs ? 'Unduh Semua Prompt (.TXT)' : 'Unduh Semua Materi (.TXT)'}</span>
+                      </Button>
                     </div>
 
-                    <Button
-                      variant="default"
-                      size="sm"
-                      onClick={handleDownloadAllPrompts}
-                      className="rounded-xl text-xs gap-1.5 h-9 font-semibold shadow-sm shrink-0 self-start sm:self-center"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Unduh Semua Prompt (.TXT)</span>
-                    </Button>
-                  </div>
+                    {/* List of Submateri Cards */}
+                    <div className="space-y-6">
+                      {subLessons.map((sub, sIdx) => {
+                        const isSubDone = completedLessonIds.has(sub.id);
+                        const isSubPrompt = sub.content_type === 'prompt';
+                        const isSubVideo = sub.content_type === 'video';
+                        const parsed = isSubPrompt ? parsePromptLessonContent(sub.content) : null;
+                        const promptBody = isSubPrompt ? (parsed?.prompt || '') : '';
+                        const descText = isSubPrompt ? (parsed?.description || '') : '';
+                        const hasSubContent = !!(sub.content && sub.content.trim() !== '' && sub.content !== '<p></p>');
+                        const isSubHtml = hasSubContent && sub.content!.includes('<');
 
-                  {/* List of Submateri Cards */}
-                  <div className="space-y-6">
-                    {subLessons.map((sub, sIdx) => {
-                      const isSubDone = completedLessonIds.has(sub.id);
-                      const isSubPrompt = sub.content_type === 'prompt';
-                      const parsed = parsePromptLessonContent(sub.content);
-                      const promptBody = isSubPrompt ? parsed.prompt : (sub.content || '');
-                      const descText = isSubPrompt ? parsed.description : '';
-
-                      return (
-                        <div
-                          key={sub.id}
-                          className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-3.5 shadow-xs transition-all hover:border-border/80"
-                        >
-                          {/* Submateri Title & Description Header */}
-                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2.5">
-                                <h4 className="text-base font-bold text-foreground flex items-center gap-2">
-                                  <span>{sIdx + 1}.</span>
-                                  <span>{sub.title}</span>
-                                </h4>
-                                {isSubPrompt && (
-                                  <Badge variant="outline" className="text-[10px] text-amber-500 border-amber-500/30 bg-amber-500/5 font-mono py-0">
-                                    prompt
-                                  </Badge>
-                                )}
-                                {isSubDone && (
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" title="Materi ini sudah selesai" />
-                                )}
-                              </div>
-                              {descText && (
-                                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                                  {descText}
-                                </p>
-                              )}
-                            </div>
-
-                            {/* Tombol ke Halaman Submateri */}
-                            <div className="flex items-center gap-2 shrink-0">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => goToLesson(sub.id)}
-                                className="rounded-xl text-xs gap-1 h-8 hover:border-primary/50"
-                              >
-                                <span>Buka Submateri</span>
-                                <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
-                              </Button>
-                            </div>
-                          </div>
-
-                          {/* Box Code / Prompt UI jika ada konten */}
-                          {promptBody ? (
-                            <div className="rounded-xl border border-border overflow-hidden bg-[#0d1117] dark:bg-black/95 shadow-inner">
-                              {/* Header: </> Plain text + Copy & Download */}
-                              <div className="flex items-center justify-between px-3.5 py-2 bg-[#161b22] dark:bg-zinc-900 border-b border-border/60 text-xs">
-                                <div className="flex items-center gap-2 text-muted-foreground font-mono">
-                                  <Code2 className="w-3.5 h-3.5 text-primary" />
-                                  <span className="font-medium text-foreground">&lt;/&gt; Plain text</span>
+                        return (
+                          <div
+                            key={sub.id}
+                            className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-4 shadow-xs transition-all hover:border-border/80"
+                          >
+                            {/* Submateri Title & Description Header */}
+                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                              <div className="space-y-1.5 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h4 className="text-base font-bold text-foreground flex items-center gap-2">
+                                    <span>{sIdx + 1}.</span>
+                                    <span>{sub.title}</span>
+                                  </h4>
+                                  {isSubPrompt ? (
+                                    <Badge variant="outline" className="text-[10px] text-amber-500 border-amber-500/30 bg-amber-500/5 font-mono py-0 gap-1">
+                                      <Terminal className="w-3 h-3" /> prompt
+                                    </Badge>
+                                  ) : isSubVideo ? (
+                                    <Badge variant="outline" className="text-[10px] text-red-500 border-red-500/30 bg-red-500/5 font-mono py-0 gap-1">
+                                      <Video className="w-3 h-3" /> video
+                                    </Badge>
+                                  ) : (
+                                    <Badge variant="outline" className="text-[10px] text-primary border-primary/30 bg-primary/5 font-mono py-0 gap-1">
+                                      <FileText className="w-3 h-3" /> materi
+                                    </Badge>
+                                  )}
+                                  {sub.duration_minutes ? (
+                                    <span className="text-[10px] text-muted-foreground flex items-center gap-0.5 ml-1">
+                                      <Clock className="w-2.5 h-2.5" /> {sub.duration_minutes}m
+                                    </span>
+                                  ) : null}
+                                  {isSubDone && (
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" title="Materi ini sudah selesai" />
+                                  )}
                                 </div>
-                                <div className="flex items-center gap-2">
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleDownloadSinglePrompt(sub.title, promptBody, descText)}
-                                    className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground rounded-lg gap-1.5"
-                                    title="Unduh format .TXT"
-                                  >
-                                    <Download className="w-3.5 h-3.5 text-primary" />
-                                    <span className="hidden sm:inline">Unduh .TXT</span>
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    onClick={() => handleCopyPromptText(promptBody, sub.id)}
-                                    className={cn(
-                                      "h-7 px-3 text-xs rounded-lg gap-1.5 font-medium transition-all",
-                                      copiedSubId === sub.id
-                                        ? "bg-emerald-600 text-white hover:bg-emerald-600"
-                                        : "bg-muted hover:bg-muted/80 text-foreground"
-                                    )}
-                                  >
-                                    {copiedSubId === sub.id ? (
-                                      <>
-                                        <Check className="w-3.5 h-3.5" />
-                                        <span>Tersalin!</span>
-                                      </>
+                                {descText ? (
+                                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                                    {descText}
+                                  </p>
+                                ) : null}
+                              </div>
+
+                              {/* Tombol ke Halaman Submateri */}
+                              <div className="flex items-center gap-2 shrink-0">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => goToLesson(sub.id)}
+                                  className="rounded-xl text-xs gap-1 h-8 hover:border-primary/50"
+                                >
+                                  <span>Buka Submateri</span>
+                                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+                                </Button>
+                              </div>
+                            </div>
+
+                            {/* TIPE 1: PROMPT SIAP PAKAI */}
+                            {isSubPrompt && (
+                              <div className="space-y-3">
+                                <div className="rounded-xl border border-border overflow-hidden bg-[#0d1117] dark:bg-black/95 shadow-inner">
+                                  {/* Header: </> Plain text + Copy & Download */}
+                                  <div className="flex items-center justify-between px-3.5 py-2 bg-[#161b22] dark:bg-zinc-900 border-b border-border/60 text-xs">
+                                    <div className="flex items-center gap-2 text-muted-foreground font-mono">
+                                      <Code2 className="w-3.5 h-3.5 text-amber-400" />
+                                      <span className="font-medium text-foreground">&lt;/&gt; Plain text</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => handleDownloadSinglePrompt(sub.title, promptBody, descText)}
+                                        className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground rounded-lg gap-1.5"
+                                        title="Unduh format .TXT"
+                                      >
+                                        <Download className="w-3.5 h-3.5 text-primary" />
+                                        <span className="hidden sm:inline">Unduh .TXT</span>
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() => handleCopyPromptText(promptBody, sub.id)}
+                                        className={cn(
+                                          "h-7 px-3 text-xs rounded-lg gap-1.5 font-medium transition-all",
+                                          copiedSubId === sub.id
+                                            ? "bg-emerald-600 text-white hover:bg-emerald-600"
+                                            : "bg-muted hover:bg-muted/80 text-foreground"
+                                        )}
+                                      >
+                                        {copiedSubId === sub.id ? (
+                                          <>
+                                            <Check className="w-3.5 h-3.5" />
+                                            <span>Tersalin!</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Copy className="w-3.5 h-3.5" />
+                                            <span>Salin Prompt</span>
+                                          </>
+                                        )}
+                                      </Button>
+                                    </div>
+                                  </div>
+
+                                  {/* Monospace Code / Prompt Content */}
+                                  <pre className="p-4 sm:p-5 text-xs sm:text-sm font-mono leading-relaxed text-[#e6edf3] whitespace-pre-wrap select-all overflow-x-auto max-h-[380px]">
+                                    {promptBody || '// Prompt belum diisi'}
+                                  </pre>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* TIPE 2: VIDEO */}
+                            {isSubVideo && (
+                              <div className="space-y-3">
+                                {sub.video_url && (
+                                  <div className="aspect-video w-full rounded-xl overflow-hidden bg-black shadow-md border border-border">
+                                    <iframe
+                                      src={getYouTubeEmbedUrl(sub.video_url) || ''}
+                                      title={sub.title}
+                                      className="w-full h-full"
+                                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                      allowFullScreen
+                                    />
+                                  </div>
+                                )}
+                                {hasSubContent && (
+                                  <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+                                    {isSubHtml ? (
+                                      <div
+                                        className="prose prose-sm max-w-none dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-li:text-foreground/90 prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff] prose-pre:bg-muted prose-pre:border prose-pre:border-border prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:bg-muted/40 prose-blockquote:py-2 prose-blockquote:px-4 prose-blockquote:rounded-r-xl prose-blockquote:not-italic prose-hr:border-border leading-relaxed"
+                                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(sub.content!) }}
+                                      />
                                     ) : (
-                                      <>
-                                        <Copy className="w-3.5 h-3.5" />
-                                        <span>Salin Prompt</span>
-                                      </>
+                                      <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">
+                                        {sub.content}
+                                      </p>
                                     )}
-                                  </Button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* TIPE 3: TEKS / ARTIKEL (RICH TEXT) */}
+                            {!isSubPrompt && !isSubVideo && hasSubContent && (
+                              <div className="rounded-xl border border-border bg-card/60 overflow-hidden shadow-2xs">
+                                {/* Header bar untuk artikel */}
+                                <div className="flex items-center justify-between px-3.5 py-2 bg-muted/30 border-b border-border/60 text-xs">
+                                  <div className="flex items-center gap-1.5 text-muted-foreground font-medium">
+                                    <FileText className="w-3.5 h-3.5 text-primary" />
+                                    <span className="text-foreground font-semibold">Isi Materi</span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleDownloadSinglePrompt(sub.title, stripHtml(sub.content || ''))}
+                                      className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground rounded-lg gap-1.5"
+                                      title="Unduh format .TXT"
+                                    >
+                                      <Download className="w-3.5 h-3.5 text-primary" />
+                                      <span className="hidden sm:inline">Unduh .TXT</span>
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      onClick={async () => {
+                                        await navigator.clipboard.writeText(stripHtml(sub.content || ''));
+                                        setCopiedSubId(sub.id);
+                                        toast({ title: 'Konten berhasil disalin!' });
+                                        setTimeout(() => setCopiedSubId(null), 2000);
+                                      }}
+                                      className={cn(
+                                        "h-7 px-3 text-xs rounded-lg gap-1.5 font-medium transition-all",
+                                        copiedSubId === sub.id
+                                          ? "bg-emerald-600 text-white hover:bg-emerald-600"
+                                          : "bg-muted hover:bg-muted/80 text-foreground"
+                                      )}
+                                    >
+                                      {copiedSubId === sub.id ? (
+                                        <>
+                                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                          <span>Tersalin!</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="w-3.5 h-3.5" />
+                                          <span>Salin Konten</span>
+                                        </>
+                                      )}
+                                    </Button>
+                                  </div>
+                                </div>
+
+                                {/* Formatted HTML Article Content */}
+                                <div className="p-4 sm:p-6 overflow-x-auto">
+                                  {isSubHtml ? (
+                                    <div
+                                      className="prose prose-sm sm:prose-base max-w-none dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-li:text-foreground/90 prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff] prose-pre:bg-muted prose-pre:border prose-pre:border-border prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:bg-muted/40 prose-blockquote:py-2.5 prose-blockquote:px-4 prose-blockquote:rounded-r-xl prose-blockquote:not-italic prose-blockquote:font-normal prose-blockquote:text-foreground prose-hr:border-border prose-hr:my-6 leading-relaxed"
+                                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(sub.content!) }}
+                                    />
+                                  ) : (
+                                    <pre className="whitespace-pre-wrap text-xs sm:text-sm font-sans leading-relaxed text-foreground">
+                                      {sub.content}
+                                    </pre>
+                                  )}
                                 </div>
                               </div>
-
-                              {/* Monospace Code / Prompt Content */}
-                              <pre className="p-4 sm:p-5 text-xs sm:text-sm font-mono leading-relaxed text-[#e6edf3] whitespace-pre-wrap select-all overflow-x-auto max-h-[380px]">
-                                {promptBody}
-                              </pre>
-                            </div>
-                          ) : null}
-                        </div>
-                      );
-                    })}
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </TabsContent>
 
             {/* TAB 2: LAMPIRAN & DOWNLOAD */}
