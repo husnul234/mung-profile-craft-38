@@ -12,6 +12,8 @@ import NotFound from "./pages/NotFound";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminProfile from "./pages/AdminProfile";
+import AdminAnnouncements from "./pages/AdminAnnouncements";
+import AdminServices from "./pages/AdminServices";
 import AdminResources from "./pages/AdminResources";
 import AdminProducts from "./pages/AdminProducts";
 import AdminWorkshops from "./pages/AdminWorkshops";
