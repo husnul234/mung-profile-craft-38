@@ -191,6 +191,23 @@ const AiSkillDetail = () => {
                     </div>
                   </>
                 )}
+
+                {skill.url && (
+                  <div className="rounded-xl border bg-card p-5 space-y-3">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2 text-foreground font-medium text-sm">
+                        <ExternalLink className="w-4 h-4 text-purple-400" />
+                        <span>Link Platform / Sumber AI Eksternal</span>
+                      </div>
+                      <a href={skill.url} target="_blank" rel="noopener noreferrer">
+                        <Button size="sm" className="gap-2">
+                          <ExternalLink className="w-4 h-4" /> Buka Link
+                        </Button>
+                      </a>
+                    </div>
+                    <p className="text-xs text-muted-foreground break-all">{skill.url}</p>
+                  </div>
+                )}
               </>
             )}
           </div>

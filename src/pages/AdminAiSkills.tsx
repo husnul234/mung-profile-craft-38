@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2, Upload, Download, FileText } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2, Upload, Download, FileText, Link2, DownloadCloud } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAiSkillCategories } from '@/hooks/useAiSkills';
@@ -65,11 +65,64 @@ const AdminAiSkills = () => {
   const [accessTier, setAccessTier] = useState<AccessTier>('public');
   const [uploading, setUploading] = useState(false);
   const mdFileInputRef = useRef<HTMLInputElement>(null);
+  const urlInputRef = useRef<HTMLInputElement>(null);
   const [isDraggingMd, setIsDraggingMd] = useState(false);
+  const [isFetchingUrl, setIsFetchingUrl] = useState(false);
 
   const resetForm = () => {
     setTitle(''); setUseCase(''); setDescription(''); setSkillContent(''); setUrl('');
     setCategoryId(''); setSegment('none'); setTagsStr(''); setStatus('published'); setImageUrl(''); setAccessTier('public');
+  };
+
+  const applyMarkdownContent = (content: string, sourceName?: string) => {
+    if (!content.trim()) {
+      toast({
+        title: 'Konten kosong',
+        description: 'File atau link yang dimuat tidak memiliki teks/konten.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    setSkillContent(content);
+
+    // Smart auto-detect Title if empty
+    if (!title.trim()) {
+      const h1Match = content.match(/^#\s+(.+)$/m);
+      if (h1Match && h1Match[1]) {
+        setTitle(h1Match[1].trim());
+      } else {
+        const nameMatch = content.match(/^name:\s*(.+)$/m);
+        if (nameMatch && nameMatch[1]) {
+          const cleanName = nameMatch[1].trim().replace(/^["']|["']$/g, '');
+          const formatted = cleanName
+            .split(/[-_]+/)
+            .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(' ');
+          setTitle(formatted);
+        } else if (sourceName) {
+          const fallback = sourceName.replace(/\.[^/.]+$/, "");
+          setTitle(fallback);
+        }
+      }
+    }
+
+    // Smart auto-detect ringkasan kartu (description) if empty
+    if (!description.trim()) {
+      const descMatch = content.match(/description:\s*(?:>-\s*|\s*)([^\r\n]+(?:\r?\n\s+[^\r\n]+)*)/);
+      if (descMatch && descMatch[1]) {
+        const cleanDesc = descMatch[1]
+          .split(/\r?\n/)
+          .map(l => l.trim())
+          .join(' ')
+          .trim();
+        if (cleanDesc) {
+          setDescription(cleanDesc.slice(0, 160));
+        }
+      }
+    }
+
+    return true;
   };
 
   const handleMdFile = (file: File) => {
@@ -92,57 +145,13 @@ const AdminAiSkills = () => {
     const reader = new FileReader();
     reader.onload = (e) => {
       const content = (e.target?.result as string) || '';
-      if (!content.trim()) {
+      const ok = applyMarkdownContent(content, file.name);
+      if (ok) {
         toast({
-          title: 'File kosong',
-          description: 'File yang diunggah tidak memiliki teks/konten.',
-          variant: 'destructive',
+          title: 'File .md berhasil diunggah',
+          description: `${file.name} (${(file.size / 1024).toFixed(1)} KB) berhasil dimuat ke editor.`,
         });
-        return;
       }
-
-      setSkillContent(content);
-
-      // Smart auto-detect Title if empty
-      if (!title.trim()) {
-        const h1Match = content.match(/^#\s+(.+)$/m);
-        if (h1Match && h1Match[1]) {
-          setTitle(h1Match[1].trim());
-        } else {
-          const nameMatch = content.match(/^name:\s*(.+)$/m);
-          if (nameMatch && nameMatch[1]) {
-            const cleanName = nameMatch[1].trim().replace(/^["']|["']$/g, '');
-            const formatted = cleanName
-              .split(/[-_]+/)
-              .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-              .join(' ');
-            setTitle(formatted);
-          } else {
-            const fallback = file.name.replace(/\.[^/.]+$/, "");
-            setTitle(fallback);
-          }
-        }
-      }
-
-      // Smart auto-detect ringkasan kartu (description) if empty
-      if (!description.trim()) {
-        const descMatch = content.match(/description:\s*(?:>-\s*|\s*)([^\r\n]+(?:\r?\n\s+[^\r\n]+)*)/);
-        if (descMatch && descMatch[1]) {
-          const cleanDesc = descMatch[1]
-            .split(/\r?\n/)
-            .map(l => l.trim())
-            .join(' ')
-            .trim();
-          if (cleanDesc) {
-            setDescription(cleanDesc.slice(0, 160));
-          }
-        }
-      }
-
-      toast({
-        title: 'File .md berhasil diunggah',
-        description: `${file.name} (${(file.size / 1024).toFixed(1)} KB) berhasil dimuat ke editor.`,
-      });
     };
 
     reader.onerror = () => {
@@ -154,6 +163,89 @@ const AdminAiSkills = () => {
     };
 
     reader.readAsText(file, 'UTF-8');
+  };
+
+  const normalizeMarkdownUrl = (rawUrl: string): string => {
+    let clean = rawUrl.trim();
+    // GitHub blob -> raw: https://github.com/user/repo/blob/branch/file.md -> https://raw.githubusercontent.com/user/repo/branch/file.md
+    const ghBlobRegex = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i;
+    if (ghBlobRegex.test(clean)) {
+      return clean.replace(ghBlobRegex, 'https://raw.githubusercontent.com/$1/$2/$3/$4');
+    }
+    // GitHub gist -> raw
+    const gistRegex = /^https?:\/\/gist\.github\.com\/([^/]+)\/([a-f0-9]+)(\/.*)?$/i;
+    if (gistRegex.test(clean) && !clean.includes('/raw')) {
+      return clean.replace(gistRegex, 'https://gist.githubusercontent.com/$1/$2/raw');
+    }
+    // GitLab blob -> raw
+    const gitlabRegex = /^https?:\/\/gitlab\.com\/([^/]+)\/([^/]+)\/-\/blob\/([^/]+)\/(.+)$/i;
+    if (gitlabRegex.test(clean)) {
+      return clean.replace(gitlabRegex, 'https://gitlab.com/$1/$2/-/raw/$3/$4');
+    }
+    return clean;
+  };
+
+  const handleFetchFromUrl = async (targetUrl?: string) => {
+    const rawUrl = (targetUrl || url).trim();
+    if (!rawUrl) {
+      toast({
+        title: 'URL belum diisi',
+        description: 'Silakan masukkan link URL terlebih dahulu.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (!/^https?:\/\//i.test(rawUrl)) {
+      toast({
+        title: 'Format URL tidak valid',
+        description: 'URL harus diawali dengan http:// atau https://',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsFetchingUrl(true);
+    const fetchUrl = normalizeMarkdownUrl(rawUrl);
+
+    try {
+      const res = await fetch(fetchUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}: ${res.statusText || 'Gagal memuat'}`);
+      }
+      const text = await res.text();
+
+      // Check if response is HTML webpage instead of markdown/text
+      if (text.trim().startsWith('<!DOCTYPE') || (text.includes('<html') && text.includes('</html>'))) {
+        toast({
+          title: 'Format file tidak sesuai',
+          description: 'Link tersebut mengarah ke halaman web (HTML). Pastikan link mengarah ke file teks/markdown langsung (misal: Raw GitHub atau Gist).',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      // Extract filename from URL as fallback title
+      const urlPath = rawUrl.split('?')[0].split('#')[0];
+      const filename = urlPath.substring(urlPath.lastIndexOf('/') + 1) || 'skill';
+
+      const ok = applyMarkdownContent(text, filename);
+      if (ok) {
+        setUrl(rawUrl);
+        toast({
+          title: 'Konten berhasil diambil dari link!',
+          description: `${text.length.toLocaleString('id-ID')} karakter berhasil dimuat ke editor.`,
+        });
+      }
+    } catch (err: any) {
+      toast({
+        title: 'Gagal mengambil konten dari link',
+        description: err.message || 'Pastikan link bersifat publik dan mengizinkan CORS (contoh: raw.githubusercontent.com). Anda tetap dapat menyimpan link ini sebagai tautan eksternal.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsFetchingUrl(false);
+    }
   };
 
   const openNew = () => { resetForm(); setEditItem(null); setDialogOpen(true); };
@@ -194,6 +286,20 @@ const AdminAiSkills = () => {
   };
 
   const handleSave = async () => {
+    if (!title.trim()) {
+      toast({ title: 'Judul wajib diisi', variant: 'destructive' });
+      return;
+    }
+
+    if (!skillContent.trim() && !url.trim()) {
+      toast({
+        title: 'Konten atau Link wajib diisi',
+        description: 'Mohon tulis konten prompt Markdown, upload file .md, atau masukkan link URL.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     const tags = tagsStr.split(',').map(t => t.trim()).filter(Boolean);
     const payload: any = {
       title: title.trim(),
@@ -484,9 +590,9 @@ const AdminAiSkills = () => {
                       variant="outline"
                       className="h-8 text-xs gap-1"
                       onClick={() => window.open(s.url ?? '', '_blank')}
-                      title="Buka Link CustomGPT"
+                      title="Buka Link Eksternal / Sumber"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" /> GPT
+                      <ExternalLink className="w-3.5 h-3.5" /> Link
                     </Button>
                   )}
                   <Button
@@ -549,18 +655,74 @@ const AdminAiSkills = () => {
                   </Select>
                 </div>
               </div>
-              <div className="hidden">
-                <Label>Link URL / CustomGPT (opsional)</Label>
-                <Input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://chatgpt.com/g/..." />
-                <p className="text-xs text-muted-foreground mt-1">Isi jika item ini adalah link menuju platform AI eksternal seperti ChatGPT.</p>
+              {/* Opsi Input Link URL / Sumber Eksternal */}
+              <div className="rounded-lg border bg-muted/40 p-3 space-y-2">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <Label htmlFor="skill-url-input" className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
+                    <Link2 className="w-3.5 h-3.5 text-primary" />
+                    Opsi Link URL / Sumber (Bisa ambil Markdown atau simpan link eksternal)
+                  </Label>
+                  {url && (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] text-primary hover:underline flex items-center gap-1 font-medium"
+                    >
+                      <ExternalLink className="w-3 h-3" /> Tes Buka Link
+                    </a>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    id="skill-url-input"
+                    ref={urlInputRef}
+                    type="url"
+                    value={url}
+                    onChange={e => setUrl(e.target.value)}
+                    placeholder="Contoh: https://raw.githubusercontent.com/.../SKILL.md atau link ChatGPT"
+                    className="text-xs h-9 bg-background"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleFetchFromUrl()}
+                    disabled={!url.trim() || isFetchingUrl}
+                    className="h-9 px-3 text-xs gap-1.5 shrink-0 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 font-medium"
+                    title="Ambil teks markdown dari URL publik ini ke editor"
+                  >
+                    {isFetchingUrl ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <DownloadCloud className="w-3.5 h-3.5" />}
+                    {isFetchingUrl ? 'Mengambil...' : 'Ambil Markdown'}
+                  </Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-normal">
+                  Mendukung link langsung Markdown (GitHub raw/blob, Gist, atau web publik) untuk ditarik ke editor, atau disimpan sebagai tautan ke platform AI eksternal.
+                </p>
               </div>
+
               <div>
                 <div className="flex items-center justify-between mb-1.5 flex-wrap gap-2">
                   <Label htmlFor="skill-content" className="flex items-center gap-1.5 font-medium">
                     <FileText className="w-4 h-4 text-primary" />
-                    Skill Content (Markdown System Prompt) *
+                    Skill Content (Markdown System Prompt)
+                    {!url.trim() && <span className="text-destructive">*</span>}
                   </Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        urlInputRef.current?.focus();
+                        urlInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }}
+                      className="h-7 px-2.5 text-xs gap-1.5 border-dashed border-primary/50 text-primary hover:bg-primary/10 hover:border-primary transition-colors"
+                      title="Arahkan ke input link URL di atas"
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      Input Link
+                    </Button>
                     <input
                       type="file"
                       ref={mdFileInputRef}
@@ -639,7 +801,7 @@ const AdminAiSkills = () => {
                   )}
                 </div>
                 <div className="flex items-center justify-between text-xs text-muted-foreground mt-1.5 flex-wrap gap-1">
-                  <span>Instruksi sistem format Markdown (bisa ketik manual atau upload file .md). Wajib frontmatter YAML 'name' & 'description'.</span>
+                  <span>Instruksi sistem format Markdown (bisa ketik manual, upload file .md, atau ambil dari link). Wajib frontmatter YAML 'name' & 'description'.</span>
                   {skillContent && (
                     <span className="font-mono text-[11px] text-muted-foreground/80">
                       {skillContent.length.toLocaleString('id-ID')} karakter
@@ -701,7 +863,7 @@ const AdminAiSkills = () => {
             </div>
             <DialogFooter className="pt-2">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Batal</Button>
-              <Button onClick={handleSave} disabled={!title.trim() || createMut.isPending || updateMut.isPending}>
+              <Button onClick={handleSave} disabled={!title.trim() || (!skillContent.trim() && !url.trim()) || createMut.isPending || updateMut.isPending}>
                 {(createMut.isPending || updateMut.isPending) ? 'Menyimpan...' : 'Simpan AI Skill'}
               </Button>
             </DialogFooter>
