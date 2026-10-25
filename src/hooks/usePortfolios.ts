@@ -30,7 +30,8 @@ export function usePortfolios() {
       const { data, error } = await supabase
         .from('portfolios')
         .select('*')
-        .order('order_index', { ascending: true });
+        .order('order_index', { ascending: true })
+        .order('created_at', { ascending: false });
       if (error) throw error;
       return (data as any[]) ?? [];
     },

@@ -54,8 +54,13 @@ export default function Portfolio() {
     if (activeCategory !== 'all') {
       filtered = activeItems.filter(i => i.category === activeCategory);
     }
-    // Always sort by order_index
-    return [...filtered].sort((a, b) => a.order_index - b.order_index);
+    // Always sort by order_index with secondary sort on created_at
+    return [...filtered].sort((a, b) => {
+      if (a.order_index !== b.order_index) {
+        return a.order_index - b.order_index;
+      }
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
   }, [activeItems, activeCategory]);
 
   // Separate featured and regular when category is 'all'

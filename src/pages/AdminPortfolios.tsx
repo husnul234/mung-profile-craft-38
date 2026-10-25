@@ -9,7 +9,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, Star, GripVertical } from 'lucide-react';
+import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, Star, GripVertical, AlertCircle, RefreshCw } from 'lucide-react';
 import { DndContext, closestCenter, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -20,6 +20,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { usePortfolios, Portfolio } from '@/hooks/usePortfolios';
+import { useMemo } from 'react';
 
 const CATEGORIES = [
   { value: 'client', label: 'Client Work' },
@@ -147,7 +148,7 @@ const SortablePortfolioItem = ({
             </a>
           )}
           <p className="text-xs text-muted-foreground mt-1">
-            Order: {item.order_index} • {item.is_active ? 'Aktif' : 'Nonaktif'}
+            Order Index: <span className="font-mono font-medium text-foreground">{item.order_index}</span> • Posisi #{index + 1} • {item.is_active ? 'Aktif' : 'Nonaktif'}
           </p>
         </div>
       </div>
@@ -185,6 +186,24 @@ export default function AdminPortfolios() {
   const [editingItem, setEditingItem] = useState<Portfolio | null>(null);
   const [deleteItem, setDeleteItem] = useState<Portfolio | null>(null);
 
+  // Konsistensi urutan sama persis dengan halaman publik: order_index ASC, lalu created_at DESC
+  const sortedItems = useMemo(() => {
+    if (!items) return [];
+    return [...items].sort((a, b) => {
+      if (a.order_index !== b.order_index) {
+        return a.order_index - b.order_index;
+      }
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
+  }, [items]);
+
+  // Cek apakah ada nomor urut kembar (misal masih sama-sama bernilai 0)
+  const hasDuplicateOrders = useMemo(() => {
+    if (!sortedItems || sortedItems.length <= 1) return false;
+    const orders = sortedItems.map(i => i.order_index);
+    return new Set(orders).size !== orders.length;
+  }, [sortedItems]);
+
   const { register, handleSubmit, reset, control, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { title: '', slug: '', description: '', content: '', url: '', image_url: '', gallery: '', category: 'personal', type: 'other', tags: '', client_name: '', role: '', timeline: '', is_featured: false, order_index: 0 },
@@ -209,7 +228,7 @@ export default function AdminPortfolios() {
         role: formData.role || null,
         timeline: formData.timeline || null,
         is_featured: formData.is_featured,
-        order_index: formData.order_index ?? (items?.length || 0),
+        order_index: formData.order_index ?? (sortedItems?.length || 0),
         is_active: true,
       };
 
@@ -305,9 +324,10 @@ export default function AdminPortfolios() {
   const reorderMutation = useMutation({
     mutationFn: async (newList: { id: string; order_index: number }[]) => {
       await Promise.all(
-        newList.map(({ id, order_index }) =>
-          supabase.from('portfolios' as any).update({ order_index }).eq('id', id)
-        )
+        newList.map(async ({ id, order_index }) => {
+          const { error } = await supabase.from('portfolios' as any).update({ order_index }).eq('id', id);
+          if (error) throw error;
+        })
       );
     },
     onSuccess: () => {
@@ -317,13 +337,23 @@ export default function AdminPortfolios() {
     onError: (error: any) => toast.error(`Gagal mengubah urutan: ${error.message}`),
   });
 
+  const handleNormalizeOrders = () => {
+    if (!sortedItems.length) return;
+    const updates = sortedItems.map((item, idx) => ({ id: item.id, order_index: idx }));
+    queryClient.setQueryData(
+      ['portfolios'],
+      sortedItems.map((item, idx) => ({ ...item, order_index: idx }))
+    );
+    reorderMutation.mutate(updates);
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id || !items) return;
-    const oldIndex = items.findIndex(a => a.id === active.id);
-    const newIndex = items.findIndex(a => a.id === over.id);
+    if (!over || active.id === over.id || !sortedItems) return;
+    const oldIndex = sortedItems.findIndex(a => a.id === active.id);
+    const newIndex = sortedItems.findIndex(a => a.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
-    const newList = [...items];
+    const newList = [...sortedItems];
     const [moved] = newList.splice(oldIndex, 1);
     newList.splice(newIndex, 0, moved);
 
@@ -333,8 +363,8 @@ export default function AdminPortfolios() {
   };
 
   const handleMoveUp = (index: number) => {
-    if (index === 0 || !items) return;
-    const newList = [...items];
+    if (index === 0 || !sortedItems) return;
+    const newList = [...sortedItems];
     [newList[index - 1], newList[index]] = [newList[index], newList[index - 1]];
     const updates = newList.map((it, i) => ({ id: it.id, order_index: i }));
     queryClient.setQueryData(['portfolios'], newList.map((it, i) => ({ ...it, order_index: i })));
@@ -342,8 +372,8 @@ export default function AdminPortfolios() {
   };
 
   const handleMoveDown = (index: number) => {
-    if (!items || index === items.length - 1) return;
-    const newList = [...items];
+    if (!sortedItems || index === sortedItems.length - 1) return;
+    const newList = [...sortedItems];
     [newList[index], newList[index + 1]] = [newList[index + 1], newList[index]];
     const updates = newList.map((it, i) => ({ id: it.id, order_index: i }));
     queryClient.setQueryData(['portfolios'], newList.map((it, i) => ({ ...it, order_index: i })));
@@ -367,7 +397,7 @@ export default function AdminPortfolios() {
       role: '',
       timeline: '',
       is_featured: false,
-      order_index: items?.length || 0,
+      order_index: sortedItems?.length || 0,
     });
     setIsDialogOpen(true);
   };
@@ -418,21 +448,55 @@ export default function AdminPortfolios() {
               Tarik ikon titik 6 di sebelah kiri untuk mengatur urutan karya secara fleksibel (Drag & Drop).
             </p>
           </div>
-          <Button onClick={handleAdd}>
-            <Plus className="w-4 h-4 mr-2" />
-            Tambah Karya
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            <Button
+              variant="outline"
+              onClick={handleNormalizeOrders}
+              disabled={reorderMutation.isPending || !sortedItems.length}
+              title="Beri nomor urut rapi (0, 1, 2...) ke seluruh portfolio agar sinkron 100% dengan publik"
+            >
+              <RefreshCw className={`w-4 h-4 mr-2 ${reorderMutation.isPending ? 'animate-spin' : ''}`} />
+              Rapikan Urutan
+            </Button>
+            <Button onClick={handleAdd}>
+              <Plus className="w-4 h-4 mr-2" />
+              Tambah Karya
+            </Button>
+          </div>
         </div>
 
+        {hasDuplicateOrders && (
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-amber-700 dark:text-amber-300">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-5 h-5 text-amber-500 shrink-0" />
+              <div className="text-xs sm:text-sm">
+                <span className="font-semibold">Perhatian: Terdeteksi nomor urut kembar (misal: beberapa item masih Order 0).</span>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Klik tombol <b>"Rapikan Urutan Sekarang"</b> agar database diberi nomor urut unik (0, 1, 2...) sehingga tampilan publik 100% konsisten dengan admin.
+                </p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-amber-500/40 hover:bg-amber-500/20 text-xs shrink-0 self-end sm:self-auto"
+              onClick={handleNormalizeOrders}
+              disabled={reorderMutation.isPending}
+            >
+              {reorderMutation.isPending ? 'Menyinkronkan...' : 'Rapikan Urutan Sekarang'}
+            </Button>
+          </div>
+        )}
+
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={items?.map(i => i.id) || []} strategy={verticalListSortingStrategy}>
+          <SortableContext items={sortedItems.map(i => i.id)} strategy={verticalListSortingStrategy}>
             <ul className="space-y-3">
-              {items?.map((item, index) => (
+              {sortedItems.map((item, index) => (
                 <SortablePortfolioItem
                   key={item.id}
                   item={item}
                   index={index}
-                  totalItems={items.length}
+                  totalItems={sortedItems.length}
                   onToggleFeatured={it => toggleFeaturedMutation.mutate({ id: it.id, is_featured: !it.is_featured })}
                   onToggleActive={it => toggleActiveMutation.mutate({ id: it.id, is_active: !it.is_active })}
                   onMoveUp={handleMoveUp}
