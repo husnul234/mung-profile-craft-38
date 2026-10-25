@@ -9,7 +9,10 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, Star } from 'lucide-react';
+import { ArrowUp, ArrowDown, Plus, Pencil, Trash2, ExternalLink, Star, GripVertical } from 'lucide-react';
+import { DndContext, closestCenter, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -60,9 +63,123 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
+interface SortablePortfolioItemProps {
+  item: Portfolio;
+  index: number;
+  totalItems: number;
+  onToggleFeatured: (item: Portfolio) => void;
+  onToggleActive: (item: Portfolio) => void;
+  onMoveUp: (index: number) => void;
+  onMoveDown: (index: number) => void;
+  onEdit: (item: Portfolio) => void;
+  onDelete: (item: Portfolio) => void;
+  getCategoryLabel: (category: string) => string;
+  getTypeLabel: (type: string) => string;
+}
+
+const SortablePortfolioItem = ({
+  item,
+  index,
+  totalItems,
+  onToggleFeatured,
+  onToggleActive,
+  onMoveUp,
+  onMoveDown,
+  onEdit,
+  onDelete,
+  getCategoryLabel,
+  getTypeLabel,
+}: SortablePortfolioItemProps) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.id,
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 50 : undefined,
+  };
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={`border border-border bg-card rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:shadow-sm ${
+        !item.is_active ? 'opacity-60 bg-muted/30' : ''
+      } ${isDragging ? 'opacity-85 ring-2 ring-primary shadow-xl bg-accent/20' : ''}`}
+    >
+      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+        {/* Drag Handle */}
+        <button
+          {...attributes}
+          {...listeners}
+          type="button"
+          className="cursor-grab active:cursor-grabbing text-muted-foreground/60 hover:text-foreground touch-none p-1.5 -ml-1 rounded hover:bg-muted/80 transition-colors shrink-0"
+          title="Tahan & geser untuk memindahkan urutan"
+        >
+          <GripVertical className="w-5 h-5" />
+        </button>
+
+        {item.image_url && (
+          <div className="w-12 h-12 rounded-lg overflow-hidden border bg-muted shrink-0 hidden sm:block">
+            <img src={item.image_url} alt={item.title} className="w-full h-full object-cover" />
+          </div>
+        )}
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap mb-1">
+            {item.is_featured && <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />}
+            <p className="font-semibold text-sm break-words">{item.title}</p>
+          </div>
+          {item.description && <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>}
+          <div className="flex items-center gap-2 mt-2 flex-wrap">
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${categoryColors[item.category] || ''}`}>
+              {getCategoryLabel(item.category)}
+            </span>
+            <Badge variant="outline" className="text-[10px]">{getTypeLabel(item.type)}</Badge>
+            {item.tags?.map(tag => (
+              <Badge key={tag} variant="secondary" className="text-[10px]">{tag}</Badge>
+            ))}
+          </div>
+          {item.url && (
+            <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 break-all inline-flex items-center gap-1 hover:underline">
+              {item.url} <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+          )}
+          <p className="text-xs text-muted-foreground mt-1">
+            Order: {item.order_index} • {item.is_active ? 'Aktif' : 'Nonaktif'}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-2 shrink-0 flex-wrap sm:flex-nowrap pl-8 sm:pl-0">
+        <Button variant="outline" size="sm" className="text-xs hidden md:flex" onClick={() => onToggleFeatured(item)}>
+          {item.is_featured ? 'Hapus Unggulan' : 'Jadikan Unggulan'}
+        </Button>
+        <Button variant="outline" size="sm" className="text-xs" onClick={() => onToggleActive(item)}>
+          {item.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+        </Button>
+        <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onMoveUp(index)} disabled={index === 0} title="Geser ke atas">
+          <ArrowUp className="w-4 h-4" />
+        </Button>
+        <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onMoveDown(index)} disabled={index === totalItems - 1} title="Geser ke bawah">
+          <ArrowDown className="w-4 h-4" />
+        </Button>
+        <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => onEdit(item)} title="Edit karya">
+          <Pencil className="w-4 h-4" />
+        </Button>
+        <Button variant="destructive" size="icon" className="h-8 w-8 shrink-0" onClick={() => onDelete(item)} title="Hapus karya">
+          <Trash2 className="w-4 h-4" />
+        </Button>
+      </div>
+    </li>
+  );
+};
+
 export default function AdminPortfolios() {
   const { data: items, isLoading, error } = usePortfolios();
   const queryClient = useQueryClient();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Portfolio | null>(null);
@@ -92,7 +209,7 @@ export default function AdminPortfolios() {
         role: formData.role || null,
         timeline: formData.timeline || null,
         is_featured: formData.is_featured,
-        order_index: formData.order_index,
+        order_index: formData.order_index ?? (items?.length || 0),
         is_active: true,
       };
 
@@ -186,17 +303,72 @@ export default function AdminPortfolios() {
   });
 
   const reorderMutation = useMutation({
-    mutationFn: async ({ id, newOrder }: { id: string; newOrder: number }) => {
-      const { error } = await supabase.from('portfolios' as any).update({ order_index: newOrder }).eq('id', id);
-      if (error) throw error;
+    mutationFn: async (newList: { id: string; order_index: number }[]) => {
+      await Promise.all(
+        newList.map(({ id, order_index }) =>
+          supabase.from('portfolios' as any).update({ order_index }).eq('id', id)
+        )
+      );
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['portfolios'] }),
-    onError: (error: any) => toast.error(`Gagal: ${error.message}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['portfolios'] });
+      toast.success('Urutan portfolio berhasil diperbarui!');
+    },
+    onError: (error: any) => toast.error(`Gagal mengubah urutan: ${error.message}`),
   });
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || !items) return;
+    const oldIndex = items.findIndex(a => a.id === active.id);
+    const newIndex = items.findIndex(a => a.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const newList = [...items];
+    const [moved] = newList.splice(oldIndex, 1);
+    newList.splice(newIndex, 0, moved);
+
+    const updates = newList.map((item, idx) => ({ id: item.id, order_index: idx }));
+    queryClient.setQueryData(['portfolios'], newList.map((item, idx) => ({ ...item, order_index: idx })));
+    reorderMutation.mutate(updates);
+  };
+
+  const handleMoveUp = (index: number) => {
+    if (index === 0 || !items) return;
+    const newList = [...items];
+    [newList[index - 1], newList[index]] = [newList[index], newList[index - 1]];
+    const updates = newList.map((it, i) => ({ id: it.id, order_index: i }));
+    queryClient.setQueryData(['portfolios'], newList.map((it, i) => ({ ...it, order_index: i })));
+    reorderMutation.mutate(updates);
+  };
+
+  const handleMoveDown = (index: number) => {
+    if (!items || index === items.length - 1) return;
+    const newList = [...items];
+    [newList[index], newList[index + 1]] = [newList[index + 1], newList[index]];
+    const updates = newList.map((it, i) => ({ id: it.id, order_index: i }));
+    queryClient.setQueryData(['portfolios'], newList.map((it, i) => ({ ...it, order_index: i })));
+    reorderMutation.mutate(updates);
+  };
 
   const handleAdd = () => {
     setEditingItem(null);
-    reset({ title: '', slug: '', description: '', content: '', url: '', image_url: '', gallery: '', category: 'personal', type: 'other', tags: '', client_name: '', role: '', timeline: '', is_featured: false, order_index: 0 });
+    reset({
+      title: '',
+      slug: '',
+      description: '',
+      content: '',
+      url: '',
+      image_url: '',
+      gallery: '',
+      category: 'personal',
+      type: 'other',
+      tags: '',
+      client_name: '',
+      role: '',
+      timeline: '',
+      is_featured: false,
+      order_index: items?.length || 0,
+    });
     setIsDialogOpen(true);
   };
 
@@ -222,20 +394,6 @@ export default function AdminPortfolios() {
     setIsDialogOpen(true);
   };
 
-  const handleMoveUp = (item: Portfolio, index: number) => {
-    if (index === 0 || !items) return;
-    const prev = items[index - 1];
-    reorderMutation.mutate({ id: item.id, newOrder: prev.order_index });
-    reorderMutation.mutate({ id: prev.id, newOrder: item.order_index });
-  };
-
-  const handleMoveDown = (item: Portfolio, index: number) => {
-    if (!items || index === items.length - 1) return;
-    const next = items[index + 1];
-    reorderMutation.mutate({ id: item.id, newOrder: next.order_index });
-    reorderMutation.mutate({ id: next.id, newOrder: item.order_index });
-  };
-
   const onSubmit = (data: FormData) => {
     if (editingItem) {
       updateMutation.mutate({ id: editingItem.id, formData: data });
@@ -253,64 +411,41 @@ export default function AdminPortfolios() {
       {error && <p className="text-destructive">Gagal memuat portfolio.</p>}
 
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h2 className="text-lg font-semibold">Daftar Portfolio</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Daftar Portfolio</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Tarik ikon titik 6 di sebelah kiri untuk mengatur urutan karya secara fleksibel (Drag & Drop).
+            </p>
+          </div>
           <Button onClick={handleAdd}>
             <Plus className="w-4 h-4 mr-2" />
             Tambah Karya
           </Button>
         </div>
 
-        <ul className="space-y-3 overflow-hidden">
-          {items?.map((item, index) => (
-            <li key={item.id} className={`border border-border bg-card rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:shadow-sm ${!item.is_active ? 'opacity-50' : ''}`}>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  {item.is_featured && <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />}
-                  <p className="font-semibold text-sm break-words">{item.title}</p>
-                </div>
-                {item.description && <p className="text-xs text-muted-foreground mt-1 break-words">{item.description}</p>}
-                <div className="flex items-center gap-2 mt-2 flex-wrap">
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${categoryColors[item.category] || ''}`}>
-                    {getCategoryLabel(item.category)}
-                  </span>
-                  <Badge variant="outline" className="text-[10px]">{getTypeLabel(item.type)}</Badge>
-                  {item.tags?.map(tag => (
-                    <Badge key={tag} variant="secondary" className="text-[10px]">{tag}</Badge>
-                  ))}
-                </div>
-                {item.url && (
-                  <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 break-all inline-flex items-center gap-1 hover:underline">
-                    {item.url} <ExternalLink className="w-3 h-3 shrink-0" />
-                  </a>
-                )}
-                <p className="text-xs text-muted-foreground mt-1">
-                  Order: {item.order_index} • {item.is_active ? 'Aktif' : 'Nonaktif'}
-                </p>
-              </div>
-              <div className="flex items-center justify-end gap-2 shrink-0 flex-wrap sm:flex-nowrap">
-                <Button variant="outline" size="sm" className="text-xs hidden md:flex" onClick={() => toggleFeaturedMutation.mutate({ id: item.id, is_featured: !item.is_featured })}>
-                  {item.is_featured ? 'Hapus Unggulan' : 'Jadikan Unggulan'}
-                </Button>
-                <Button variant="outline" size="sm" className="text-xs" onClick={() => toggleActiveMutation.mutate({ id: item.id, is_active: !item.is_active })}>
-                  {item.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                </Button>
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveUp(item, index)} disabled={index === 0}>
-                  <ArrowUp className="w-4 h-4" />
-                </Button>
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleMoveDown(item, index)} disabled={!items || index === items.length - 1}>
-                  <ArrowDown className="w-4 h-4" />
-                </Button>
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleEdit(item)}>
-                  <Pencil className="w-4 h-4" />
-                </Button>
-                <Button variant="destructive" size="icon" className="h-8 w-8 shrink-0" onClick={() => setDeleteItem(item)}>
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={items?.map(i => i.id) || []} strategy={verticalListSortingStrategy}>
+            <ul className="space-y-3">
+              {items?.map((item, index) => (
+                <SortablePortfolioItem
+                  key={item.id}
+                  item={item}
+                  index={index}
+                  totalItems={items.length}
+                  onToggleFeatured={it => toggleFeaturedMutation.mutate({ id: it.id, is_featured: !it.is_featured })}
+                  onToggleActive={it => toggleActiveMutation.mutate({ id: it.id, is_active: !it.is_active })}
+                  onMoveUp={handleMoveUp}
+                  onMoveDown={handleMoveDown}
+                  onEdit={handleEdit}
+                  onDelete={it => setDeleteItem(it)}
+                  getCategoryLabel={getCategoryLabel}
+                  getTypeLabel={getTypeLabel}
+                />
+              ))}
+            </ul>
+          </SortableContext>
+        </DndContext>
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
