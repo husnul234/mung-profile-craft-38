@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { isReservedSlug } from '@/lib/reservedSlugs';
 
 export interface MemberHtmlPage {
   id: string;
@@ -115,9 +116,13 @@ export function useMemberHtmlPages(userId: string | undefined) {
   const createPage = async (title: string): Promise<MemberHtmlPage | null> => {
     if (!userId) return null;
     let slug = slugify(title);
+    if (isReservedSlug(slug)) {
+      slug = `${slug}-page`;
+    }
     // ensure uniqueness by suffix
     for (let i = 0; i < 5; i++) {
       const testSlug = i === 0 ? slug : `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+      if (isReservedSlug(testSlug)) continue;
       const { data: existing } = await supabase
         .from('member_html_pages')
         .select('id')

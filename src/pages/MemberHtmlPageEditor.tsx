@@ -20,6 +20,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import type { MemberHtmlPage } from '@/hooks/useMemberHtmlPages';
 import { slugify } from '@/hooks/useMemberHtmlPages';
+import { isReservedSlug } from '@/lib/reservedSlugs';
 
 type Viewport = 'mobile' | 'tablet' | 'desktop';
 
@@ -81,7 +82,7 @@ export default function MemberHtmlPageEditor() {
   const previewDoc = useMemo(() => content, [content]);
 
   const publicUrl = useMemo(
-    () => (page ? `${window.location.origin}/p/${slug}` : ''),
+    () => (page ? `${window.location.origin}/${slug}` : ''),
     [page, slug]
   );
 
@@ -91,9 +92,20 @@ export default function MemberHtmlPageEditor() {
     if (!page || !user) return;
     setSaving(true);
 
+    const newSlug = slugify(slug || title);
+    if (isReservedSlug(newSlug)) {
+      setSaving(false);
+      toast({
+        title: 'Slug tidak bisa digunakan',
+        description: `Slug "${newSlug}" adalah rute sistem yang dilindungi. Silakan gunakan slug lain.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
     const patch: Partial<MemberHtmlPage> = {
       title: title.trim() || 'Untitled',
-      slug: slugify(slug || title),
+      slug: newSlug,
       html_content: content,
     };
     if (opts?.publish) patch.is_published = true;
@@ -177,7 +189,7 @@ export default function MemberHtmlPageEditor() {
                 <div>
                   <Label htmlFor="slug" className="text-xs">URL Slug</Label>
                   <div className="flex items-center gap-1">
-                    <span className="text-xs text-muted-foreground shrink-0">/p/</span>
+                    <span className="text-xs text-muted-foreground shrink-0 font-mono">/</span>
                     <Input
                       id="slug"
                       value={slug}

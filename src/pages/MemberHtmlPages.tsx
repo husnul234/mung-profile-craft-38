@@ -49,7 +49,7 @@ export default function MemberHtmlPages() {
   };
 
   const copyPublicUrl = (slug: string) => {
-    const url = `${window.location.origin}/p/${slug}`;
+    const url = `${window.location.origin}/${slug}`;
     navigator.clipboard.writeText(url);
     toast({ title: 'Link disalin!', description: url });
   };
@@ -151,7 +151,7 @@ export default function MemberHtmlPages() {
                     <div className="min-w-0 flex-1">
                       <CardTitle className="text-lg truncate">{page.title}</CardTitle>
                       <p className="text-xs text-muted-foreground mt-1 font-mono truncate">
-                        /p/{page.slug}
+                        /{page.slug}
                       </p>
                     </div>
                     {page.is_published ? (
@@ -179,7 +179,7 @@ export default function MemberHtmlPages() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => window.open(`/p/${page.slug}`, '_blank')}
+                            onClick={() => window.open(`/${page.slug}`, '_blank')}
                             title="Buka halaman publik"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -230,7 +230,7 @@ export default function MemberHtmlPages() {
           <CardContent className="pt-6">
             <p className="text-xs text-muted-foreground">
               💡 <strong>Info:</strong> Editor HTML + live preview + tombol Publish tersedia setelah kamu klik "Edit" pada halaman.
-              URL publik: <code className="font-mono">pakhusnul.id/p/[slug]</code>
+              URL publik: <code className="font-mono">pakhusnul.id/[slug]</code>
             </p>
           </CardContent>
         </Card>

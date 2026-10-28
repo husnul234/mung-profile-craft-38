@@ -54,6 +54,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { slugify, type MemberHtmlPage } from '@/hooks/useMemberHtmlPages';
+import { isReservedSlug } from '@/lib/reservedSlugs';
 
 const DEFAULT_HTML = `<!DOCTYPE html>
 <html lang="id">
@@ -216,8 +217,12 @@ export default function AdminHtmlPages() {
     setCreating(true);
     try {
       let slug = slugify(newTitle);
+      if (isReservedSlug(slug)) {
+        slug = `${slug}-page`;
+      }
       for (let i = 0; i < 5; i++) {
         const testSlug = i === 0 ? slug : `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+        if (isReservedSlug(testSlug)) continue;
         const { data: existing } = await supabase
           .from('member_html_pages')
           .select('id')
@@ -320,7 +325,7 @@ export default function AdminHtmlPages() {
 
       if (error) throw error;
 
-      toast.success(`Halaman diduplikasi sebagai draft: /p/${finalSlug}`);
+      toast.success(`Halaman diduplikasi sebagai draft: /${finalSlug}`);
       await fetchPages();
     } catch (err: any) {
       toast.error(`Gagal menduplikasi halaman: ${err.message}`);
@@ -352,7 +357,7 @@ export default function AdminHtmlPages() {
   };
 
   const copyPublicUrl = (slug: string) => {
-    const url = `${window.location.origin}/p/${slug}`;
+    const url = `${window.location.origin}/${slug}`;
     navigator.clipboard.writeText(url);
     toast.success('Link halaman berhasil disalin ke clipboard!', {
       description: url,
@@ -549,17 +554,17 @@ export default function AdminHtmlPages() {
                   ) : (
                     <div className="flex flex-col items-center justify-center gap-1.5 text-muted-foreground/40">
                       <FileCode2 className="w-10 h-10" />
-                      <span className="text-[11px] font-mono">/p/{page.slug}</span>
+                      <span className="text-[11px] font-mono">/{page.slug}</span>
                     </div>
                   )}
 
                   {/* Clickable link directly over preview */}
                   <a
-                    href={`/p/${page.slug}`}
+                    href={`/${page.slug}`}
                     target="_blank"
                     rel="noreferrer"
                     className="absolute inset-0 z-10"
-                    title={`Buka /p/${page.slug}`}
+                    title={`Buka /${page.slug}`}
                   />
                 </div>
 
@@ -585,7 +590,7 @@ export default function AdminHtmlPages() {
                     </div>
 
                     <p className="font-mono text-xs text-muted-foreground truncate">
-                      /p/{page.slug}
+                      /{page.slug}
                     </p>
 
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
@@ -648,7 +653,7 @@ export default function AdminHtmlPages() {
                         asChild
                         title="Buka Halaman"
                       >
-                        <a href={`/p/${page.slug}`} target="_blank" rel="noreferrer">
+                        <a href={`/${page.slug}`} target="_blank" rel="noreferrer">
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       </Button>
@@ -723,7 +728,7 @@ export default function AdminHtmlPages() {
 
                   {/* Slug */}
                   <div className="w-full sm:w-auto font-mono text-xs text-muted-foreground truncate">
-                    /p/{page.slug}
+                    /{page.slug}
                   </div>
 
                   {/* Meta / Owner */}
@@ -784,7 +789,7 @@ export default function AdminHtmlPages() {
                       asChild
                       title="Buka di Tab Baru"
                     >
-                      <a href={`/p/${page.slug}`} target="_blank" rel="noreferrer">
+                      <a href={`/${page.slug}`} target="_blank" rel="noreferrer">
                         <ExternalLink className="w-4 h-4" />
                       </a>
                     </Button>
@@ -906,7 +911,7 @@ export default function AdminHtmlPages() {
             <AlertDialogHeader>
               <AlertDialogTitle>Hapus HTML Page?</AlertDialogTitle>
               <AlertDialogDescription>
-                Halaman <strong>"{deleteTarget?.title}"</strong> (<code>/p/{deleteTarget?.slug}</code>) akan
+                Halaman <strong>"{deleteTarget?.title}"</strong> (<code>/{deleteTarget?.slug}</code>) akan
                 dihapus permanen dan link publiknya tidak akan bisa diakses lagi.
               </AlertDialogDescription>
             </AlertDialogHeader>

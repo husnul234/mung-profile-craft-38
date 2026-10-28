@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import NotFound from './NotFound';
+import { isReservedSlug } from '@/lib/reservedSlugs';
 
 export default function PublicHtmlPage() {
   const { slug } = useParams<{ slug: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [state, setState] = useState<'loading' | 'notfound' | 'ok'>('loading');
   const [html, setHtml] = useState('');
   const [title, setTitle] = useState('');
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || isReservedSlug(slug)) {
+      setState('notfound');
+      return;
+    }
+
     (async () => {
       const { data, error } = await supabase
         .from('member_html_pages')
@@ -27,12 +35,17 @@ export default function PublicHtmlPage() {
       setState('ok');
       document.title = `${data.title} · pakhusnul.id`;
 
+      // If user came via legacy /p/:slug, seamlessly update URL to /:slug
+      if (location.pathname.startsWith('/p/')) {
+        navigate(`/${slug}`, { replace: true });
+      }
+
       // fire-and-forget view increment via secure RPC
       supabase
         .rpc('increment_html_page_views', { p_page_id: data.id })
         .then(() => {});
     })();
-  }, [slug]);
+  }, [slug, location.pathname, navigate]);
 
   if (state === 'loading') {
     return (
@@ -43,13 +56,7 @@ export default function PublicHtmlPage() {
   }
 
   if (state === 'notfound') {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-center px-4">
-        <h1 className="text-3xl font-bold mb-2">404</h1>
-        <p className="text-muted-foreground">Halaman tidak ditemukan atau belum dipublish.</p>
-        <a href="/" className="mt-4 text-primary underline">Kembali ke pakhusnul.id</a>
-      </div>
-    );
+    return <NotFound />;
   }
 
   return (

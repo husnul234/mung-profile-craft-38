@@ -166,6 +166,9 @@ const App = () => (
             <Route path="/member/pages/:id/edit" element={<MemberRoute><MemberHtmlPageEditor /></MemberRoute>} />
             <Route path="/member/subscription" element={<MemberRoute><MemberSubscription /></MemberRoute>} />
 
+            {/* Public Dynamic HTML Page (Root-level slug: pakhusnul.id/:slug) */}
+            <Route path="/:slug" element={<PublicHtmlPage />} />
+
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
