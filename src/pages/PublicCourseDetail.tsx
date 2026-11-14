@@ -7,6 +7,8 @@ import {
   useLmsLessons,
   useMyEnrollments,
   useCourseEnrollmentCount,
+  DEFAULT_COURSE_KEY_POINTS,
+  DEFAULT_COURSE_TARGET_AUDIENCE,
   type LmsLesson,
   type LmsModule
 } from '@/hooks/useLms';
@@ -185,28 +187,13 @@ export default function PublicCourseDetail() {
   const hasDiscount = (course.original_price ?? 0) > (course.price ?? 0);
   const isFree = !course.price || course.price === 0;
 
-  // Default key points fallback if not set in DB
-  const defaultKeyPoints = [
-    'Panduan langkah demi langkah dari nol hingga project selesai',
-    'Materi praktis berorientasi hasil yang bisa langsung dipraktekkan',
-    'Studi kasus nyata relevan untuk guru, pendidik & digital creator',
-    'Akses seumur hidup ke seluruh modul dan pembaruan materi',
-    'Dukungan grup diskusi & konsultasi langsung'
-  ];
-
   const keyPoints = (course.key_points && course.key_points.length > 0)
     ? course.key_points
-    : defaultKeyPoints;
-
-  const defaultAudience = [
-    'Guru, Dosen, dan Pendidik yang ingin mengadopsi AI & No-Code untuk kegiatan belajar mengajar',
-    'Pemula tanpa latar belakang coding yang ingin membuat aplikasi web mandiri',
-    'Digital Creator, Freelancer, dan EduTech Enthusiast yang ingin mengotomatiskan workflow'
-  ];
+    : DEFAULT_COURSE_KEY_POINTS;
 
   const targetAudience = (course.target_audience && course.target_audience.length > 0)
     ? course.target_audience
-    : defaultAudience;
+    : DEFAULT_COURSE_TARGET_AUDIENCE;
 
   return (
     <PublicLayout>

@@ -2,6 +2,20 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
+export const DEFAULT_COURSE_KEY_POINTS = [
+  'Panduan langkah demi langkah dari nol hingga project selesai',
+  'Materi praktis berorientasi hasil yang bisa langsung dipraktekkan',
+  'Studi kasus nyata relevan untuk guru, pendidik & digital creator',
+  'Akses seumur hidup ke seluruh modul dan pembaruan materi',
+  'Dukungan grup diskusi & konsultasi langsung'
+];
+
+export const DEFAULT_COURSE_TARGET_AUDIENCE = [
+  'Guru, Dosen, dan Pendidik yang ingin mengadopsi AI & No-Code untuk kegiatan belajar mengajar',
+  'Pemula tanpa latar belakang coding yang ingin membuat aplikasi web mandiri',
+  'Digital Creator, Freelancer, dan EduTech Enthusiast yang ingin mengotomatiskan workflow'
+];
+
 export interface LmsCourse {
   id: string;
   title: string;

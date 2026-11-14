@@ -5,8 +5,11 @@ import {
   useLmsCourses,
   useLmsCourseMutations,
   slugifyCourse,
+  DEFAULT_COURSE_KEY_POINTS,
+  DEFAULT_COURSE_TARGET_AUDIENCE,
   type LmsCourse
 } from '@/hooks/useLms';
+import { CourseArrayFieldEditor } from '@/components/lms/CourseArrayFieldEditor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -30,10 +33,19 @@ const AdminLmsCourses = () => {
 
   const save = () => {
     if (!dialog.course?.title) return;
+    const payload = {
+      ...dialog.course,
+      key_points: Array.isArray(dialog.course.key_points)
+        ? dialog.course.key_points.map((s: string) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
+        : [],
+      target_audience: Array.isArray(dialog.course.target_audience)
+        ? dialog.course.target_audience.map((s: string) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
+        : [],
+    };
     if (dialog.course.id) {
-      update.mutate(dialog.course as any);
+      update.mutate(payload as any);
     } else {
-      create.mutate(dialog.course);
+      create.mutate(payload);
     }
     setDialog({ open: false, course: null });
   };
@@ -89,7 +101,7 @@ const AdminLmsCourses = () => {
                     <p className="text-sm text-muted-foreground line-clamp-2 min-h-[40px]">{c.description || 'Tidak ada deskripsi'}</p>
                   </div>
                 </div>
-                
+
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 border-t">
                   <div className="flex items-center gap-2">
                     <Button variant="default" size="sm" onClick={() => navigate('/admin/lms/' + c.id)}>
@@ -124,11 +136,11 @@ const AdminLmsCourses = () => {
 
       {/* Course Dialog */}
       <Dialog open={dialog.open} onOpenChange={(o) => { if (!o) setDialog({ open: false, course: null }); }}>
-        <DialogContent>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{dialog.course?.id ? 'Edit Metadata' : 'Tambah'} Kursus</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div><Label>Judul Kursus</Label><Input value={dialog.course?.title || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, title: e.target.value } }))} placeholder="Misal: Mahir Copywriting 101" /></div>
-            
+
             {/* Custom URL Slug */}
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -171,7 +183,7 @@ const AdminLmsCourses = () => {
             </div>
 
             <div><Label>Deskripsi Singkat</Label><Textarea value={dialog.course?.description || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, description: e.target.value } }))} rows={3} /></div>
-            
+
             <div className="grid grid-cols-2 gap-4">
               <div><Label>Estimasi Durasi</Label><Input value={dialog.course?.estimated_duration || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, estimated_duration: e.target.value } }))} placeholder="Misal: 2 Jam" /></div>
               <div><Label>Level / Tingkat</Label><Input value={dialog.course?.level || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, level: e.target.value } }))} placeholder="Misal: Pemula" /></div>
@@ -186,6 +198,28 @@ const AdminLmsCourses = () => {
               <div><Label>Harga Coret / Normal (Rp)</Label><Input type="number" value={dialog.course?.original_price ?? ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, original_price: e.target.value ? parseFloat(e.target.value) : null } }))} placeholder="Misal: 890000" /></div>
               <div><Label>Harga Promo / Jual (Rp)</Label><Input type="number" value={dialog.course?.price ?? ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, price: e.target.value ? parseFloat(e.target.value) : 0 } }))} placeholder="0 untuk Gratis" /></div>
             </div>
+
+            {/* Key Points / Kemampuan yang Didapat */}
+            <CourseArrayFieldEditor
+              title="Key Points & Kemampuan yang Didapat"
+              subtitle="Fokus praktis yang akan dikuasai siswa setelah menyelesaikan kelas ini (tampil di tab Tentang Kelas)."
+              items={dialog.course?.key_points}
+              defaultItems={DEFAULT_COURSE_KEY_POINTS}
+              placeholder="Contoh: Panduan langkah demi langkah dari nol hingga project selesai"
+              onChange={items => setDialog(p => ({ ...p, course: { ...p.course!, key_points: items } }))}
+              itemLabel="Poin Kemampuan"
+            />
+
+            {/* Kelas Ini Dirancang Untuk (Target Audience) */}
+            <CourseArrayFieldEditor
+              title="Kelas Ini Dirancang Untuk (Target Audience)"
+              subtitle="Kelompok sasaran yang paling optimal mendapatkan manfaat dari materi ini (tampil di tab Tentang Kelas)."
+              items={dialog.course?.target_audience}
+              defaultItems={DEFAULT_COURSE_TARGET_AUDIENCE}
+              placeholder="Contoh: Guru, Dosen, dan Pendidik yang ingin mengadopsi AI"
+              onChange={items => setDialog(p => ({ ...p, course: { ...p.course!, target_audience: items } }))}
+              itemLabel="Sasaran Peserta"
+            />
 
             <div><Label>URL Video Trailer / Demo (YouTube)</Label><Input value={dialog.course?.trailer_video_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, trailer_video_url: e.target.value } }))} placeholder="https://youtube.com/watch?v=..." /></div>
             <div><Label>URL Gambar Cover (opsional)</Label><Input value={dialog.course?.image_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, image_url: e.target.value } }))} placeholder="https://..." /></div>
