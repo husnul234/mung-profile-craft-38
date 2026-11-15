@@ -251,7 +251,7 @@ export default function AdminHtmlPages() {
       setNewTitle('');
       setCreateOpen(false);
       toast.success('Halaman HTML berhasil dibuat!');
-      navigate(`/member/pages/${(data as any).id}/edit`);
+      navigate(`/admin/html-pages/${(data as any).id}/edit`);
     } catch (err: any) {
       toast.error(`Gagal membuat halaman: ${err.message}`);
     } finally {
@@ -575,7 +575,7 @@ export default function AdminHtmlPages() {
                       <h3
                         className="font-bold text-sm sm:text-base text-foreground line-clamp-1 group-hover:text-primary transition-colors cursor-pointer"
                         title={page.title}
-                        onClick={() => navigate(`/member/pages/${page.id}/edit`)}
+                        onClick={() => navigate(`/admin/html-pages/${page.id}/edit`)}
                       >
                         {page.title}
                       </h3>
@@ -663,7 +663,7 @@ export default function AdminHtmlPages() {
                         size="icon"
                         variant="ghost"
                         className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                        onClick={() => navigate(`/member/pages/${page.id}/edit`)}
+                        onClick={() => navigate(`/admin/html-pages/${page.id}/edit`)}
                         title="Edit Halaman"
                       >
                         <Edit className="w-4 h-4" />
@@ -798,7 +798,7 @@ export default function AdminHtmlPages() {
                       size="icon"
                       variant="ghost"
                       className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                      onClick={() => navigate(`/member/pages/${page.id}/edit`)}
+                      onClick={() => navigate(`/admin/html-pages/${page.id}/edit`)}
                       title="Edit Halaman"
                     >
                       <Edit className="w-4 h-4" />

@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
+import { useAdmin } from '@/hooks/useAdmin';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video, CreditCard, Github, Bot } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video, CreditCard, Github, Bot, Shield, ShieldCheck } from 'lucide-react';
 import { SubscriptionBanner } from './SubscriptionBanner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
@@ -50,7 +51,7 @@ const groups = [
   },
 ];
 
-function MemberSidebar() {
+function MemberSidebar({ isAdmin }: { isAdmin: boolean }) {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
   const location = useLocation();
@@ -59,6 +60,23 @@ function MemberSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarContent>
+        {isAdmin && (
+          <SidebarGroup className="bg-primary/5 rounded-lg mx-2 mt-2 mb-1 border border-primary/20">
+            {!collapsed && <SidebarGroupLabel className="text-primary font-bold text-xs uppercase tracking-wider">Akses Admin</SidebarGroupLabel>}
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild className="text-primary hover:text-primary hover:bg-primary/10 font-semibold">
+                    <NavLink to="/admin/dashboard" className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 shrink-0 text-primary" />
+                      {!collapsed && <span>Panel Admin</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
         {groups.map(group => (
           <SidebarGroup key={group.label}>
             {!collapsed && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
@@ -85,6 +103,7 @@ function MemberSidebar() {
 
 export function MemberLayout({ children }: { children: React.ReactNode }) {
   const { user, profile, loading, logout } = useMemberAuth();
+  const { isAdmin } = useAdmin();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -107,7 +126,7 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
-        <MemberSidebar />
+        <MemberSidebar isAdmin={isAdmin} />
         <div className="flex-1 flex flex-col min-w-0">
           <header className="h-14 border-b bg-card sticky top-0 z-40 flex items-center justify-between px-3 gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -115,6 +134,18 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
               {profile && <TierBadge tier={profile.tier as 'free' | 'premium' | 'vip'} />}
             </div>
             <div className="flex items-center gap-2 min-w-0">
+              {isAdmin && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => navigate('/admin/dashboard')}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold gap-1.5 h-8 shadow-sm"
+                  title="Kembali ke Panel Administrator"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Panel Admin</span>
+                </Button>
+              )}
               <span className="text-sm text-muted-foreground hidden sm:inline truncate max-w-[200px]">
                 <User className="w-3 h-3 inline mr-1" />
                 {profile?.full_name || user.email}

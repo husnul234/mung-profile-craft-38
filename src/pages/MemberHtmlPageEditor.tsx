@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import CodeMirror from '@uiw/react-codemirror';
 import { html as htmlLang } from '@codemirror/lang-html';
 import { MemberLayout } from '@/components/member/MemberLayout';
+import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,8 @@ const VIEWPORT_WIDTHS: Record<Viewport, string> = {
 export default function MemberHtmlPageEditor() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAdminPath = location.pathname.startsWith('/admin');
   const { user, loading: authLoading } = useMemberAuth();
   const { toast } = useToast();
 
@@ -50,23 +53,28 @@ export default function MemberHtmlPageEditor() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
-      navigate('/member/login');
+      navigate(isAdminPath ? '/admin/login' : '/member/login');
       return;
     }
     if (!id) return;
 
     (async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      let query = supabase
         .from('member_html_pages')
         .select('*')
-        .eq('id', id)
-        .eq('user_id', user.id)
-        .maybeSingle();
+        .eq('id', id);
+
+      // Jika bukan admin, hanya bisa lihat halamannya sendiri
+      if (!isAdminPath) {
+        query = query.eq('user_id', user.id);
+      }
+
+      const { data, error } = await query.maybeSingle();
 
       if (error || !data) {
         toast({ title: 'Halaman tidak ditemukan', variant: 'destructive' });
-        navigate('/member/pages');
+        navigate(isAdminPath ? '/admin/html-pages' : '/member/pages');
         return;
       }
       setPage(data as MemberHtmlPage);
@@ -76,7 +84,7 @@ export default function MemberHtmlPageEditor() {
       setIsPublished(data.is_published);
       setLoading(false);
     })();
-  }, [id, user, authLoading, navigate, toast]);
+  }, [id, user, authLoading, isAdminPath, navigate, toast]);
 
   // Update preview via srcDoc (auto)
   const previewDoc = useMemo(() => content, [content]);
@@ -141,27 +149,42 @@ export default function MemberHtmlPageEditor() {
     toast({ title: 'Link disalin!', description: publicUrl });
   };
 
+  const LayoutWrapper = ({ children }: { children: React.ReactNode }) => {
+    if (isAdminPath) {
+      return (
+        <AdminLayout title={`Edit HTML: ${title || 'Halaman'}`}>
+          {children}
+        </AdminLayout>
+      );
+    }
+    return <MemberLayout>{children}</MemberLayout>;
+  };
+
   if (loading) {
     return (
-      <MemberLayout>
+      <LayoutWrapper>
         <div className="space-y-4">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-[500px] w-full" />
         </div>
-      </MemberLayout>
+      </LayoutWrapper>
     );
   }
 
   if (!page) return null;
 
   return (
-    <MemberLayout>
+    <LayoutWrapper>
       <div className="space-y-4">
         {/* Top bar */}
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/member/pages')}>
-              <ArrowLeft className="w-4 h-4 mr-1" /> Kembali
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate(isAdminPath ? '/admin/html-pages' : '/member/pages')}
+            >
+              <ArrowLeft className="w-4 h-4 mr-1" /> {isAdminPath ? 'Kembali ke Daftar Admin' : 'Kembali'}
             </Button>
             <div className="flex items-center gap-2">
               {isPublished ? (
@@ -258,7 +281,7 @@ export default function MemberHtmlPageEditor() {
           </TabsContent>
         </Tabs>
       </div>
-    </MemberLayout>
+    </LayoutWrapper>
   );
 }
 

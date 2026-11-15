@@ -122,6 +122,7 @@ const App = () => (
             <Route path="/admin/lms/:courseId" element={<AdminRoute><AdminLmsCourseStudio /></AdminRoute>} />
             <Route path="/admin/lms-students" element={<Navigate to="/admin/members" replace />} />
             <Route path="/admin/html-pages" element={<AdminRoute><AdminHtmlPages /></AdminRoute>} />
+            <Route path="/admin/html-pages/:id/edit" element={<AdminRoute><MemberHtmlPageEditor /></AdminRoute>} />
             <Route path="/admin/html-page-limits" element={<AdminRoute><AdminHtmlPageLimits /></AdminRoute>} />
             <Route path="/admin/subscriptions" element={<AdminRoute><AdminSubscriptions /></AdminRoute>} />
 

@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Briefcase, ShoppingBag, GraduationCap, BookOpen, Bot, Video, Sparkles, AppWindow,
-  FolderOpen, Users, Moon, Sun, Youtube, Facebook, Instagram, MessageCircle, AtSign, Github,
+  FolderOpen, Users, Moon, Sun, Youtube, Facebook, Instagram, MessageCircle, AtSign, Github, ShieldCheck,
 } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useProfile } from '@/hooks/useProfile';
+import { useAdmin } from '@/hooks/useAdmin';
 import { cn } from '@/lib/utils';
 
 const NAV_GROUPS = [
@@ -49,6 +50,7 @@ export function PublicSidebar() {
   const location = useLocation();
   const { theme, setTheme } = useTheme();
   const { data: profile } = useProfile();
+  const { isAdmin } = useAdmin();
   const [clickCount, setClickCount] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -159,13 +161,23 @@ export function PublicSidebar() {
 
         {/* Footer actions */}
         <div className="border-t border-border/60 p-3 space-y-2">
-          <button
-            onClick={() => navigate('/member/login')}
-            className="w-full flex items-center gap-2.5 rounded-lg border border-primary/25 bg-primary/10 px-3 py-2.5 text-left hover:bg-primary/20 transition-colors"
-          >
-            <Users className="w-4 h-4 text-primary shrink-0" />
-            <span className="text-sm font-semibold text-foreground">Member Area</span>
-          </button>
+          {isAdmin ? (
+            <button
+              onClick={() => navigate('/admin/dashboard')}
+              className="w-full flex items-center gap-2.5 rounded-lg border border-primary/40 bg-primary/15 px-3 py-2.5 text-left hover:bg-primary/25 transition-colors"
+            >
+              <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-sm font-semibold text-foreground">Dashboard Admin</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => navigate('/member/login')}
+              className="w-full flex items-center gap-2.5 rounded-lg border border-primary/25 bg-primary/10 px-3 py-2.5 text-left hover:bg-primary/20 transition-colors"
+            >
+              <Users className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-sm font-semibold text-foreground">Member Area</span>
+            </button>
+          )}
           <button
             onClick={toggleTheme}
             className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"

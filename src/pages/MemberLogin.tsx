@@ -21,8 +21,15 @@ const MemberLogin = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) navigate('/member/dashboard');
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (session?.user) {
+        const { data: isAdmin } = await supabase.rpc('is_admin', { user_id: session.user.id });
+        if (isAdmin) {
+          navigate('/admin/dashboard', { replace: true });
+        } else {
+          navigate('/member/dashboard', { replace: true });
+        }
+      }
     });
   }, [navigate]);
 
@@ -102,9 +109,23 @@ const MemberLogin = () => {
     memberRateLimiter.reset();
     logSecurityEvent({
       type: 'AUTH_LOGIN_SUCCESS',
-      message: 'Member berhasil masuk',
+      message: 'Pengguna berhasil masuk',
       context: { email },
     });
+
+    const { data: authData } = await supabase.auth.getUser();
+    if (authData?.user) {
+      const { data: isAdmin } = await supabase.rpc('is_admin', { user_id: authData.user.id });
+      if (isAdmin) {
+        toast({
+          title: 'Login Berhasil sebagai Admin',
+          description: 'Mengarahkan ke Dashboard Admin...',
+        });
+        navigate('/admin/dashboard');
+        setLoading(false);
+        return;
+      }
+    }
 
     navigate('/member/dashboard');
     setLoading(false);
