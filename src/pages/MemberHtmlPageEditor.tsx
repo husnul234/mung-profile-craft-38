@@ -127,9 +127,15 @@ export default function MemberHtmlPageEditor() {
     setSaving(false);
 
     if (error) {
+      let desc = error.message;
+      if (error.message.includes('duplicate')) {
+        desc = 'Slug sudah dipakai, coba gunakan slug lain.';
+      } else if (error.message.includes('html_size')) {
+        desc = `Ukuran konten HTML (${Math.round(content.length / 1024)} KB) melebihi batas database (512 KB) karena terdapat gambar base64 besar. Silakan jalankan script SQL peningkatan batas 10 MB di Supabase atau kompres gambar Anda.`;
+      }
       toast({
         title: 'Gagal menyimpan',
-        description: error.message.includes('duplicate') ? 'Slug sudah dipakai, coba yang lain.' : error.message,
+        description: desc,
         variant: 'destructive',
       });
       return;
@@ -187,6 +193,19 @@ export default function MemberHtmlPageEditor() {
               <ArrowLeft className="w-4 h-4 mr-1" /> {isAdminPath ? 'Kembali ke Daftar Admin' : 'Kembali'}
             </Button>
             <div className="flex items-center gap-2">
+              <Badge
+                variant="outline"
+                className={`text-xs font-mono ${
+                  Math.round(content.length / 1024) > 500
+                    ? 'text-amber-500 border-amber-500/40 bg-amber-500/5'
+                    : 'text-muted-foreground'
+                }`}
+                title="Ukuran karakter konten HTML"
+              >
+                {Math.round(content.length / 1024) >= 1024
+                  ? `${(content.length / (1024 * 1024)).toFixed(2)} MB`
+                  : `${Math.round(content.length / 1024)} KB`}
+              </Badge>
               {isPublished ? (
                 <Badge className="bg-emerald-600"><Globe className="w-3 h-3 mr-1" /> Published</Badge>
               ) : (
