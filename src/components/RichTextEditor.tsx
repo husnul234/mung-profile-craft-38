@@ -30,8 +30,13 @@ import {
   List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
   Heading1, Heading2, Heading3, Undo, Redo,
   ImagePlus, Youtube as YoutubeIcon, Link as LinkIcon, Link2Off, Upload,
-  ExternalLink, Trash2, Check,
+  ExternalLink, Trash2, Check, Clapperboard,
 } from 'lucide-react';
+import { VideoGalleryConfig } from './video-gallery/types';
+
+const VideoGalleryModal = React.lazy(() =>
+  import('./video-gallery/VideoGalleryModal').then((m) => ({ default: m.VideoGalleryModal }))
+);
 
 interface RichTextEditorProps {
   content: string;
@@ -74,6 +79,10 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
   // 3. YouTube Embed Dialog State
   const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState('');
+
+  // 4. Video Gallery Dialog State (Anymotion Shorts/Reels Gallery)
+  const [videoGalleryOpen, setVideoGalleryOpen] = useState(false);
+  const [editingGalleryConfig, setEditingGalleryConfig] = useState<VideoGalleryConfig | null>(null);
 
   const editor = useEditor({
     extensions: [
@@ -335,6 +344,17 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
     toast.success('Video YouTube berhasil disisipkan');
   }, [editor, youtubeUrl]);
 
+  // --- Video Gallery Actions (Anymotion Shorts/Reels) ---
+  const openVideoGalleryDialog = useCallback(() => {
+    setEditingGalleryConfig(null);
+    setVideoGalleryOpen(true);
+  }, []);
+
+  const handleApplyVideoGallery = useCallback((htmlBlock: string) => {
+    if (!editor) return;
+    editor.chain().focus().insertContent(htmlBlock).run();
+  }, [editor]);
+
   if (!editor) return null;
 
   return (
@@ -411,6 +431,19 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
         <MenuButton onClick={openYoutubeDialog} title="Embed YouTube">
           <YoutubeIcon className="w-3.5 h-3.5" />
         </MenuButton>
+
+        {/* Media: Video Gallery / Carousel (Anymotion Shorts/Reels Style) */}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 px-2 text-xs gap-1.5 font-medium border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary shrink-0"
+          onClick={openVideoGalleryDialog}
+          title="Sisipkan Galeri / Carousel Video (Shorts / Reels ala Anymotion)"
+        >
+          <Clapperboard className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Galeri Video</span>
+        </Button>
 
         {/* Link Actions */}
         <MenuButton active={editor.isActive('link')} onClick={openLinkDialog} title="Tambah / Edit Link">
@@ -691,6 +724,18 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Video Gallery Modal (Anymotion Shorts/Reels Style) - Lazy Loaded */}
+      {videoGalleryOpen && (
+        <React.Suspense fallback={null}>
+          <VideoGalleryModal
+            open={videoGalleryOpen}
+            onOpenChange={setVideoGalleryOpen}
+            onSave={handleApplyVideoGallery}
+            initialConfig={editingGalleryConfig}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };
