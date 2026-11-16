@@ -15,7 +15,7 @@ export const themeGradients: Record<Theme, string> = {
 };
 
 export const useTheme = () => {
-  const [theme, setTheme] = useState<Theme>('purple');
+  const [theme, setTheme] = useState<Theme>('dark-blue');
   const [isLoading, setIsLoading] = useState(true);
 
   // Apply theme class to document
@@ -24,16 +24,20 @@ export const useTheme = () => {
     document.documentElement.classList.remove('dark', 'dark-blue', 'dark-grey', 'light-clean');
     
     // Add the appropriate theme class
-    if (themeName === 'dark-blue') {
-      document.documentElement.classList.add('dark-blue');
-    } else if (themeName === 'dark-grey') {
-      document.documentElement.classList.add('dark-grey');
-    } else if (themeName === 'light-clean') {
+    if (themeName === 'light-clean') {
       document.documentElement.classList.add('light-clean');
+    } else {
+      // All other themes are dark themes -> guarantee 'dark' class is present for Tailwind & Typography
+      document.documentElement.classList.add('dark');
+      if (themeName === 'dark-grey') {
+        document.documentElement.classList.add('dark-grey');
+      } else {
+        document.documentElement.classList.add('dark-blue');
+      }
     }
     
     // Set background gradient
-    document.body.style.background = themeGradients[themeName];
+    document.body.style.background = themeGradients[themeName] || themeGradients['dark-blue'];
   };
 
   // Load theme from database
@@ -52,11 +56,11 @@ export const useTheme = () => {
           applyThemeClass(savedTheme);
         } else {
           // Default theme
-          applyThemeClass('purple');
+          applyThemeClass('dark-blue');
         }
       } catch (error) {
         console.error('Error loading theme:', error);
-        applyThemeClass('purple');
+        applyThemeClass('dark-blue');
       } finally {
         setIsLoading(false);
       }

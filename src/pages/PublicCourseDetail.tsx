@@ -447,7 +447,7 @@ export default function PublicCourseDetail() {
               <h2 className="text-xl sm:text-2xl font-bold text-foreground">
                 Kenapa Harus Mengikuti Kelas Ini?
               </h2>
-              <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground leading-relaxed">
+              <div className="prose prose-sm sm:prose-base dark:prose-invert max-w-none text-foreground/90 prose-headings:text-foreground prose-strong:text-foreground leading-relaxed">
                 {course.description ? (
                   <p className="whitespace-pre-line text-sm sm:text-base">{course.description}</p>
                 ) : (
@@ -724,7 +724,7 @@ export default function PublicCourseDetail() {
             {/* Lesson Text / Content */}
             {previewLesson?.content && (
               <div
-                className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground pt-2 prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff]"
+                className="prose prose-sm sm:prose-base dark:prose-invert max-w-none text-foreground/90 pt-2 prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-li:text-foreground/90 prose-table:text-foreground prose-td:border-border prose-th:border-border prose-a:text-[#5B8DEF] prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-[#8bb4ff] leading-relaxed"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(previewLesson.content) }}
               />
             )}

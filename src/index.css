@@ -353,7 +353,62 @@
   border-color: hsl(var(--border));
 }
 
-/* Custom Typography Styles for Plain Text Blocks */
+/* Custom Typography Styles for Plain Text Blocks & Rich Text */
+.prose, .prose-custom {
+  --tw-prose-body: hsl(var(--foreground) / 0.9);
+  --tw-prose-headings: hsl(var(--foreground));
+  --tw-prose-lead: hsl(var(--foreground) / 0.85);
+  --tw-prose-links: #5B8DEF;
+  --tw-prose-bold: hsl(var(--foreground));
+  --tw-prose-counters: hsl(var(--muted-foreground));
+  --tw-prose-bullets: hsl(var(--muted-foreground));
+  --tw-prose-hr: hsl(var(--border));
+  --tw-prose-quotes: hsl(var(--foreground));
+  --tw-prose-quote-borders: hsl(var(--primary));
+  --tw-prose-captions: hsl(var(--muted-foreground));
+  --tw-prose-code: hsl(var(--foreground));
+  --tw-prose-pre-code: hsl(var(--foreground));
+  --tw-prose-pre-bg: hsl(var(--muted));
+  --tw-prose-th-borders: hsl(var(--border));
+  --tw-prose-td-borders: hsl(var(--border));
+  color: hsl(var(--foreground) / 0.9);
+}
+
+.prose :where(h1, h2, h3, h4, h5, h6, strong, b, th) {
+  color: hsl(var(--foreground)) !important;
+}
+
+.prose :where(p, li, td) {
+  color: hsl(var(--foreground) / 0.9);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.prose th, .prose td {
+  border-color: hsl(var(--border));
+}
+
+/* Netralkan inline style color black/dark yang ditempel dari luar (misal Google Docs / Word) pada tema gelap */
+.dark .prose [style*="color: rgb(0, 0, 0)"],
+.dark .prose [style*="color: #000000"],
+.dark .prose [style*="color: #000"],
+.dark .prose [style*="color: black"],
+.dark .prose [style*="color: rgb(17, 24, 39)"],
+.dark .prose [style*="color: rgb(34, 34, 34)"],
+.dark-blue .prose [style*="color: rgb(0, 0, 0)"],
+.dark-blue .prose [style*="color: #000000"],
+.dark-blue .prose [style*="color: #000"],
+.dark-blue .prose [style*="color: black"],
+.dark-grey .prose [style*="color: rgb(0, 0, 0)"],
+.dark-grey .prose [style*="color: #000000"],
+.dark-grey .prose [style*="color: #000"],
+.dark-grey .prose [style*="color: black"] {
+  color: hsl(var(--foreground)) !important;
+}
+
 .prose-custom h1 {
   @apply text-4xl font-bold mb-4 mt-6;
 }

@@ -72,13 +72,20 @@ import MemberSubscription from "./pages/MemberSubscription";
 import GithubRepos from "./pages/GithubRepos";
 import AdminGithubRepos from "./pages/AdminGithubRepos";
 import PublicSubscription from "./pages/PublicSubscription";
+import { useTheme } from "@/hooks/useTheme";
 
 const queryClient = new QueryClient();
+
+function ThemeInitializer() {
+  useTheme();
+  return null;
+}
 
 const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
+        <ThemeInitializer />
         <Toaster />
         <Sonner />
         <BrowserRouter>
