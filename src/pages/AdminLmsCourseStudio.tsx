@@ -323,6 +323,10 @@ export default function AdminLmsCourseStudio() {
   const { data: modules = [], isLoading: loadingModules } = useLmsModules(courseId);
   const { data: lessons = [], isLoading: loadingLessons } = useLmsLessons(courseId);
 
+  const sortedModules = useMemo(() => {
+    return [...modules].sort((a, b) => a.order_index - b.order_index);
+  }, [modules]);
+
   // Analitik & Peserta Hooks
   const { data: progressRecords = [] } = useCourseProgressAdmin(courseId);
   const { data: explicitEnrollments = [] } = useCourseEnrollmentsAdmin(courseId);
@@ -476,28 +480,88 @@ export default function AdminLmsCourseStudio() {
       const overId = String(over.id);
 
       if (activeId.startsWith('mod-') && overId.startsWith('mod-')) {
-        const oldIndex = modules.findIndex(m => 'mod-' + m.id === activeId);
-        const newIndex = modules.findIndex(m => 'mod-' + m.id === overId);
-        const newOrder = arrayMove(modules, oldIndex, newIndex);
-
-        const updates = newOrder.map((m, idx) => ({ ...m, order_index: idx }));
-        reorderModules.mutate(updates);
+        const oldIndex = sortedModules.findIndex(m => 'mod-' + m.id === activeId);
+        const newIndex = sortedModules.findIndex(m => 'mod-' + m.id === overId);
+        if (oldIndex !== -1 && newIndex !== -1) {
+          const newOrder = arrayMove(sortedModules, oldIndex, newIndex);
+          const updates = newOrder.map((m, idx) => ({ id: m.id, order_index: idx }));
+          reorderModules.mutate(updates);
+        }
       } else if (activeId.startsWith('les-') && overId.startsWith('les-')) {
         const oldIndex = lessons.findIndex(l => 'les-' + l.id === activeId);
         const newIndex = lessons.findIndex(l => 'les-' + l.id === overId);
 
         if (oldIndex !== -1 && newIndex !== -1) {
-          const modId = lessons[oldIndex].module_id;
-          const parentId = lessons[oldIndex].parent_lesson_id || null;
-          const siblingLessons = lessons
-            .filter(l => l.module_id === modId && (l.parent_lesson_id || null) === parentId)
-            .sort((a, b) => a.order_index - b.order_index);
-          const oldLocalIndex = siblingLessons.findIndex(l => 'les-' + l.id === activeId);
-          const newLocalIndex = siblingLessons.findIndex(l => 'les-' + l.id === overId);
+          const sourceLesson = lessons[oldIndex];
+          const targetLesson = lessons[newIndex];
+          const sourceModId = sourceLesson.module_id;
+          const targetModId = targetLesson.module_id;
+          const parentId = sourceLesson.parent_lesson_id || null;
 
-          if (oldLocalIndex !== -1 && newLocalIndex !== -1) {
-            const newOrder = arrayMove(siblingLessons, oldLocalIndex, newLocalIndex);
-            const updates = newOrder.map((l, idx) => ({ id: l.id, order_index: idx, module_id: l.module_id, parent_lesson_id: l.parent_lesson_id }));
+          if (sourceModId === targetModId && (targetLesson.parent_lesson_id || null) === parentId) {
+            // Reorder within the same module & same hierarchy level
+            const siblingLessons = lessons
+              .filter(l => l.module_id === sourceModId && (l.parent_lesson_id || null) === parentId)
+              .sort((a, b) => a.order_index - b.order_index);
+            const oldLocalIndex = siblingLessons.findIndex(l => 'les-' + l.id === activeId);
+            const newLocalIndex = siblingLessons.findIndex(l => 'les-' + l.id === overId);
+
+            if (oldLocalIndex !== -1 && newLocalIndex !== -1) {
+              const newOrder = arrayMove(siblingLessons, oldLocalIndex, newLocalIndex);
+              const updates = newOrder.map((l, idx) => ({
+                id: l.id,
+                order_index: idx,
+                module_id: l.module_id,
+                parent_lesson_id: l.parent_lesson_id,
+                course_id: l.course_id || course?.id,
+              }));
+              reorderLessons.mutate(updates);
+            }
+          } else {
+            // Dragged to a different module or target parent
+            const targetSiblings = lessons
+              .filter(l => l.module_id === targetModId && (l.parent_lesson_id || null) === (targetLesson.parent_lesson_id || null))
+              .sort((a, b) => a.order_index - b.order_index);
+            const targetLocalIndex = targetSiblings.findIndex(l => 'les-' + l.id === overId);
+            const insertIndex = targetLocalIndex !== -1 ? targetLocalIndex : targetSiblings.length;
+
+            const updatedSiblings = [...targetSiblings.filter(l => l.id !== sourceLesson.id)];
+            updatedSiblings.splice(insertIndex, 0, {
+              ...sourceLesson,
+              module_id: targetModId,
+              parent_lesson_id: targetLesson.parent_lesson_id || null,
+            });
+
+            const updates = updatedSiblings.map((l, idx) => ({
+              id: l.id,
+              order_index: idx,
+              module_id: targetModId,
+              parent_lesson_id: targetLesson.parent_lesson_id || null,
+              course_id: l.course_id || course?.id,
+            }));
+            reorderLessons.mutate(updates);
+          }
+        }
+      } else if (activeId.startsWith('les-') && overId.startsWith('mod-')) {
+        // Dragged a lesson directly onto a module header
+        const oldIndex = lessons.findIndex(l => 'les-' + l.id === activeId);
+        const targetModId = overId.replace('mod-', '');
+        if (oldIndex !== -1 && targetModId) {
+          const sourceLesson = lessons[oldIndex];
+          if (sourceLesson.module_id !== targetModId) {
+            const targetSiblings = lessons
+              .filter(l => l.module_id === targetModId && !l.parent_lesson_id)
+              .sort((a, b) => a.order_index - b.order_index);
+
+            const updates = [
+              {
+                id: sourceLesson.id,
+                order_index: targetSiblings.length,
+                module_id: targetModId,
+                parent_lesson_id: null,
+                course_id: sourceLesson.course_id || course?.id,
+              }
+            ];
             reorderLessons.mutate(updates);
           }
         }
@@ -539,6 +603,7 @@ export default function AdminLmsCourseStudio() {
       order_index: idx,
       module_id: l.module_id,
       parent_lesson_id: l.parent_lesson_id,
+      course_id: l.course_id || course?.id,
     }));
     reorderLessons.mutate(updates);
   };
@@ -651,8 +716,6 @@ export default function AdminLmsCourseStudio() {
     setActiveItem({ type, data, id });
     setMobileMenuOpen(false);
   };
-
-  const sortedModules = [...modules].sort((a, b) => a.order_index - b.order_index);
 
   // Analitik & Peserta Data
   const analyticsData = useMemo(() => {

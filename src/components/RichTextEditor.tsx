@@ -77,7 +77,10 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        link: false,
+        underline: false,
+      }),
       Underline,
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Image.configure({ inline: false, allowBase64: false }),

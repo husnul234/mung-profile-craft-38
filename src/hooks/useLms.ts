@@ -533,8 +533,13 @@ export function useReorderLmsModules() {
 
   return useMutation({
     mutationFn: async (updates: { id: string; order_index: number }[]) => {
-      const { error } = await supabase.from('lms_modules' as any).upsert(updates);
-      if (error) throw error;
+      const results = await Promise.all(
+        updates.map(({ id, order_index }) =>
+          supabase.from('lms_modules' as any).update({ order_index }).eq('id', id)
+        )
+      );
+      const firstError = results.find(r => r.error)?.error;
+      if (firstError) throw firstError;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lms-modules'] });
@@ -548,12 +553,24 @@ export function useReorderLmsLessons() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (updates: { id: string; order_index: number; module_id?: string | null; parent_lesson_id?: string | null }[]) => {
-      const { error } = await supabase.from('lms_lessons').upsert(updates);
-      if (error) throw error;
+    mutationFn: async (updates: { id: string; order_index: number; module_id?: string | null; parent_lesson_id?: string | null; course_id?: string }[]) => {
+      const results = await Promise.all(
+        updates.map(({ id, ...fields }) => {
+          const cleanFields: Record<string, any> = {};
+          if (fields.order_index !== undefined) cleanFields.order_index = fields.order_index;
+          if (fields.module_id !== undefined) cleanFields.module_id = fields.module_id;
+          if (fields.parent_lesson_id !== undefined) cleanFields.parent_lesson_id = fields.parent_lesson_id;
+          if (fields.course_id !== undefined) cleanFields.course_id = fields.course_id;
+
+          return supabase.from('lms_lessons').update(cleanFields as any).eq('id', id);
+        })
+      );
+      const firstError = results.find(r => r.error)?.error;
+      if (firstError) throw firstError;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lms-lessons'] });
+      queryClient.invalidateQueries({ queryKey: ['lms-all-lessons'] });
       toast.success('Urutan materi berhasil disimpan');
     },
     onError: (e: Error) => toast.error('Gagal: ' + e.message),
