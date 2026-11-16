@@ -32,6 +32,8 @@ import { Progress } from '@/components/ui/progress';
 import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles, Circle, Target, Check, Rocket, Terminal, Code2, Download, ArrowUp, ArrowDown } from 'lucide-react';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { parsePromptLessonContent, serializePromptLessonContent, downloadPromptAsTxt } from '@/lib/lmsPromptHelper';
+import { VideoGalleryEditorSection } from '@/components/video-gallery/VideoGalleryEditorSection';
+import { parseLessonContent, serializeLessonContent } from '@/components/video-gallery/types';
 
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent
@@ -1729,15 +1731,29 @@ export default function AdminLmsCourseStudio() {
 
                           {/* TIPE 3: TEKS / ARTIKEL */}
                           {editorData.content_type === 'text' && (
-                            <div>
-                              <Label>Isi Materi (Artikel)</Label>
-                              <div className="border rounded-md mt-1 overflow-hidden">
-                                <RichTextEditor
-                                  key={editorData.id || 'new'}
-                                  content={editorData.content || ''}
-                                  onChange={html => setEditorData({ ...editorData, content: html })}
-                                />
+                            <div className="space-y-4">
+                              <div>
+                                <Label>Isi Materi (Artikel)</Label>
+                                <div className="border rounded-md mt-1 overflow-hidden">
+                                  <RichTextEditor
+                                    key={editorData.id || 'new'}
+                                    content={parseLessonContent(editorData.content).html}
+                                    onChange={html => {
+                                      const { gallery } = parseLessonContent(editorData.content);
+                                      setEditorData({ ...editorData, content: serializeLessonContent(html, gallery) });
+                                    }}
+                                  />
+                                </div>
                               </div>
+
+                              {/* FITUR GALERI VIDEO INTERAKTIF (ALA ANYMOTION 9:16) */}
+                              <VideoGalleryEditorSection
+                                gallery={parseLessonContent(editorData.content).gallery}
+                                onChange={newGallery => {
+                                  const { html } = parseLessonContent(editorData.content);
+                                  setEditorData({ ...editorData, content: serializeLessonContent(html, newGallery) });
+                                }}
+                              />
                             </div>
                           )}
 

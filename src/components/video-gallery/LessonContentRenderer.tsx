@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { VideoGallery } from './VideoGallery';
-import { VideoGalleryConfig } from './types';
+import { VideoGalleryConfig, parseLessonContent } from './types';
 
 interface LessonContentRendererProps {
   content: string | null | undefined;
@@ -16,8 +16,8 @@ interface ContentSegment {
 
 /**
  * LessonContentRenderer
- * Merender konten artikel materi yang bisa memuat teks HTML kaya sekaligus
- * menyisipkan komponen interaktif Galeri/Carousel Video (Anymotion style) secara seamless.
+ * Merender konten artikel materi yang memuat teks HTML kaya sekaligus
+ * menyisipkan komponen interaktif Galeri/Carousel Video (Anymotion style) secara mulus.
  */
 export const LessonContentRenderer: React.FC<LessonContentRendererProps> = ({
   content,
@@ -26,79 +26,98 @@ export const LessonContentRenderer: React.FC<LessonContentRendererProps> = ({
   const segments = useMemo<ContentSegment[]>(() => {
     if (!content) return [];
 
-    // Jika tidak ada gallery block, kembalikan segmen HTML biasa
-    if (!content.includes('data-video-gallery')) {
-      return [{ type: 'html', html: content }];
-    }
+    // 1. Cek apakah konten menggunakan format terstruktur JSON { html, gallery }
+    const { html: parsedHtml, gallery: structuredGallery } = parseLessonContent(content);
 
-    const result: ContentSegment[] = [];
-
-    // Regex untuk menemukan blok video-gallery-block dan menangkap attribute data-video-gallery
-    const galleryBlockRegex = /<div[^>]*class="[^"]*video-gallery-block[^"]*"[^>]*data-video-gallery="([^"]+)"[^>]*>[\s\S]*?<\/div>/gi;
-
-    let lastIndex = 0;
-    let match: RegExpExecArray | null;
-
-    while ((match = galleryBlockRegex.exec(content)) !== null) {
-      const matchIndex = match.index;
-      const matchFullText = match[0];
-      const rawGalleryData = match[1];
-
-      // Ambil teks HTML sebelum blok galeri
-      if (matchIndex > lastIndex) {
-        const textBefore = content.substring(lastIndex, matchIndex);
-        if (textBefore.trim()) {
-          result.push({ type: 'html', html: textBefore });
-        }
+    if (structuredGallery && structuredGallery.items && structuredGallery.items.length > 0) {
+      // Jika di dalam artikel ada placeholder shortcode [video-gallery], selipkan di posisi tersebut
+      if (parsedHtml && (parsedHtml.includes('[video-gallery]') || parsedHtml.includes('&lsqb;video-gallery&rsqb;'))) {
+        const parts = parsedHtml.split(/\[video-gallery\]|&lsqb;video-gallery&rsqb;/gi);
+        const result: ContentSegment[] = [];
+        parts.forEach((part, pIdx) => {
+          if (part.trim()) {
+            result.push({ type: 'html', html: part });
+          }
+          if (pIdx < parts.length - 1) {
+            result.push({ type: 'gallery', galleryConfig: structuredGallery });
+          }
+        });
+        return result;
       }
 
-      // Parse JSON config galeri
-      try {
-        // Mendukung encoded URI maupun raw escaped JSON
-        let decodedJson = rawGalleryData;
-        if (rawGalleryData.startsWith('%7B') || rawGalleryData.startsWith('%257B')) {
-          decodedJson = decodeURIComponent(rawGalleryData);
-        } else {
-          // Unescape HTML entities jika tersanitasi (&quot;, &amp;, dll)
-          decodedJson = rawGalleryData
-            .replace(/&quot;/g, '"')
-            .replace(/&amp;/g, '&')
-            .replace(/&#39;/g, "'")
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>');
+      // Default: Tampilkan teks artikel di atas, dan galeri video di bawahnya
+      const result: ContentSegment[] = [];
+      if (parsedHtml && parsedHtml.trim()) {
+        result.push({ type: 'html', html: parsedHtml });
+      }
+      result.push({ type: 'gallery', galleryConfig: structuredGallery });
+      return result;
+    }
+
+    // 2. Fallback: Cek apakah ada inline tag <div class="video-gallery-block" data-video-gallery="...">
+    if (content.includes('data-video-gallery')) {
+      const result: ContentSegment[] = [];
+      const galleryBlockRegex = /<div[^>]*class="[^"]*video-gallery-block[^"]*"[^>]*data-video-gallery="([^"]+)"[^>]*>[\s\S]*?<\/div>/gi;
+
+      let lastIndex = 0;
+      let match: RegExpExecArray | null;
+
+      while ((match = galleryBlockRegex.exec(content)) !== null) {
+        const matchIndex = match.index;
+        const matchFullText = match[0];
+        const rawGalleryData = match[1];
+
+        if (matchIndex > lastIndex) {
+          const textBefore = content.substring(lastIndex, matchIndex);
+          if (textBefore.trim()) {
+            result.push({ type: 'html', html: textBefore });
+          }
         }
 
-        const config: VideoGalleryConfig = JSON.parse(decodedJson);
-        if (config && Array.isArray(config.items) && config.items.length > 0) {
-          result.push({ type: 'gallery', galleryConfig: config });
-        } else {
-          // Fallback jika json kosong
+        try {
+          let decodedJson = rawGalleryData;
+          if (rawGalleryData.startsWith('%7B') || rawGalleryData.startsWith('%257B')) {
+            decodedJson = decodeURIComponent(rawGalleryData);
+          } else {
+            decodedJson = rawGalleryData
+              .replace(/&quot;/g, '"')
+              .replace(/&amp;/g, '&')
+              .replace(/&#39;/g, "'")
+              .replace(/&lt;/g, '<')
+              .replace(/&gt;/g, '>');
+          }
+
+          const config: VideoGalleryConfig = JSON.parse(decodedJson);
+          if (config && Array.isArray(config.items) && config.items.length > 0) {
+            result.push({ type: 'gallery', galleryConfig: config });
+          } else {
+            result.push({ type: 'html', html: matchFullText });
+          }
+        } catch {
           result.push({ type: 'html', html: matchFullText });
         }
-      } catch (err) {
-        console.error('Gagal mem-parse data video gallery:', err);
-        // Fallback ke html asli jika gagal parse
-        result.push({ type: 'html', html: matchFullText });
+
+        lastIndex = matchIndex + matchFullText.length;
       }
 
-      lastIndex = matchIndex + matchFullText.length;
-    }
-
-    // Ambil sisa teks setelah blok galeri terakhir
-    if (lastIndex < content.length) {
-      const remainingText = content.substring(lastIndex);
-      if (remainingText.trim()) {
-        result.push({ type: 'html', html: remainingText });
+      if (lastIndex < content.length) {
+        const remainingText = content.substring(lastIndex);
+        if (remainingText.trim()) {
+          result.push({ type: 'html', html: remainingText });
+        }
       }
+
+      return result;
     }
 
-    return result;
+    // 3. Konten HTML murni tanpa galeri
+    return [{ type: 'html', html: content }];
   }, [content]);
 
   if (!content) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {segments.map((segment, idx) => {
         if (segment.type === 'gallery' && segment.galleryConfig) {
           return (

@@ -127,3 +127,54 @@ export const SAMPLE_ANYMOTION_ITEMS: VideoGalleryItem[] = [
     thumbnail_url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
   },
 ];
+
+/**
+ * Memisahkan teks HTML artikel materi dan konfigurasi galeri video.
+ * Aman untuk backwards-compatibility dengan konten lama.
+ */
+export function parseLessonContent(raw: string | null | undefined): {
+  html: string;
+  gallery: VideoGalleryConfig | null;
+} {
+  if (!raw || typeof raw !== 'string') {
+    return { html: '', gallery: null };
+  }
+
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('{"html":') && trimmed.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed.html === 'string') {
+        return {
+          html: parsed.html,
+          gallery:
+            parsed.gallery && Array.isArray(parsed.gallery.items) && parsed.gallery.items.length > 0
+              ? parsed.gallery
+              : null,
+        };
+      }
+    } catch {
+      // Fallback plain html
+    }
+  }
+
+  return { html: raw, gallery: null };
+}
+
+/**
+ * Menyimpan teks HTML artikel dan konfigurasi galeri video ke format string lms_lessons.content.
+ */
+export function serializeLessonContent(
+  html: string,
+  gallery: VideoGalleryConfig | null
+): string {
+  const cleanHtml = html || '';
+  if (!gallery || !gallery.items || gallery.items.length === 0) {
+    return cleanHtml;
+  }
+
+  return JSON.stringify({
+    html: cleanHtml,
+    gallery,
+  });
+}
