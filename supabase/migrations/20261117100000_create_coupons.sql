@@ -30,19 +30,24 @@ CREATE INDEX IF NOT EXISTS idx_coupons_is_active ON public.coupons(is_active);
 -- Enable RLS
 ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if any
+DROP POLICY IF EXISTS "Public can view active coupons" ON public.coupons;
+DROP POLICY IF EXISTS "Admins can manage coupons" ON public.coupons;
+
 -- Allow public read of active coupons (for checkout validation)
 CREATE POLICY "Public can view active coupons"
   ON public.coupons FOR SELECT
   USING (true);
 
--- Allow authenticated admins to do everything
+-- Allow authenticated admins to do everything (using public.user_roles or public.is_admin)
 CREATE POLICY "Admins can manage coupons"
   ON public.coupons FOR ALL
   TO authenticated
   USING (
+    public.is_admin(auth.uid()) OR
     EXISTS (
-      SELECT 1 FROM public.profiles
-      WHERE profiles.id = auth.uid() AND profiles.role = 'admin'
+      SELECT 1 FROM public.user_roles
+      WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'
     )
   );
 

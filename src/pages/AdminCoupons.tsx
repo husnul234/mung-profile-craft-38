@@ -231,13 +231,27 @@ CREATE INDEX IF NOT EXISTS idx_coupons_code ON public.coupons(code);
 
 -- Enable RLS
 ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can view active coupons" ON public.coupons;
+DROP POLICY IF EXISTS "Admins can manage coupons" ON public.coupons;
+
 CREATE POLICY "Public can view active coupons" ON public.coupons FOR SELECT USING (true);
 CREATE POLICY "Admins can manage coupons" ON public.coupons FOR ALL TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'));
+  USING (
+    public.is_admin(auth.uid()) OR
+    EXISTS (
+      SELECT 1 FROM public.user_roles 
+      WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'
+    )
+  );
 
 -- Tambahkan kolom kupon ke tabel orders jika belum ada
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS coupon_code TEXT;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_amount NUMERIC DEFAULT 0;`;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_amount NUMERIC DEFAULT 0;
+
+-- Sample kupon default
+INSERT INTO public.coupons (code, name, discount_type, discount_value, min_purchase_amount, is_active)
+VALUES ('HEMAT20', 'Diskon Spesial 20%', 'percentage', 20, 0, true)
+ON CONFLICT (code) DO NOTHING;`;
 
   return (
     <AdminLayout title="Kupon & Voucher Diskon">
