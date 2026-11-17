@@ -41,6 +41,7 @@ import {
   Info,
   GraduationCap,
   Package,
+  Calculator,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -259,6 +260,78 @@ export default function AdminCoupons() {
       minimumFractionDigits: 0,
     }).format(val);
   };
+
+  // Selected item and price calculation for live simulation preview
+  const selectedTargetItem = useMemo(() => {
+    if (formData.scope_type === 'specific_course' && formData.specific_item_id) {
+      const c = courses.find(item => item.id === formData.specific_item_id);
+      return {
+        type: 'course' as const,
+        title: c ? c.title : formData.specific_item_name || 'Kursus Terpilih',
+        price: c?.price ? Number(c.price) : 0,
+      };
+    }
+    if (formData.scope_type === 'specific_product' && formData.specific_item_id) {
+      const p = products.find(item => item.id === formData.specific_item_id);
+      return {
+        type: 'product' as const,
+        title: p ? p.title : formData.specific_item_name || 'Produk Terpilih',
+        price: p?.price ? Number(p.price) : 0,
+      };
+    }
+    return null;
+  }, [formData.scope_type, formData.specific_item_id, formData.specific_item_name, courses, products]);
+
+  // Live Simulation calculation
+  const simulation = useMemo(() => {
+    const isPercentage = formData.discount_type === 'percentage';
+    const discVal = Number(formData.discount_value) || 0;
+    const maxCap = formData.has_max_discount ? Number(formData.max_discount_amount) || null : null;
+
+    if (selectedTargetItem) {
+      const basePrice = selectedTargetItem.price;
+      let cut = 0;
+      if (isPercentage) {
+        cut = Math.round((basePrice * discVal) / 100);
+        if (maxCap && cut > maxCap) cut = maxCap;
+      } else {
+        cut = discVal;
+      }
+      cut = Math.min(cut, basePrice);
+      const finalPrice = Math.max(0, basePrice - cut);
+      const effectivePercent = basePrice > 0 ? Math.round((cut / basePrice) * 100) : 0;
+
+      return {
+        hasTarget: true,
+        title: selectedTargetItem.title,
+        basePrice,
+        cut,
+        finalPrice,
+        effectivePercent,
+      };
+    }
+
+    // Benchmark simulation (Contoh belanja Rp 100.000)
+    const benchmarkPrice = 100000;
+    let cut = 0;
+    if (isPercentage) {
+      cut = Math.round((benchmarkPrice * discVal) / 100);
+      if (maxCap && cut > maxCap) cut = maxCap;
+    } else {
+      cut = discVal;
+    }
+    cut = Math.min(cut, benchmarkPrice);
+    const finalPrice = Math.max(0, benchmarkPrice - cut);
+
+    return {
+      hasTarget: false,
+      title: 'Contoh Item Umum',
+      basePrice: benchmarkPrice,
+      cut,
+      finalPrice,
+      effectivePercent: isPercentage ? discVal : Math.round((cut / benchmarkPrice) * 100),
+    };
+  }, [selectedTargetItem, formData.discount_type, formData.discount_value, formData.has_max_discount, formData.max_discount_amount]);
 
   const sqlCoupons = `-- 1. Table Coupons
 CREATE TABLE IF NOT EXISTS public.coupons (
@@ -503,6 +576,28 @@ ON CONFLICT (code) DO NOTHING;`;
                               Maks. {formatRupiah(c.max_discount_amount)}
                             </span>
                           )}
+                          {(() => {
+                            if (!c.specific_item_id) return null;
+                            const target =
+                              c.applicable_to === 'course'
+                                ? courses.find(x => x.id === c.specific_item_id)
+                                : products.find(x => x.id === c.specific_item_id);
+                            if (!target || typeof target.price !== 'number') return null;
+                            const base = target.price;
+                            let cut = isPercentage ? Math.round((base * c.discount_value) / 100) : c.discount_value;
+                            if (isPercentage && c.max_discount_amount && cut > c.max_discount_amount) {
+                              cut = c.max_discount_amount;
+                            }
+                            cut = Math.min(cut, base);
+                            const finalP = Math.max(0, base - cut);
+                            return (
+                              <div className="mt-1">
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/20" title={`Harga asli: ${formatRupiah(base)}`}>
+                                  Bayar: {finalP <= 0 ? 'Gratis' : formatRupiah(finalP)}
+                                </span>
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         {/* Min. Belanja */}
@@ -685,49 +780,74 @@ ON CONFLICT (code) DO NOTHING;`;
             </div>
 
             {/* Tipe Diskon & Nilai */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-muted/30 border border-border">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold">Tipe Diskon *</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, discount_type: 'percentage' })}
-                    className={`h-9 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                      formData.discount_type === 'percentage'
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : 'bg-background hover:bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    <Percent className="w-3.5 h-3.5" />
-                    <span>Persen (%)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, discount_type: 'fixed' })}
-                    className={`h-9 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                      formData.discount_type === 'fixed'
-                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                        : 'bg-background hover:bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    <Banknote className="w-3.5 h-3.5" />
-                    <span>Nominal (Rp)</span>
-                  </button>
+            <div className="p-4 rounded-2xl bg-muted/30 border border-border space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold">Tipe Diskon *</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, discount_type: 'percentage' })}
+                      className={`h-9 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                        formData.discount_type === 'percentage'
+                          ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                          : 'bg-background hover:bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      <Percent className="w-3.5 h-3.5" />
+                      <span>Persen (%)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, discount_type: 'fixed' })}
+                      className={`h-9 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                        formData.discount_type === 'fixed'
+                          ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                          : 'bg-background hover:bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      <Banknote className="w-3.5 h-3.5" />
+                      <span>Nominal (Rp)</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold">
+                    {formData.discount_type === 'percentage' ? 'Besar Diskon (%) *' : 'Potongan Harga (Rp) *'}
+                  </Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={formData.discount_value}
+                    onChange={e => setFormData({ ...formData, discount_value: parseFloat(e.target.value) || 0 })}
+                    placeholder={formData.discount_type === 'percentage' ? 'Misal: 20' : 'Misal: 50000'}
+                    required
+                  />
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-bold">
-                  {formData.discount_type === 'percentage' ? 'Besar Diskon (%) *' : 'Potongan Harga (Rp) *'}
-                </Label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={formData.discount_value}
-                  onChange={e => setFormData({ ...formData, discount_value: parseFloat(e.target.value) || 0 })}
-                  placeholder={formData.discount_type === 'percentage' ? 'Misal: 20' : 'Misal: 50000'}
-                  required
-                />
+              {/* LIVE SIMULATION PREVIEW INSIDE DISCOUNT BOX */}
+              <div className="p-2.5 rounded-xl bg-background border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
+                    <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-foreground block">
+                      {simulation.hasTarget ? `Kalkulasi untuk "${simulation.title}":` : 'Simulasi Diskon (Contoh item Rp 100.000):'}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Harga Normal {formatRupiah(simulation.basePrice)} - Diskon {formatRupiah(simulation.cut)} ({simulation.effectivePercent}% hemat)
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right sm:border-l sm:pl-3 shrink-0">
+                  <span className="text-[10px] text-muted-foreground block font-medium">Harga Akhir Pembeli:</span>
+                  <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                    {simulation.finalPrice <= 0 ? 'Rp 0 (GRATIS)' : formatRupiah(simulation.finalPrice)}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -925,6 +1045,46 @@ ON CONFLICT (code) DO NOTHING;`;
                   </select>
                   <p className="text-[11px] text-muted-foreground">
                     Kupon ini hanya bisa digunakan saat pembeli meng-checkout produk digital di atas.
+                  </p>
+                </div>
+              )}
+
+              {/* CARD SIMULASI LENGKAP PENERAPAN KUPON KE TARGET ITEM */}
+              {simulation.hasTarget && (
+                <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent border border-emerald-500/30 space-y-2.5 animate-in fade-in-50 duration-200">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                      <Calculator className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span>Kalkulasi Otomatis Harga Setelah Kupon:</span>
+                    </div>
+                    <Badge className="bg-emerald-600 text-white text-[10px] py-0 px-2 font-bold">
+                      Hemat {simulation.effectivePercent}%
+                    </Badge>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="p-2 rounded-xl bg-background/90 border border-border/60">
+                      <span className="text-[10px] text-muted-foreground block font-medium">Harga Normal</span>
+                      <span className="font-semibold text-xs text-foreground/80 line-through">
+                        {formatRupiah(simulation.basePrice)}
+                      </span>
+                    </div>
+                    <div className="p-2 rounded-xl bg-background/90 border border-emerald-500/20">
+                      <span className="text-[10px] text-muted-foreground block font-medium">Potongan Kupon</span>
+                      <span className="font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                        -{formatRupiah(simulation.cut)}
+                      </span>
+                    </div>
+                    <div className="p-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 shadow-xs">
+                      <span className="text-[10px] text-emerald-800 dark:text-emerald-200 font-bold block">Harga Akhir</span>
+                      <span className="font-black text-sm text-emerald-700 dark:text-emerald-300 font-mono">
+                        {simulation.finalPrice <= 0 ? 'GRATIS' : formatRupiah(simulation.finalPrice)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-muted-foreground text-center pt-0.5">
+                    ✅ Pembeli hanya perlu membayar <strong className="text-foreground">{simulation.finalPrice <= 0 ? 'Rp 0 (Gratis)' : formatRupiah(simulation.finalPrice)}</strong> saat checkout item ini.
                   </p>
                 </div>
               )}
