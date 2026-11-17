@@ -37,6 +37,68 @@ function saveLocalOrders(orders: Order[]): void {
   } catch {}
 }
 
+/**
+ * Helper to resolve member user_id from their email address via admin-manage-members Edge Function
+ */
+export async function findMemberUserIdByEmail(email: string): Promise<string | null> {
+  if (!email) return null;
+  const cleanEmail = email.toLowerCase().trim();
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.access_token) {
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+        {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      if (res.ok) {
+        const members = await res.json();
+        const found = (members || []).find(
+          (m: any) => m.email && m.email.toLowerCase().trim() === cleanEmail
+        );
+        if (found?.user_id) return found.user_id;
+      }
+    }
+  } catch (e) {
+    console.warn('Could not lookup member by email:', e);
+  }
+  return null;
+}
+
+/**
+ * Helper to safely enroll a user in a course
+ */
+export async function enrollUserInCourse(userId: string, courseId: string): Promise<boolean> {
+  if (!userId || !courseId) return false;
+  try {
+    const { data: existing } = await supabase
+      .from('lms_enrollments')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('course_id', courseId)
+      .maybeSingle();
+
+    if (!existing) {
+      const { error } = await supabase.from('lms_enrollments').insert({
+        user_id: userId,
+        course_id: courseId,
+      } as any);
+      if (error) {
+        console.warn('Enrollment insert error:', error.message);
+        return false;
+      }
+    }
+    return true;
+  } catch (e: any) {
+    console.warn('Enrollment exception:', e.message);
+    return false;
+  }
+}
+
 export function useOrders(statusFilter?: string, searchKeyword?: string) {
   const queryClient = useQueryClient();
 
@@ -103,63 +165,55 @@ export function useOrders(statusFilter?: string, searchKeyword?: string) {
     mutationFn: async (order: Order) => {
       const now = new Date().toISOString();
 
-      // 1. Update order status to 'paid'
+      // 1. Grant Access first if it's a course: match member by email or user_id
+      let targetUserId = order.user_id;
+
+      if (order.item_type === 'course' && order.item_id) {
+        if (!targetUserId && order.buyer_email) {
+          targetUserId = await findMemberUserIdByEmail(order.buyer_email);
+        }
+
+        if (targetUserId) {
+          await enrollUserInCourse(targetUserId, order.item_id);
+        }
+      }
+
+      // 2. Update order status to 'paid' (and link user_id if newly found)
       try {
+        const updatePayload: Record<string, any> = {
+          status: 'paid',
+          paid_at: now,
+          updated_at: now,
+        };
+        if (targetUserId) {
+          updatePayload.user_id = targetUserId;
+        }
+
         await (supabase as any)
           .from('orders')
-          .update({ status: 'paid', paid_at: now, updated_at: now })
+          .update(updatePayload)
           .eq('id', order.id);
       } catch {}
 
       // Update in local orders
       const local = getLocalOrders().map((o) =>
-        o.id === order.id ? { ...o, status: 'paid' as OrderStatus, paid_at: now } : o
+        o.id === order.id
+          ? {
+              ...o,
+              status: 'paid' as OrderStatus,
+              paid_at: now,
+              user_id: targetUserId || o.user_id,
+            }
+          : o
       );
       saveLocalOrders(local);
-
-      // 2. Grant Access: If course, enroll in lms_enrollments
-      if (order.item_type === 'course' && order.item_id) {
-        let targetUserId = order.user_id;
-
-        // If user_id not in order, try matching by email in member_profiles
-        if (!targetUserId && order.buyer_email) {
-          try {
-            const { data: profile } = await supabase
-              .from('member_profiles')
-              .select('user_id')
-              .eq('email', order.buyer_email)
-              .maybeSingle();
-            if (profile?.user_id) targetUserId = profile.user_id;
-          } catch {}
-        }
-
-        if (targetUserId) {
-          try {
-            // Check if already enrolled
-            const { data: existing } = await supabase
-              .from('lms_enrollments')
-              .select('id')
-              .eq('user_id', targetUserId)
-              .eq('course_id', order.item_id)
-              .maybeSingle();
-
-            if (!existing) {
-              await supabase.from('lms_enrollments').insert({
-                user_id: targetUserId,
-                course_id: order.item_id,
-              } as any);
-            }
-          } catch (e: any) {
-            console.warn('Enrollment insert note:', e.message);
-          }
-        }
-      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin-lms-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-members'] });
       queryClient.invalidateQueries({ queryKey: ['lms-my-enrollments'] });
-      toast.success('Pesanan berhasil disetujui (LUNAS) & akses telah dibuka!');
+      toast.success('Pesanan berhasil disetujui (LUNAS) & akses kursus otomatis diaktifkan!');
     },
     onError: (err: any) => {
       toast.error(err.message || 'Gagal menyetujui pesanan');

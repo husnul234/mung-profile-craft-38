@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { useOrders } from '@/hooks/useOrders';
+import { useOrders, enrollUserInCourse } from '@/hooks/useOrders';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { Order, OrderStatus } from '@/types/orders';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,13 +42,18 @@ import {
   CreditCard,
   AlertCircle,
   FileText,
+  Database,
+  CheckCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function AdminOrders() {
+  const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [sqlModalOpen, setSqlModalOpen] = useState(false);
 
   const {
     orders,
@@ -63,6 +70,134 @@ export default function AdminOrders() {
   // Modal confirmation states
   const [approveConfirmOrder, setApproveConfirmOrder] = useState<Order | null>(null);
   const [cancelConfirmOrder, setCancelConfirmOrder] = useState<Order | null>(null);
+
+  // Fetch all enrollments to track active course access
+  const { data: allEnrollments = [] } = useQuery({
+    queryKey: ['admin-lms-enrollments'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('lms_enrollments').select('user_id, course_id');
+      if (error) return [];
+      return data as { user_id: string; course_id: string }[];
+    },
+  });
+
+  // Fetch all members to match email -> user_id
+  const { data: allMembers = [] } = useQuery({
+    queryKey: ['admin-members'],
+    queryFn: async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return [];
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+        {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        }
+      );
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
+
+  // Lookup maps
+  const enrollmentSet = useMemo(() => {
+    const set = new Set<string>();
+    (allEnrollments || []).forEach((e) => set.add(`${e.user_id}_${e.course_id}`));
+    return set;
+  }, [allEnrollments]);
+
+  const emailToUserId = useMemo(() => {
+    const map = new Map<string, string>();
+    (allMembers || []).forEach((m: any) => {
+      if (m.email && m.user_id) map.set(m.email.toLowerCase().trim(), m.user_id);
+    });
+    return map;
+  }, [allMembers]);
+
+  const getOrderAccessStatus = (order: Order) => {
+    if (order.item_type !== 'course' || !order.item_id) return null;
+    const cleanEmail = (order.buyer_email || '').toLowerCase().trim();
+    const userId = order.user_id || emailToUserId.get(cleanEmail);
+    if (!userId) return { state: 'unregistered' as const, userId: null };
+    const isEnrolled = enrollmentSet.has(`${userId}_${order.item_id}`);
+    return { state: isEnrolled ? ('enrolled' as const) : ('pending' as const), userId };
+  };
+
+  const handleSyncEnrollments = async (silent = false) => {
+    setIsSyncing(true);
+    try {
+      let newlyEnrolled = 0;
+      for (const order of orders) {
+        if (order.status === 'paid' && order.item_type === 'course' && order.item_id) {
+          const cleanEmail = (order.buyer_email || '').toLowerCase().trim();
+          const userId = order.user_id || emailToUserId.get(cleanEmail);
+          if (userId) {
+            const key = `${userId}_${order.item_id}`;
+            if (!enrollmentSet.has(key)) {
+              const ok = await enrollUserInCourse(userId, order.item_id);
+              if (ok) {
+                enrollmentSet.add(key);
+                newlyEnrolled++;
+              }
+            }
+            if (!order.user_id) {
+              await (supabase as any)
+                .from('orders')
+                .update({ user_id: userId })
+                .eq('id', order.id);
+            }
+          }
+        }
+      }
+
+      if (newlyEnrolled > 0) {
+        queryClient.invalidateQueries({ queryKey: ['admin-lms-enrollments'] });
+        queryClient.invalidateQueries({ queryKey: ['admin-members'] });
+        queryClient.invalidateQueries({ queryKey: ['lms-my-enrollments'] });
+        queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+        toast.success(`Berhasil mengaktifkan akses untuk ${newlyEnrolled} pesanan kursus!`);
+      } else if (!silent) {
+        toast.info('Semua pesanan lunas sudah memiliki akses kursus aktif.');
+      }
+    } catch (e: any) {
+      if (!silent) toast.error('Gagal sinkronisasi: ' + e.message);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleQuickEnroll = async (order: Order) => {
+    const cleanEmail = (order.buyer_email || '').toLowerCase().trim();
+    const userId = order.user_id || emailToUserId.get(cleanEmail);
+    if (!userId) {
+      toast.error(
+        `Pembeli (${order.buyer_email}) belum mendaftar akun member. Minta pembeli mendaftar dengan email yang sama untuk membuka akses.`
+      );
+      return;
+    }
+    const ok = await enrollUserInCourse(userId, order.item_id);
+    if (ok) {
+      queryClient.invalidateQueries({ queryKey: ['admin-lms-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-members'] });
+      queryClient.invalidateQueries({ queryKey: ['lms-my-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      toast.success(`Akses kursus berhasil diaktifkan untuk ${order.buyer_name}!`);
+    } else {
+      toast.error('Gagal mengaktifkan akses kursus.');
+    }
+  };
+
+  // Auto-sync on mount / updates if there are paid courses pending enrollment
+  useEffect(() => {
+    if (!orders.length || !allMembers.length) return;
+    const hasPending = orders.some((o) => {
+      if (o.status !== 'paid' || o.item_type !== 'course') return false;
+      const st = getOrderAccessStatus(o);
+      return st?.state === 'pending';
+    });
+    if (hasPending) {
+      handleSyncEnrollments(true);
+    }
+  }, [orders.length, allMembers.length, allEnrollments.length]);
 
   // Statistics calculation
   const stats = useMemo(() => {
@@ -160,7 +295,32 @@ export default function AdminOrders() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleSyncEnrollments(false)}
+              disabled={isSyncing}
+              className="h-8 text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/10"
+              title="Sinkronkan akses kursus LMS ke akun member untuk semua pesanan lunas"
+            >
+              <GraduationCap className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>{isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Akses Kursus'}</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setSqlModalOpen(true)}
+              className="h-8 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
+              title="Lihat & salin skrip trigger PostgreSQL database Supabase untuk auto-enroll permanen"
+            >
+              <Database className="w-3.5 h-3.5 text-primary" />
+              <span>SQL Trigger Auto-Aktivasi</span>
+            </Button>
+
             <Button
               type="button"
               variant="outline"
@@ -363,6 +523,35 @@ export default function AdminOrders() {
                             <p className="text-xs font-semibold text-foreground line-clamp-1 leading-snug">
                               {order.item_title}
                             </p>
+                            {order.item_type === 'course' && isPaid && (() => {
+                              const st = getOrderAccessStatus(order);
+                              if (st?.state === 'enrolled') {
+                                return (
+                                  <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">
+                                    <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
+                                    Akses LMS Terbuka
+                                  </span>
+                                );
+                              }
+                              if (st?.state === 'pending') {
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickEnroll(order)}
+                                    className="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-bold hover:underline mt-1 bg-amber-500/10 px-1.5 py-0.5 rounded cursor-pointer"
+                                    title="Klik untuk membuka akses kursus ke akun member ini sekarang"
+                                  >
+                                    <AlertCircle className="w-3 h-3 text-amber-500 shrink-0" />
+                                    Buka Akses Kursus
+                                  </button>
+                                );
+                              }
+                              return (
+                                <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground mt-1">
+                                  Belum daftar akun member
+                                </span>
+                              );
+                            })()}
                           </div>
                         </div>
                       </TableCell>
@@ -408,6 +597,20 @@ export default function AdminOrders() {
                       {/* Actions */}
                       <TableCell className="align-top py-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* Quick Enroll Button if course is paid but enrollment pending */}
+                          {order.item_type === 'course' && isPaid && getOrderAccessStatus(order)?.state === 'pending' && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-7 text-xs font-bold gap-1 bg-primary hover:bg-primary/90 text-white shadow-xs px-2"
+                              onClick={() => handleQuickEnroll(order)}
+                              title="Buka akses kursus LMS ke akun member ini sekarang"
+                            >
+                              <GraduationCap className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Buka Akses</span>
+                            </Button>
+                          )}
+
                           {/* Approve Button */}
                           {isPending && (
                             <Button
@@ -568,6 +771,118 @@ export default function AdminOrders() {
             >
               {isCancelling ? 'Membatalkan...' : 'Ya, Batalkan Pesanan'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* MODAL SALIN SQL TRIGGER */}
+      <Dialog open={sqlModalOpen} onOpenChange={setSqlModalOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Database className="w-5 h-5 text-primary" />
+              <span>Skrip SQL Trigger Auto-Aktivasi Kursus LMS (Opsional)</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs pt-1 leading-relaxed">
+              Sistem web saat ini sudah <strong>otomatis mengaktifkan akses kursus</strong> via aplikasi saat admin menyetujui pesanan.
+              Jika Anda ingin aktivasi berjalan otomatis di level database PostgreSQL Supabase secara permanen, jalankan skrip SQL di bawah ini pada SQL Editor Supabase Anda.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="relative flex-1 min-h-0 my-2">
+            <pre className="p-3.5 bg-muted/70 border rounded-xl text-xs font-mono overflow-auto max-h-[300px] whitespace-pre text-muted-foreground select-all leading-relaxed">
+{`-- Trigger Auto-Enroll Kursus LMS Otomatis Saat Pembayaran Lunas
+-- Jalankan di SQL Editor Supabase: https://supabase.com/dashboard/project/vcdetvaxofphwdcsecos/sql
+
+CREATE OR REPLACE FUNCTION public.handle_order_course_auto_enroll()
+RETURNS TRIGGER AS $$
+DECLARE
+  v_user_id UUID;
+BEGIN
+  IF NEW.status = 'paid' AND NEW.item_type = 'course' AND NEW.item_id IS NOT NULL THEN
+    IF NEW.user_id IS NOT NULL THEN
+      v_user_id := NEW.user_id;
+    ELSE
+      SELECT id INTO v_user_id FROM auth.users WHERE LOWER(TRIM(email)) = LOWER(TRIM(NEW.buyer_email)) LIMIT 1;
+      IF v_user_id IS NOT NULL THEN
+        NEW.user_id := v_user_id;
+      END IF;
+    END IF;
+
+    IF v_user_id IS NOT NULL THEN
+      INSERT INTO public.lms_enrollments (user_id, course_id)
+      VALUES (v_user_id, NEW.item_id)
+      ON CONFLICT (user_id, course_id) DO NOTHING;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trg_order_course_auto_enroll ON public.orders;
+CREATE TRIGGER trg_order_course_auto_enroll
+  BEFORE INSERT OR UPDATE ON public.orders
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_order_course_auto_enroll();`}
+            </pre>
+          </div>
+
+          <DialogFooter className="gap-2 sm:justify-between items-center">
+            <span className="text-[11px] text-muted-foreground">
+              Tersimpan juga di file <code>create_auto_enroll_triggers.sql</code>
+            </span>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSqlModalOpen(false)}
+                className="text-xs h-9"
+              >
+                Tutup
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  const sql = `CREATE OR REPLACE FUNCTION public.handle_order_course_auto_enroll()
+RETURNS TRIGGER AS $$
+DECLARE
+  v_user_id UUID;
+BEGIN
+  IF NEW.status = 'paid' AND NEW.item_type = 'course' AND NEW.item_id IS NOT NULL THEN
+    IF NEW.user_id IS NOT NULL THEN
+      v_user_id := NEW.user_id;
+    ELSE
+      SELECT id INTO v_user_id FROM auth.users WHERE LOWER(TRIM(email)) = LOWER(TRIM(NEW.buyer_email)) LIMIT 1;
+      IF v_user_id IS NOT NULL THEN
+        NEW.user_id := v_user_id;
+      END IF;
+    END IF;
+
+    IF v_user_id IS NOT NULL THEN
+      INSERT INTO public.lms_enrollments (user_id, course_id)
+      VALUES (v_user_id, NEW.item_id)
+      ON CONFLICT (user_id, course_id) DO NOTHING;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trg_order_course_auto_enroll ON public.orders;
+CREATE TRIGGER trg_order_course_auto_enroll
+  BEFORE INSERT OR UPDATE ON public.orders
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_order_course_auto_enroll();`;
+                  navigator.clipboard.writeText(sql);
+                  toast.success('Skrip SQL berhasil disalin ke clipboard!');
+                }}
+                className="text-xs h-9 font-bold bg-primary text-primary-foreground gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Salin Skrip SQL</span>
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

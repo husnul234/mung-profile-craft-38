@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -140,6 +140,63 @@ const AdminMembers = () => {
       setEnrollSaving(false);
     }
   };
+
+  // Auto-sync paid course orders to enrollments for registered members
+  useEffect(() => {
+    if (!members?.length || !allEnrollments) return;
+    const syncPaid = async () => {
+      try {
+        let orders: any[] = [];
+        const { data: remoteOrders } = await (supabase as any)
+          .from('orders')
+          .select('*')
+          .eq('status', 'paid')
+          .eq('item_type', 'course');
+        if (remoteOrders) orders = remoteOrders;
+
+        const raw = localStorage.getItem('local_orders_data');
+        if (raw) {
+          const local = JSON.parse(raw);
+          (local || []).forEach((lo: any) => {
+            if (
+              lo.status === 'paid' &&
+              lo.item_type === 'course' &&
+              !orders.some((o) => o.id === lo.id || o.invoice === lo.invoice)
+            ) {
+              orders.push(lo);
+            }
+          });
+        }
+        if (!orders.length) return;
+
+        const emailToUserId = new Map<string, string>();
+        members.forEach((m) => {
+          if (m.email) emailToUserId.set(m.email.toLowerCase().trim(), m.user_id);
+        });
+
+        const enrolledSet = new Set((allEnrollments || []).map((e) => `${e.user_id}_${e.course_id}`));
+        const toInsert: { user_id: string; course_id: string }[] = [];
+
+        orders.forEach((o) => {
+          const cleanEmail = (o.buyer_email || '').toLowerCase().trim();
+          const targetUid = o.user_id || emailToUserId.get(cleanEmail);
+          if (targetUid && o.item_id) {
+            const key = `${targetUid}_${o.item_id}`;
+            if (!enrolledSet.has(key)) {
+              enrolledSet.add(key);
+              toInsert.push({ user_id: targetUid, course_id: o.item_id });
+            }
+          }
+        });
+
+        if (toInsert.length > 0) {
+          await supabase.from('lms_enrollments').insert(toInsert as any);
+          queryClient.invalidateQueries({ queryKey: ['admin-lms-enrollments'] });
+        }
+      } catch {}
+    };
+    syncPaid();
+  }, [members?.length, allEnrollments?.length]);
 
   // Filter & pagination
   const filteredMembers = (members || []).filter(m => {

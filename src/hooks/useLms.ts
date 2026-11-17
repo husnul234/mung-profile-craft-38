@@ -181,6 +181,7 @@ export function useMyEnrollments() {
       const { data: userRes } = await supabase.auth.getUser();
       const uid = userRes.user?.id;
       if (!uid) return [];
+      const userEmail = (userRes.user?.email || '').toLowerCase().trim();
       
       // Check tier
       const { data: profile } = await supabase
@@ -197,13 +198,49 @@ export function useMyEnrollments() {
         return (allCourses || []).map((c: any) => c.id as string);
       }
 
-      // Check explicit enrollments
+      // 1. Check explicit enrollments from database
       const { data, error } = await supabase
         .from('lms_enrollments')
         .select('course_id')
         .eq('user_id', uid);
       if (error) throw error;
-      return (data || []).map((r: any) => r.course_id as string);
+      const enrolledSet = new Set<string>((data || []).map((r: any) => r.course_id as string));
+
+      // 2. Also check paid orders matching this user (by user_id or buyer_email)
+      try {
+        const { data: paidOrders } = await (supabase as any)
+          .from('orders')
+          .select('item_id')
+          .eq('status', 'paid')
+          .eq('item_type', 'course')
+          .or(`user_id.eq.${uid},buyer_email.eq.${userEmail}`);
+
+        if (paidOrders && paidOrders.length > 0) {
+          for (const o of paidOrders) {
+            if (o.item_id) enrolledSet.add(o.item_id);
+          }
+        }
+      } catch {}
+
+      // 3. Also check local orders fallback
+      try {
+        const raw = localStorage.getItem('local_orders_data');
+        if (raw) {
+          const localOrders = JSON.parse(raw);
+          (localOrders || []).forEach((o: any) => {
+            if (
+              o.status === 'paid' &&
+              o.item_type === 'course' &&
+              o.item_id &&
+              (o.user_id === uid || (o.buyer_email && o.buyer_email.toLowerCase().trim() === userEmail))
+            ) {
+              enrolledSet.add(o.item_id);
+            }
+          });
+        }
+      } catch {}
+
+      return Array.from(enrolledSet);
     },
   });
 }
