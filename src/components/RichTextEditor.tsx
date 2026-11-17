@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState } from 'react';
+import React, { useRef, useCallback, useState, forwardRef, useImperativeHandle } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -30,13 +30,22 @@ import {
   List, ListOrdered, AlignLeft, AlignCenter, AlignRight,
   Heading1, Heading2, Heading3, Undo, Redo,
   ImagePlus, Youtube as YoutubeIcon, Link as LinkIcon, Link2Off, Upload,
-  ExternalLink, Trash2, Check,
+  ExternalLink, Trash2, Check, Film,
 } from 'lucide-react';
 
-interface RichTextEditorProps {
+export interface RichTextEditorRef {
+  insertContent: (content: string) => void;
+  insertShortcode: (shortcode?: string) => void;
+  getEditor: () => any;
+}
+
+export interface RichTextEditorProps {
   content: string;
   onChange: (html: string) => void;
   placeholder?: string;
+  onOpenVideoGallery?: () => void;
+  videoGalleryActive?: boolean;
+  videoGalleryCount?: number;
 }
 
 const MenuButton = ({ active, onClick, children, title, disabled }: { active?: boolean; onClick: () => void; children: React.ReactNode; title?: string; disabled?: boolean }) => (
@@ -53,7 +62,14 @@ const MenuButton = ({ active, onClick, children, title, disabled }: { active?: b
   </Button>
 );
 
-export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChange, placeholder }) => {
+export const RichTextEditor = forwardRef<RichTextEditorRef, RichTextEditorProps>(({
+  content,
+  onChange,
+  placeholder,
+  onOpenVideoGallery,
+  videoGalleryActive,
+  videoGalleryCount,
+}, ref) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -110,6 +126,20 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
       },
     },
   });
+
+  useImperativeHandle(ref, () => ({
+    insertContent: (html: string) => {
+      if (editor) {
+        editor.chain().focus().insertContent(html).run();
+      }
+    },
+    insertShortcode: (shortcode = '[video-gallery]') => {
+      if (editor) {
+        editor.chain().focus().insertContent(`<p>${shortcode}</p>`).run();
+      }
+    },
+    getEditor: () => editor,
+  }), [editor]);
 
   // --- Image Upload (Supabase storage) ---
   const handleImageUpload = useCallback(async (file: File) => {
@@ -412,6 +442,30 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
           <YoutubeIcon className="w-3.5 h-3.5" />
         </MenuButton>
 
+        {/* Media: Galeri Video Vertikal (Ala Anymotion) */}
+        {onOpenVideoGallery && (
+          <Button
+            type="button"
+            variant={videoGalleryActive ? 'default' : 'outline'}
+            size="sm"
+            className={`h-7 px-2 text-xs gap-1 font-semibold transition-all ${
+              videoGalleryActive
+                ? 'bg-gradient-to-r from-pink-600 to-indigo-600 text-white hover:from-pink-700 hover:to-indigo-700 border-0 shadow-xs'
+                : 'border-dashed border-primary/50 text-foreground hover:bg-primary/10'
+            }`}
+            onClick={onOpenVideoGallery}
+            title="Buka Menu Upload / Kelola Galeri & Carousel Video (Shorts / Reels)"
+          >
+            <Film className="w-3.5 h-3.5 text-pink-400" />
+            <span className="hidden sm:inline">Galeri Video</span>
+            {typeof videoGalleryCount === 'number' && videoGalleryCount > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-black/30 text-[10px] font-bold">
+                {videoGalleryCount}
+              </span>
+            )}
+          </Button>
+        )}
+
         {/* Link Actions */}
         <MenuButton active={editor.isActive('link')} onClick={openLinkDialog} title="Tambah / Edit Link">
           <LinkIcon className="w-3.5 h-3.5" />
@@ -693,6 +747,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChang
       </Dialog>
     </div>
   );
-};
+});
+
+RichTextEditor.displayName = 'RichTextEditor';
 
 export default RichTextEditor;

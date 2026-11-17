@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import {
@@ -29,10 +29,11 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Progress } from '@/components/ui/progress';
-import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles, Circle, Target, Check, Rocket, Terminal, Code2, Download, ArrowUp, ArrowDown } from 'lucide-react';
-import { RichTextEditor } from '@/components/RichTextEditor';
+import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles, Circle, Target, Check, Rocket, Terminal, Code2, Download, ArrowUp, ArrowDown, Film } from 'lucide-react';
+import { RichTextEditor, type RichTextEditorRef } from '@/components/RichTextEditor';
 import { parsePromptLessonContent, serializePromptLessonContent, downloadPromptAsTxt } from '@/lib/lmsPromptHelper';
 import { VideoGalleryEditorSection } from '@/components/video-gallery/VideoGalleryEditorSection';
+import { VideoGalleryDialog } from '@/components/video-gallery/VideoGalleryDialog';
 import { parseLessonContent, serializeLessonContent } from '@/components/video-gallery/types';
 
 import {
@@ -370,6 +371,22 @@ export default function AdminLmsCourseStudio() {
   const [activeItem, setActiveItem] = useState<{ type: 'course' | 'module' | 'lesson'; id?: string; data?: any }>({ type: 'course' });
   const [editorData, setEditorData] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [galleryDialogOpen, setGalleryDialogOpen] = useState(false);
+  const richTextRef = useRef<RichTextEditorRef>(null);
+
+  // Helper untuk menyisipkan tag [video-gallery] ke dalam editor artikel
+  const handleInsertGalleryShortcode = () => {
+    if (!editorData) return;
+    if (richTextRef.current) {
+      richTextRef.current.insertShortcode('[video-gallery]');
+      toast.success('Tag [video-gallery] berhasil disisipkan ke editor!');
+    } else {
+      const { html, gallery } = parseLessonContent(editorData.content);
+      const newHtml = html ? `${html}<p>[video-gallery]</p>` : '<p>[video-gallery]</p>';
+      setEditorData({ ...editorData, content: serializeLessonContent(newHtml, gallery) });
+      toast.success('Tag [video-gallery] berhasil disisipkan di akhir artikel!');
+    }
+  };
 
   React.useEffect(() => {
     if (activeItem.type === 'course' && course) setEditorData({ ...course });
@@ -1730,32 +1747,120 @@ export default function AdminLmsCourseStudio() {
                           )}
 
                           {/* TIPE 3: TEKS / ARTIKEL */}
-                          {editorData.content_type === 'text' && (
-                            <div className="space-y-4">
-                              <div>
-                                <Label>Isi Materi (Artikel)</Label>
-                                <div className="border rounded-md mt-1 overflow-hidden">
-                                  <RichTextEditor
-                                    key={editorData.id || 'new'}
-                                    content={parseLessonContent(editorData.content).html}
-                                    onChange={html => {
-                                      const { gallery } = parseLessonContent(editorData.content);
-                                      setEditorData({ ...editorData, content: serializeLessonContent(html, gallery) });
-                                    }}
-                                  />
-                                </div>
-                              </div>
+                          {editorData.content_type === 'text' && (() => {
+                            const { html, gallery } = parseLessonContent(editorData.content);
+                            const hasShortcode = /\[video-gallery\]|&lsqb;video-gallery&rsqb;/i.test(html);
+                            const isGalleryActive = !!gallery && Array.isArray(gallery.items) && gallery.items.length > 0;
+                            const galleryItemCount = gallery?.items?.length || 0;
 
-                              {/* FITUR GALERI VIDEO INTERAKTIF (ALA ANYMOTION 9:16) */}
-                              <VideoGalleryEditorSection
-                                gallery={parseLessonContent(editorData.content).gallery}
-                                onChange={newGallery => {
-                                  const { html } = parseLessonContent(editorData.content);
-                                  setEditorData({ ...editorData, content: serializeLessonContent(html, newGallery) });
-                                }}
-                              />
-                            </div>
-                          )}
+                            return (
+                              <div className="space-y-4">
+                                {/* BANNER CEPAT: GALERI VIDEO ALA ANYMOTION */}
+                                <div className="rounded-2xl border border-primary/25 bg-gradient-to-r from-pink-500/10 via-purple-500/10 to-primary/10 p-4 transition-all">
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="space-y-1">
+                                      <div className="flex items-center gap-2">
+                                        <Film className="w-4 h-4 text-pink-500" />
+                                        <span className="font-bold text-xs sm:text-sm text-foreground">
+                                          Galeri / Carousel Video Vertikal (9:16 Ala Anymotion)
+                                        </span>
+                                        {isGalleryActive ? (
+                                          <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-bold py-0">
+                                            ✓ Aktif ({galleryItemCount} Video)
+                                          </Badge>
+                                        ) : (
+                                          <Badge variant="outline" className="text-[10px] text-muted-foreground py-0">
+                                            Belum Ada Video
+                                          </Badge>
+                                        )}
+                                      </div>
+                                      <p className="text-[11px] text-muted-foreground">
+                                        {hasShortcode ? (
+                                          <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                                            ✓ Tag <code className="px-1 rounded bg-emerald-500/15 font-mono">[video-gallery]</code> terdeteksi di teks materi — galeri akan tampil di posisi tersebut.
+                                          </span>
+                                        ) : (
+                                          <span>
+                                            Galeri akan tampil di bawah materi, atau klik <strong>Sisipkan Tag [video-gallery]</strong> untuk menaruhnya di posisi kursor.
+                                          </span>
+                                        )}
+                                      </p>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        className="h-8 text-xs font-semibold gap-1.5 bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-700 hover:to-indigo-700 text-white shadow-xs"
+                                        onClick={() => setGalleryDialogOpen(true)}
+                                      >
+                                        <Film className="w-3.5 h-3.5" />
+                                        <span>Kelola &amp; Upload Video ({galleryItemCount})</span>
+                                      </Button>
+
+                                      {!hasShortcode && (
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          className="h-8 text-xs gap-1 border-primary/30 text-foreground hover:bg-primary/10"
+                                          onClick={handleInsertGalleryShortcode}
+                                          title="Sisipkan tag [video-gallery] di posisi kursor editor"
+                                        >
+                                          <Plus className="w-3.5 h-3.5 text-primary" />
+                                          <span>Sisipkan [video-gallery]</span>
+                                        </Button>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div>
+                                  <div className="flex items-center justify-between mb-1">
+                                    <Label>Isi Materi (Artikel)</Label>
+                                    <span className="text-[11px] text-muted-foreground">
+                                      Gunakan tombol <Film className="w-3 h-3 inline text-pink-500 mx-0.5" /> <strong>Galeri Video</strong> di toolbar untuk mengelola video
+                                    </span>
+                                  </div>
+                                  <div className="border rounded-md mt-1 overflow-hidden">
+                                    <RichTextEditor
+                                      ref={richTextRef}
+                                      key={editorData.id || 'new'}
+                                      content={html}
+                                      onChange={newHtml => {
+                                        setEditorData({ ...editorData, content: serializeLessonContent(newHtml, gallery) });
+                                      }}
+                                      onOpenVideoGallery={() => setGalleryDialogOpen(true)}
+                                      videoGalleryActive={isGalleryActive}
+                                      videoGalleryCount={galleryItemCount}
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Modal Dialog Kelola Galeri Video */}
+                                <VideoGalleryDialog
+                                  open={galleryDialogOpen}
+                                  onOpenChange={setGalleryDialogOpen}
+                                  gallery={gallery}
+                                  onChange={newGallery => {
+                                    setEditorData({ ...editorData, content: serializeLessonContent(html, newGallery) });
+                                  }}
+                                  onInsertShortcode={handleInsertGalleryShortcode}
+                                  isShortcodePresent={hasShortcode}
+                                />
+
+                                {/* FITUR GALERI VIDEO INTERAKTIF (ALA ANYMOTION 9:16) - Juga bisa diedit langsung di bawah */}
+                                <VideoGalleryEditorSection
+                                  gallery={gallery}
+                                  onChange={newGallery => {
+                                    setEditorData({ ...editorData, content: serializeLessonContent(html, newGallery) });
+                                  }}
+                                  onInsertShortcode={handleInsertGalleryShortcode}
+                                  isShortcodePresent={hasShortcode}
+                                />
+                              </div>
+                            );
+                          })()}
 
                           {/* BAGIAN DAFTAR SUBMATERI DALAM MATERI INI (Hanya jika ini materi utama) */}
                           {!isSubmateri && editorData.id && (

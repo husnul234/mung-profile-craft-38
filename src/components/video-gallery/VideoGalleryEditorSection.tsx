@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
   VideoGalleryConfig,
   VideoGalleryItem,
@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { supabase } from '@/integrations/supabase/client';
 import {
   Plus,
   Trash2,
@@ -20,19 +21,32 @@ import {
   LayoutGrid,
   SlidersHorizontal,
   Info,
+  Check,
+  Upload,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface VideoGalleryEditorSectionProps {
   gallery: VideoGalleryConfig | null;
   onChange: (gallery: VideoGalleryConfig | null) => void;
+  onInsertShortcode?: () => void;
+  isShortcodePresent?: boolean;
+  isInsideModal?: boolean;
+  onCloseModal?: () => void;
 }
 
 export const VideoGalleryEditorSection: React.FC<VideoGalleryEditorSectionProps> = ({
   gallery,
   onChange,
+  onInsertShortcode,
+  isShortcodePresent,
+  isInsideModal,
+  onCloseModal,
 }) => {
   const isEnabled = !!gallery && Array.isArray(gallery.items);
+  const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   // Toggle aktif/nonaktif
   const handleToggle = (enabled: boolean) => {
@@ -123,8 +137,36 @@ export const VideoGalleryEditorSection: React.FC<VideoGalleryEditorSectionProps>
     });
   };
 
+  // Upload cover gambar custom
+  const handleUploadItemThumbnail = async (itemId: string, file: File) => {
+    if (!gallery) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('File harus berupa gambar (JPG, PNG, WebP)');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Ukuran gambar maksimal 5MB');
+      return;
+    }
+
+    setUploadingItemId(itemId);
+    try {
+      const ext = file.name.split('.').pop() || 'jpg';
+      const filePath = `gallery-covers/${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from('lms-media').upload(filePath, file);
+      if (error) throw error;
+      const { data: { publicUrl } } = supabase.storage.from('lms-media').getPublicUrl(filePath);
+      handleUpdateItem(itemId, 'thumbnail_url', publicUrl);
+      toast.success('Cover gambar berhasil diupload!');
+    } catch (err: any) {
+      toast.error(err.message || 'Gagal upload cover');
+    } finally {
+      setUploadingItemId(null);
+    }
+  };
+
   return (
-    <div className="mt-6 rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:p-5 space-y-4">
+    <div className={`rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:p-5 space-y-4 ${isInsideModal ? 'mt-0' : 'mt-6'}`}>
       {/* Header & Toggle Switch */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-primary/15 pb-4">
         <div className="space-y-0.5">
@@ -153,17 +195,41 @@ export const VideoGalleryEditorSection: React.FC<VideoGalleryEditorSectionProps>
 
       {isEnabled && gallery && (
         <div className="space-y-5 animate-in fade-in duration-200">
-          {/* Petunjuk Penempatan */}
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-background/80 border border-primary/20 text-xs text-muted-foreground">
-            <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-            <div>
-              <span className="font-semibold text-foreground">Posisi Tampilan: </span>
-              Secara default, galeri video akan tampil otomatis di <strong>bawah teks artikel</strong> materi.
-              Jika Anda ingin menempatkannya di tengah artikel pada posisi tertentu, cukup ketik{' '}
-              <code className="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono font-bold">[video-gallery]</code>{' '}
-              di dalam editor artikel di mana pun Anda inginkan!
+          {/* Status Penempatan / Shortcode Info */}
+          {isShortcodePresent ? (
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-foreground">
+              <div className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                <div>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">Tag [video-gallery] Terdeteksi: </span>
+                  Galeri video ini akan otomatis tampil di posisi tag <code className="px-1.5 py-0.5 rounded bg-emerald-500/15 font-mono font-bold text-emerald-700 dark:text-emerald-300">[video-gallery]</code> di dalam artikel Anda.
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-background/80 border border-primary/20 text-xs text-muted-foreground">
+              <div className="flex items-start gap-2.5">
+                <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-semibold text-foreground">Posisi Tampilan: </span>
+                  Saat ini galeri video akan tampil otomatis di <strong>bagian bawah artikel materi</strong>.
+                  Jika ingin menaruhnya di tengah teks pada posisi kursor, cukup sisipkan tag <code className="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono font-bold">[video-gallery]</code>.
+                </div>
+              </div>
+              {onInsertShortcode && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs gap-1 border-primary/40 text-primary hover:bg-primary/10 shrink-0 font-bold self-start sm:self-auto"
+                  onClick={onInsertShortcode}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Sisipkan Tag [video-gallery]</span>
+                </Button>
+              )}
+            </div>
+          )}
 
           {/* Konfigurasi Judul, Deskripsi & Layout */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 p-3.5 rounded-xl bg-background/60 border border-border">
@@ -327,6 +393,46 @@ export const VideoGalleryEditorSection: React.FC<VideoGalleryEditorSectionProps>
                         className="h-7 text-xs mt-0.5"
                       />
                     </div>
+
+                    {/* Cover Thumbnail input & upload button */}
+                    <div className="sm:col-span-2">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-[11px] text-muted-foreground">
+                          Cover Poster (Otomatis dari YouTube jika kosong, atau isi URL / upload)
+                        </Label>
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <Input
+                          value={item.thumbnail_url || ''}
+                          onChange={(e) => handleUpdateItem(item.id, 'thumbnail_url', e.target.value)}
+                          placeholder="https://... cover image URL (opsional)"
+                          className="h-7 text-xs flex-1"
+                        />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          ref={(el) => (fileInputRefs.current[item.id] = el)}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleUploadItemThumbnail(item.id, file);
+                            e.target.value = '';
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs px-2 gap-1 shrink-0"
+                          disabled={uploadingItemId === item.id}
+                          onClick={() => fileInputRefs.current[item.id]?.click()}
+                          title="Upload gambar cover dari perangkat"
+                        >
+                          <Upload className="w-3 h-3" />
+                          <span>{uploadingItemId === item.id ? 'Mengunggah...' : 'Upload'}</span>
+                        </Button>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Up, Down, Delete buttons */}
@@ -368,6 +474,38 @@ export const VideoGalleryEditorSection: React.FC<VideoGalleryEditorSectionProps>
               );
             })}
           </div>
+
+          {/* Modal Footer jika dipanggil di dalam dialog */}
+          {isInsideModal && onCloseModal && (
+            <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="text-xs text-muted-foreground">
+                Total <strong>{gallery.items.length} video</strong> terdaftar dalam galeri materi ini.
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                {onInsertShortcode && !isShortcodePresent && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs gap-1.5"
+                    onClick={onInsertShortcode}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Sisipkan [video-gallery]</span>
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8 text-xs font-bold gap-1.5 bg-primary"
+                  onClick={onCloseModal}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Selesai &amp; Tutup</span>
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

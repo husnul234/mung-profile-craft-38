@@ -31,11 +31,21 @@ export const LessonContentRenderer: React.FC<LessonContentRendererProps> = ({
 
     if (structuredGallery && structuredGallery.items && structuredGallery.items.length > 0) {
       // Jika di dalam artikel ada placeholder shortcode [video-gallery], selipkan di posisi tersebut
-      if (parsedHtml && (parsedHtml.includes('[video-gallery]') || parsedHtml.includes('&lsqb;video-gallery&rsqb;'))) {
-        const parts = parsedHtml.split(/\[video-gallery\]|&lsqb;video-gallery&rsqb;/gi);
+      const shortcodeRegex = /\[video-gallery\]|&lsqb;video-gallery&rsqb;/i;
+      if (parsedHtml && shortcodeRegex.test(parsedHtml)) {
+        // Hapus pembungkus paragraph atau spasi jika [video-gallery] berada di satu paragraf tersendiri
+        const marker = '___VIDEO_GALLERY_SLOT___';
+        const cleanedHtml = parsedHtml
+          .replace(
+            /<p[^>]*>\s*(?:&nbsp;|\s)*(\[video-gallery\]|&lsqb;video-gallery&rsqb;)(?:&nbsp;|\s)*<\/p>/gi,
+            marker
+          )
+          .replace(/\[video-gallery\]|&lsqb;video-gallery&rsqb;/gi, marker);
+
+        const parts = cleanedHtml.split(marker);
         const result: ContentSegment[] = [];
         parts.forEach((part, pIdx) => {
-          if (part.trim()) {
+          if (part && part.trim()) {
             result.push({ type: 'html', html: part });
           }
           if (pIdx < parts.length - 1) {
