@@ -6,6 +6,8 @@ import {
   useUpdateCoupon,
   useDeleteCoupon,
 } from '@/hooks/useCoupons';
+import { useLmsCourses } from '@/hooks/useLms';
+import { useProducts } from '@/hooks/useProducts';
 import { Coupon, DiscountType, CouponApplicableTo } from '@/types/orders';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,11 +39,18 @@ import {
   Database,
   ExternalLink,
   Info,
+  GraduationCap,
+  Package,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+type CouponScope = 'all' | 'all_courses' | 'all_products' | 'specific_course' | 'specific_product';
+
 export default function AdminCoupons() {
   const { data: coupons = [], isLoading } = useCoupons();
+  const { data: courses = [] } = useLmsCourses();
+  const { data: products = [] } = useProducts();
+
   const createCoupon = useCreateCoupon();
   const updateCoupon = useUpdateCoupon();
   const deleteCoupon = useDeleteCoupon();
@@ -74,7 +83,9 @@ export default function AdminCoupons() {
     max_uses: 100,
     start_date: '',
     end_date: '',
-    applicable_to: 'all' as CouponApplicableTo,
+    scope_type: 'all' as CouponScope,
+    specific_item_id: '',
+    specific_item_name: '',
     is_active: true,
   });
 
@@ -92,7 +103,9 @@ export default function AdminCoupons() {
       max_uses: 100,
       start_date: '',
       end_date: '',
-      applicable_to: 'all',
+      scope_type: 'all',
+      specific_item_id: '',
+      specific_item_name: '',
       is_active: true,
     });
     setDialogOpen(true);
@@ -100,6 +113,13 @@ export default function AdminCoupons() {
 
   const handleOpenEdit = (c: Coupon) => {
     setEditingCoupon(c);
+    let initialScope: CouponScope = 'all';
+    if (c.applicable_to === 'course') {
+      initialScope = c.specific_item_id ? 'specific_course' : 'all_courses';
+    } else if (c.applicable_to === 'product') {
+      initialScope = c.specific_item_id ? 'specific_product' : 'all_products';
+    }
+
     setFormData({
       name: c.name,
       code: c.code,
@@ -112,7 +132,9 @@ export default function AdminCoupons() {
       max_uses: c.max_uses || 100,
       start_date: c.start_date ? c.start_date.split('T')[0] : '',
       end_date: c.end_date ? c.end_date.split('T')[0] : '',
-      applicable_to: c.applicable_to || 'all',
+      scope_type: initialScope,
+      specific_item_id: c.specific_item_id || '',
+      specific_item_name: c.specific_item_name || '',
       is_active: c.is_active,
     });
     setDialogOpen(true);
@@ -139,6 +161,36 @@ export default function AdminCoupons() {
       return;
     }
 
+    // Validate specific item selection
+    if (formData.scope_type === 'specific_course' && !formData.specific_item_id) {
+      toast.error('Pilih kursus online target untuk kupon ini');
+      return;
+    }
+    if (formData.scope_type === 'specific_product' && !formData.specific_item_id) {
+      toast.error('Pilih produk digital target untuk kupon ini');
+      return;
+    }
+
+    let applicable_to: CouponApplicableTo = 'all';
+    let specific_item_id: string | null = null;
+    let specific_item_name: string | null = null;
+
+    if (formData.scope_type === 'all_courses') {
+      applicable_to = 'course';
+    } else if (formData.scope_type === 'all_products') {
+      applicable_to = 'product';
+    } else if (formData.scope_type === 'specific_course') {
+      applicable_to = 'course';
+      specific_item_id = formData.specific_item_id || null;
+      const foundCourse = courses.find(c => c.id === specific_item_id);
+      specific_item_name = foundCourse ? foundCourse.title : (formData.specific_item_name || null);
+    } else if (formData.scope_type === 'specific_product') {
+      applicable_to = 'product';
+      specific_item_id = formData.specific_item_id || null;
+      const foundProduct = products.find(p => p.id === specific_item_id);
+      specific_item_name = foundProduct ? foundProduct.title : (formData.specific_item_name || null);
+    }
+
     const payload = {
       name: formData.name.trim(),
       code: formData.code.trim().toUpperCase(),
@@ -152,7 +204,9 @@ export default function AdminCoupons() {
       max_uses: formData.has_quota ? Number(formData.max_uses) : null,
       start_date: formData.start_date ? new Date(formData.start_date).toISOString() : null,
       end_date: formData.end_date ? new Date(formData.end_date).toISOString() : null,
-      applicable_to: formData.applicable_to,
+      applicable_to,
+      specific_item_id,
+      specific_item_name,
       is_active: formData.is_active,
     };
 
@@ -221,6 +275,7 @@ CREATE TABLE IF NOT EXISTS public.coupons (
   end_date TIMESTAMPTZ,
   applicable_to TEXT NOT NULL DEFAULT 'all' CHECK (applicable_to IN ('all', 'course', 'product')),
   specific_item_id UUID,
+  specific_item_name TEXT,
   is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now()
@@ -247,6 +302,10 @@ CREATE POLICY "Admins can manage coupons" ON public.coupons FOR ALL TO authentic
 -- Tambahkan kolom kupon ke tabel orders jika belum ada
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS coupon_code TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_amount NUMERIC DEFAULT 0;
+
+-- Tambahkan kolom kupon spesifik item jika tabel kupon sudah ada sebelumnya
+ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS specific_item_id UUID;
+ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS specific_item_name TEXT;
 
 -- Sample kupon default
 INSERT INTO public.coupons (code, name, discount_type, discount_value, min_purchase_amount, is_active)
@@ -471,13 +530,47 @@ ON CONFLICT (code) DO NOTHING;`;
 
                         {/* Berlaku Untuk */}
                         <td className="px-4 py-3">
-                          <Badge variant="outline" className="text-[10px] font-semibold">
-                            {c.applicable_to === 'course'
-                              ? 'Khusus Kelas LMS'
-                              : c.applicable_to === 'product'
-                              ? 'Khusus Produk Digital'
-                              : 'Semua Item'}
-                          </Badge>
+                          {c.specific_item_id ? (
+                            <div className="space-y-1 max-w-[200px]">
+                              {c.applicable_to === 'course' ? (
+                                <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] gap-1 font-bold">
+                                  <GraduationCap className="w-3 h-3" /> Khusus 1 Kursus
+                                </Badge>
+                              ) : (
+                                <Badge className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[10px] gap-1 font-bold">
+                                  <Package className="w-3 h-3" /> Khusus 1 Produk
+                                </Badge>
+                              )}
+                              <div
+                                className="text-[11px] font-medium text-foreground truncate"
+                                title={
+                                  c.specific_item_name ||
+                                  (c.applicable_to === 'course'
+                                    ? courses.find(x => x.id === c.specific_item_id)?.title
+                                    : products.find(x => x.id === c.specific_item_id)?.title) ||
+                                  'Item Spesifik'
+                                }
+                              >
+                                {c.specific_item_name ||
+                                  (c.applicable_to === 'course'
+                                    ? courses.find(x => x.id === c.specific_item_id)?.title
+                                    : products.find(x => x.id === c.specific_item_id)?.title) ||
+                                  'Item Spesifik'}
+                              </div>
+                            </div>
+                          ) : c.applicable_to === 'course' ? (
+                            <Badge variant="outline" className="text-[10px] gap-1 font-semibold border-primary/30 text-primary">
+                              <GraduationCap className="w-3 h-3" /> Semua Kursus (LMS)
+                            </Badge>
+                          ) : c.applicable_to === 'product' ? (
+                            <Badge variant="outline" className="text-[10px] gap-1 font-semibold border-blue-500/30 text-blue-600 dark:text-blue-400">
+                              <Package className="w-3 h-3" /> Semua Produk Digital
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" className="text-[10px] font-semibold">
+                              Semua Item (Global)
+                            </Badge>
+                          )}
                         </td>
 
                         {/* Switch Status */}
@@ -727,18 +820,114 @@ ON CONFLICT (code) DO NOTHING;`;
               </div>
             </div>
 
-            {/* Berlaku Untuk */}
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold">Berlaku Untuk *</Label>
+            {/* Cakupan / Berlaku Untuk (Target Kupon) */}
+            <div className="space-y-3 p-4 rounded-2xl bg-muted/30 border border-border">
+              <div className="space-y-1">
+                <Label className="text-xs font-bold flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-primary" />
+                  <span>Berlaku Untuk (Target Kupon) *</span>
+                </Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Tentukan apakah kupon ini berlaku secara global, kategori tertentu, atau khusus 1 kelas / produk saja.
+                </p>
+              </div>
+
               <select
-                value={formData.applicable_to}
-                onChange={e => setFormData({ ...formData, applicable_to: e.target.value as CouponApplicableTo })}
+                value={formData.scope_type}
+                onChange={e => {
+                  const nextScope = e.target.value as CouponScope;
+                  let defaultId = '';
+                  let defaultName = '';
+                  if (nextScope === 'specific_course' && courses.length > 0) {
+                    defaultId = courses[0].id;
+                    defaultName = courses[0].title;
+                  } else if (nextScope === 'specific_product' && products.length > 0) {
+                    defaultId = products[0].id;
+                    defaultName = products[0].title;
+                  }
+                  setFormData(prev => ({
+                    ...prev,
+                    scope_type: nextScope,
+                    specific_item_id: defaultId,
+                    specific_item_name: defaultName,
+                  }));
+                }}
                 className="w-full h-10 px-3 rounded-xl border border-input bg-background text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="all">Semua Produk &amp; Kursus Online</option>
-                <option value="course">Hanya Kursus Online (LMS)</option>
-                <option value="product">Hanya Produk Digital</option>
+                <option value="all">Semua Produk &amp; Kursus Online (Global)</option>
+                <option value="all_courses">Semua Kursus Online (LMS)</option>
+                <option value="all_products">Semua Produk Digital</option>
+                <option value="specific_course">Khusus 1 Kursus Tertentu Saja</option>
+                <option value="specific_product">Khusus 1 Produk Tertentu Saja</option>
               </select>
+
+              {/* Dropdown jika pilih specific_course */}
+              {formData.scope_type === 'specific_course' && (
+                <div className="pt-2 space-y-1.5 animate-in fade-in-50 duration-200 border-t border-border/50">
+                  <Label className="text-xs font-bold flex items-center gap-1 text-primary">
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span>Pilih Kursus Online Target *</span>
+                  </Label>
+                  <select
+                    value={formData.specific_item_id}
+                    onChange={e => {
+                      const cId = e.target.value;
+                      const found = courses.find(c => c.id === cId);
+                      setFormData(prev => ({
+                        ...prev,
+                        specific_item_id: cId,
+                        specific_item_name: found ? found.title : '',
+                      }));
+                    }}
+                    className="w-full h-10 px-3 rounded-xl border border-primary/40 bg-background text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    required
+                  >
+                    <option value="">-- Pilih Kursus Online --</option>
+                    {courses.map(course => (
+                      <option key={course.id} value={course.id}>
+                        {course.title} {course.price ? `(${formatRupiah(course.price)})` : '(Gratis)'}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-muted-foreground">
+                    Kupon ini hanya bisa digunakan saat pembeli meng-checkout kursus di atas.
+                  </p>
+                </div>
+              )}
+
+              {/* Dropdown jika pilih specific_product */}
+              {formData.scope_type === 'specific_product' && (
+                <div className="pt-2 space-y-1.5 animate-in fade-in-50 duration-200 border-t border-border/50">
+                  <Label className="text-xs font-bold flex items-center gap-1 text-primary">
+                    <Package className="w-3.5 h-3.5" />
+                    <span>Pilih Produk Digital Target *</span>
+                  </Label>
+                  <select
+                    value={formData.specific_item_id}
+                    onChange={e => {
+                      const pId = e.target.value;
+                      const found = products.find(p => p.id === pId);
+                      setFormData(prev => ({
+                        ...prev,
+                        specific_item_id: pId,
+                        specific_item_name: found ? found.title : '',
+                      }));
+                    }}
+                    className="w-full h-10 px-3 rounded-xl border border-primary/40 bg-background text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    required
+                  >
+                    <option value="">-- Pilih Produk Digital --</option>
+                    {products.map(product => (
+                      <option key={product.id} value={product.id}>
+                        {product.title} {product.price ? `(${formatRupiah(product.price)})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-muted-foreground">
+                    Kupon ini hanya bisa digunakan saat pembeli meng-checkout produk digital di atas.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Status Aktif */}

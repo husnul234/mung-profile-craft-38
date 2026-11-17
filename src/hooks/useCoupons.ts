@@ -90,7 +90,9 @@ export function useCoupons() {
           start_date: c.start_date,
           end_date: c.end_date,
           applicable_to: c.applicable_to as CouponApplicableTo,
-          specific_item_id: c.specific_item_id,
+          specific_item_id: c.specific_item_id || null,
+          specific_item_ids: Array.isArray(c.specific_item_ids) ? c.specific_item_ids : (c.specific_item_id ? [c.specific_item_id] : []),
+          specific_item_name: c.specific_item_name || null,
           is_active: c.is_active !== false,
           created_at: c.created_at,
           updated_at: c.updated_at,
@@ -163,15 +165,22 @@ export function validateCouponCode(
   }
 
   if (coupon.applicable_to === 'course' && itemType !== 'course') {
-    return { valid: false, message: 'Kupon ini hanya berlaku untuk pembelian Kursus Online', discountAmount: 0, finalPrice: currentPrice };
+    return { valid: false, message: 'Kupon ini khusus untuk Kursus Online, tidak dapat digunakan untuk produk ini', discountAmount: 0, finalPrice: currentPrice };
   }
 
   if (coupon.applicable_to === 'product' && itemType !== 'product') {
-    return { valid: false, message: 'Kupon ini hanya berlaku untuk Produk Digital', discountAmount: 0, finalPrice: currentPrice };
+    return { valid: false, message: 'Kupon ini khusus untuk Produk Digital, tidak dapat digunakan untuk kelas ini', discountAmount: 0, finalPrice: currentPrice };
   }
 
+  // Check specific item restriction
   if (coupon.specific_item_id && itemId && coupon.specific_item_id !== itemId) {
-    return { valid: false, message: 'Kupon ini tidak berlaku untuk item ini', discountAmount: 0, finalPrice: currentPrice };
+    const targetLabel = coupon.specific_item_name ? ` "${coupon.specific_item_name}"` : (coupon.applicable_to === 'course' ? ' kursus tertentu' : ' produk tertentu');
+    return { valid: false, message: `Kupon "${coupon.code}" hanya berlaku khusus untuk${targetLabel}`, discountAmount: 0, finalPrice: currentPrice };
+  }
+
+  if (coupon.specific_item_ids && coupon.specific_item_ids.length > 0 && itemId && !coupon.specific_item_ids.includes(itemId)) {
+    const targetLabel = coupon.specific_item_name ? ` "${coupon.specific_item_name}"` : ' item tertentu pilihan';
+    return { valid: false, message: `Kupon "${coupon.code}" tidak berlaku untuk item ini (khusus${targetLabel})`, discountAmount: 0, finalPrice: currentPrice };
   }
 
   let discount = 0;
@@ -227,6 +236,7 @@ export function useCreateCoupon() {
             end_date: payload.end_date || null,
             applicable_to: payload.applicable_to || 'all',
             specific_item_id: payload.specific_item_id || null,
+            specific_item_name: payload.specific_item_name || null,
             is_active: payload.is_active,
           })
           .select()

@@ -19,6 +19,8 @@ export interface Coupon {
   end_date?: string | null;
   applicable_to: CouponApplicableTo;
   specific_item_id?: string | null;
+  specific_item_ids?: string[] | null;
+  specific_item_name?: string | null;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
