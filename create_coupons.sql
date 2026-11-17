@@ -30,6 +30,11 @@ CREATE INDEX IF NOT EXISTS idx_coupons_is_active ON public.coupons(is_active);
 -- Enable RLS
 ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
 
+-- Grants
+GRANT SELECT ON public.coupons TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.coupons TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.coupons TO service_role;
+
 -- Drop existing policies if any
 DROP POLICY IF EXISTS "Public can view active coupons" ON public.coupons;
 DROP POLICY IF EXISTS "Admins can manage coupons" ON public.coupons;
@@ -49,11 +54,22 @@ CREATE POLICY "Admins can manage coupons"
       SELECT 1 FROM public.user_roles
       WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'
     )
+  )
+  WITH CHECK (
+    public.is_admin(auth.uid()) OR
+    EXISTS (
+      SELECT 1 FROM public.user_roles
+      WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'
+    )
   );
 
 -- Also add coupon_code and discount_amount to orders table if not exists
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS coupon_code TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_amount NUMERIC DEFAULT 0;
+
+-- Ensure item columns exist if table was created previously
+ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS specific_item_id UUID;
+ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS specific_item_name TEXT;
 
 -- Seed sample default voucher (e.g. HEMAT20)
 INSERT INTO public.coupons (code, name, discount_type, discount_value, min_purchase_amount, is_active)

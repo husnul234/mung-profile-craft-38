@@ -4,6 +4,7 @@ import { Coupon, DiscountType, CouponApplicableTo } from '@/types/orders';
 import { toast } from 'sonner';
 
 const COUPONS_STORAGE_KEY = 'app_coupons_cache';
+const DELETED_COUPONS_KEY = 'app_coupons_deleted_ids';
 
 const DEFAULT_COUPONS: Coupon[] = [
   {
@@ -42,6 +43,35 @@ const DEFAULT_COUPONS: Coupon[] = [
   },
 ];
 
+function getDeletedCouponIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DELETED_COUPONS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function addDeletedCouponId(id: string) {
+  try {
+    const list = getDeletedCouponIds();
+    if (!list.includes(id)) {
+      localStorage.setItem(DELETED_COUPONS_KEY, JSON.stringify([...list, id]));
+    }
+  } catch (e) {
+    console.error('Failed to save deleted coupon id', e);
+  }
+}
+
+function removeDeletedCouponId(id: string) {
+  try {
+    const list = getDeletedCouponIds();
+    localStorage.setItem(DELETED_COUPONS_KEY, JSON.stringify(list.filter(x => x !== id)));
+  } catch (e) {
+    console.error('Failed to remove deleted coupon id', e);
+  }
+}
+
 function getStoredCoupons(): Coupon[] {
   try {
     const raw = localStorage.getItem(COUPONS_STORAGE_KEY);
@@ -49,7 +79,8 @@ function getStoredCoupons(): Coupon[] {
       localStorage.setItem(COUPONS_STORAGE_KEY, JSON.stringify(DEFAULT_COUPONS));
       return DEFAULT_COUPONS;
     }
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_COUPONS;
   } catch {
     return DEFAULT_COUPONS;
   }
@@ -67,42 +98,58 @@ export function useCoupons() {
   return useQuery<Coupon[]>({
     queryKey: ['coupons'],
     queryFn: async () => {
+      const cached = getStoredCoupons();
+      const deletedIds = getDeletedCouponIds();
+      let remoteFormatted: Coupon[] = [];
+      let fetchSuccess = false;
+
       try {
         const { data, error } = await supabase
           .from('coupons' as any)
           .select('*')
           .order('created_at', { ascending: false });
 
-        if (error || !data) {
-          return getStoredCoupons();
+        if (!error && Array.isArray(data)) {
+          fetchSuccess = true;
+          remoteFormatted = (data as any[]).map(c => ({
+            id: c.id,
+            code: c.code,
+            name: c.name,
+            discount_type: c.discount_type as DiscountType,
+            discount_value: Number(c.discount_value || 0),
+            max_discount_amount: c.max_discount_amount ? Number(c.max_discount_amount) : null,
+            min_purchase_amount: c.min_purchase_amount ? Number(c.min_purchase_amount) : null,
+            max_uses: c.max_uses ? Number(c.max_uses) : null,
+            used_count: Number(c.used_count || 0),
+            start_date: c.start_date,
+            end_date: c.end_date,
+            applicable_to: c.applicable_to as CouponApplicableTo,
+            specific_item_id: c.specific_item_id || null,
+            specific_item_ids: Array.isArray(c.specific_item_ids) ? c.specific_item_ids : (c.specific_item_id ? [c.specific_item_id] : []),
+            specific_item_name: c.specific_item_name || null,
+            is_active: c.is_active !== false,
+            created_at: c.created_at,
+            updated_at: c.updated_at,
+          }));
         }
-
-        const formatted: Coupon[] = (data as any[]).map(c => ({
-          id: c.id,
-          code: c.code,
-          name: c.name,
-          discount_type: c.discount_type as DiscountType,
-          discount_value: Number(c.discount_value || 0),
-          max_discount_amount: c.max_discount_amount ? Number(c.max_discount_amount) : null,
-          min_purchase_amount: c.min_purchase_amount ? Number(c.min_purchase_amount) : null,
-          max_uses: c.max_uses ? Number(c.max_uses) : null,
-          used_count: Number(c.used_count || 0),
-          start_date: c.start_date,
-          end_date: c.end_date,
-          applicable_to: c.applicable_to as CouponApplicableTo,
-          specific_item_id: c.specific_item_id || null,
-          specific_item_ids: Array.isArray(c.specific_item_ids) ? c.specific_item_ids : (c.specific_item_id ? [c.specific_item_id] : []),
-          specific_item_name: c.specific_item_name || null,
-          is_active: c.is_active !== false,
-          created_at: c.created_at,
-          updated_at: c.updated_at,
-        }));
-
-        saveStoredCoupons(formatted);
-        return formatted;
       } catch (e) {
-        return getStoredCoupons();
+        console.warn('Could not query coupons from Supabase', e);
       }
+
+      if (!fetchSuccess) {
+        return cached.filter(c => !deletedIds.includes(c.id));
+      }
+
+      // Merge: Keep all remote coupons + locally created coupons that aren't on remote yet
+      const remoteCodes = new Set(remoteFormatted.map(c => c.code.trim().toUpperCase()));
+      const localOnly = cached.filter(local => 
+        !remoteCodes.has(local.code.trim().toUpperCase()) && 
+        !deletedIds.includes(local.id)
+      );
+
+      const merged = [...remoteFormatted, ...localOnly].filter(c => !deletedIds.includes(c.id));
+      saveStoredCoupons(merged);
+      return merged;
     },
     staleTime: 1000 * 30,
   });
@@ -221,42 +268,51 @@ export function useCreateCoupon() {
         updated_at: new Date().toISOString(),
       };
 
+      // 1. Immediately save to local storage cache so it's guaranteed to persist
+      const existing = getStoredCoupons();
+      removeDeletedCouponId(newCoupon.id);
+      saveStoredCoupons([newCoupon, ...existing.filter(c => c.code.trim().toUpperCase() !== cleanCode)]);
+
+      // 2. Prepare payload for Supabase without non-existent table columns
+      const dbPayload: Record<string, any> = {
+        code: cleanCode,
+        name: payload.name.trim(),
+        discount_type: payload.discount_type,
+        discount_value: payload.discount_value,
+        max_discount_amount: payload.max_discount_amount || null,
+        min_purchase_amount: payload.min_purchase_amount || 0,
+        max_uses: payload.max_uses || null,
+        start_date: payload.start_date || null,
+        end_date: payload.end_date || null,
+        applicable_to: payload.applicable_to || 'all',
+        specific_item_id: payload.specific_item_id || null,
+        is_active: payload.is_active,
+      };
+
       try {
         const { data, error } = await supabase
           .from('coupons' as any)
-          .insert({
-            code: cleanCode,
-            name: payload.name,
-            discount_type: payload.discount_type,
-            discount_value: payload.discount_value,
-            max_discount_amount: payload.max_discount_amount || null,
-            min_purchase_amount: payload.min_purchase_amount || 0,
-            max_uses: payload.max_uses || null,
-            start_date: payload.start_date || null,
-            end_date: payload.end_date || null,
-            applicable_to: payload.applicable_to || 'all',
-            specific_item_id: payload.specific_item_id || null,
-            specific_item_name: payload.specific_item_name || null,
-            is_active: payload.is_active,
-          })
+          .insert(dbPayload)
           .select()
           .maybeSingle();
 
         if (error) {
-          console.warn('Could not save coupon to Supabase, falling back to local cache', error);
+          console.warn('Could not save coupon to Supabase, keeping in local cache:', error);
         } else if (data) {
           newCoupon.id = (data as any).id;
+          const currentList = getStoredCoupons();
+          saveStoredCoupons(currentList.map(c => c.code.trim().toUpperCase() === cleanCode ? { ...c, id: (data as any).id } : c));
         }
       } catch (err) {
-        console.warn('Supabase insert failed, using local cache', err);
+        console.warn('Supabase insert failed, keeping in local cache:', err);
       }
-
-      const existing = getStoredCoupons();
-      saveStoredCoupons([newCoupon, ...existing.filter(c => c.code !== cleanCode)]);
 
       return newCoupon;
     },
-    onSuccess: () => {
+    onSuccess: (newCoupon) => {
+      queryClient.setQueryData<Coupon[]>(['coupons'], (old = []) => {
+        return [newCoupon, ...old.filter(c => c.code.trim().toUpperCase() !== newCoupon.code.trim().toUpperCase())];
+      });
       queryClient.invalidateQueries({ queryKey: ['coupons'] });
       toast.success('Kupon baru berhasil dibuat!');
     },
@@ -271,10 +327,12 @@ export function useUpdateCoupon() {
 
   return useMutation({
     mutationFn: async (payload: Partial<Coupon> & { id: string }) => {
-      try {
-        const updatePayload: Record<string, any> = { ...payload };
-        if (updatePayload.code) updatePayload.code = updatePayload.code.trim().toUpperCase();
+      const updatePayload: Record<string, any> = { ...payload };
+      if (updatePayload.code) updatePayload.code = updatePayload.code.trim().toUpperCase();
+      delete updatePayload.specific_item_name;
+      delete updatePayload.specific_item_ids;
 
+      try {
         const { error } = await supabase
           .from('coupons' as any)
           .update(updatePayload)
@@ -291,7 +349,10 @@ export function useUpdateCoupon() {
 
       return payload;
     },
-    onSuccess: () => {
+    onSuccess: (payload) => {
+      queryClient.setQueryData<Coupon[]>(['coupons'], (old = []) => {
+        return old.map(c => (c.id === payload.id ? { ...c, ...payload } : c));
+      });
       queryClient.invalidateQueries({ queryKey: ['coupons'] });
       toast.success('Kupon berhasil diperbarui!');
     },
@@ -306,6 +367,8 @@ export function useDeleteCoupon() {
 
   return useMutation({
     mutationFn: async (id: string) => {
+      addDeletedCouponId(id);
+
       try {
         const { error } = await supabase
           .from('coupons' as any)
@@ -321,7 +384,10 @@ export function useDeleteCoupon() {
       saveStoredCoupons(existing.filter(c => c.id !== id));
       return id;
     },
-    onSuccess: () => {
+    onSuccess: (deletedId) => {
+      queryClient.setQueryData<Coupon[]>(['coupons'], (old = []) => {
+        return old.filter(c => c.id !== deletedId);
+      });
       queryClient.invalidateQueries({ queryKey: ['coupons'] });
       toast.success('Kupon berhasil dihapus!');
     },

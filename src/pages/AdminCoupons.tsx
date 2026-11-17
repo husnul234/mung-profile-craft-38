@@ -359,12 +359,25 @@ CREATE INDEX IF NOT EXISTS idx_coupons_code ON public.coupons(code);
 
 -- Enable RLS
 ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
+
+-- Grants
+GRANT SELECT ON public.coupons TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.coupons TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.coupons TO service_role;
+
 DROP POLICY IF EXISTS "Public can view active coupons" ON public.coupons;
 DROP POLICY IF EXISTS "Admins can manage coupons" ON public.coupons;
 
 CREATE POLICY "Public can view active coupons" ON public.coupons FOR SELECT USING (true);
 CREATE POLICY "Admins can manage coupons" ON public.coupons FOR ALL TO authenticated
   USING (
+    public.is_admin(auth.uid()) OR
+    EXISTS (
+      SELECT 1 FROM public.user_roles 
+      WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'
+    )
+  )
+  WITH CHECK (
     public.is_admin(auth.uid()) OR
     EXISTS (
       SELECT 1 FROM public.user_roles 
