@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ExternalLink, ShoppingCart, Lock, ArrowRight, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
@@ -48,11 +49,18 @@ const formatPrice = (price: number) => {
 };
 
 export const ProductCard = React.memo(({ product, variant = 'default' }: ProductCardProps) => {
+  const navigate = useNavigate();
   const Icon = iconMap[product.button_icon as keyof typeof iconMap] || ShoppingCart;
   const buttonColor = colorMap[product.button_color as keyof typeof colorMap] || colorMap.green;
   
   const handleClick = () => {
-    window.open(product.link, '_blank', 'noopener,noreferrer');
+    if (product.id) {
+      navigate(`/checkout?type=product&id=${product.id}`);
+      return;
+    }
+    if (product.link) {
+      window.open(product.link, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const cardClasses = variant === 'compact' 

@@ -112,6 +112,10 @@ export default function PublicCourseDetail() {
   };
 
   const handleJoinCourse = () => {
+    if (course?.id) {
+      navigate(`/checkout?type=course&id=${course.id}`);
+      return;
+    }
     if (course?.sale_url) {
       window.open(course.sale_url, '_blank');
     } else {
@@ -352,13 +356,20 @@ export default function PublicCourseDetail() {
               <div className="space-y-1">
                 <span className="text-xs text-muted-foreground font-medium">Investasi Belajar:</span>
                 {hasDiscount ? (
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl sm:text-3xl font-extrabold text-foreground">
-                      {formatRupiah(course.price!)}
-                    </span>
-                    <span className="text-sm text-muted-foreground/80 line-through">
-                      {formatRupiah(course.original_price!)}
-                    </span>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl sm:text-3xl font-extrabold text-foreground">
+                        {formatRupiah(course.price!)}
+                      </span>
+                      <span className="text-sm text-muted-foreground/80 line-through">
+                        {formatRupiah(course.original_price!)}
+                      </span>
+                    </div>
+                    {course.original_price && course.original_price > (course.price || 0) && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md w-fit">
+                        Hemat {Math.round(((course.original_price - (course.price || 0)) / course.original_price) * 100)}%
+                      </span>
+                    )}
                   </div>
                 ) : isFree ? (
                   <div className="text-2xl sm:text-3xl font-extrabold text-emerald-500 flex items-center gap-2">

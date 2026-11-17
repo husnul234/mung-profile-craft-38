@@ -3,7 +3,7 @@ import { PublicLayout } from '@/components/public/PublicLayout';
 import { useProducts } from '@/hooks/useProducts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Search, ShoppingCart, Lock, ExternalLink, ArrowRight, Download, ArrowUpRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useTheme } from '@/hooks/useTheme';
 import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 
@@ -125,16 +125,14 @@ export default function AllProducts() {
                       )}
                       
                       <div className="mt-auto">
-                        <a 
-                          href={product.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <Link 
+                          to={`/checkout?type=product&id=${product.id}`}
                           className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-portfolio-highlight border-b border-portfolio-highlight/30 pb-1 hover:border-portfolio-highlight hover:text-portfolio-accent transition-all group/link"
                         >
                           <Icon className="w-3.5 h-3.5" />
                           <span>Dapatkan Sekarang</span>
                           <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
-                        </a>
+                        </Link>
                       </div>
                     </div>
                   </div>

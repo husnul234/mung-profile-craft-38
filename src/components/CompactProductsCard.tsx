@@ -85,16 +85,14 @@ export const CompactProductsCard = React.memo(() => {
                     {hasSale && (
                       <p className="text-[10px] text-muted-foreground/70 line-through mb-2">Rp {(product.original_price || 0).toLocaleString('id-ID')}</p>
                     )}
-                    <a 
-                      href={product.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link 
+                      to={`/checkout?type=product&id=${product.id}`}
                       onClick={() => trackClick('products_section', 'buy_click', product.id, product.title)}
                       className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       Beli Sekarang
-                    </a>
+                    </Link>
                   </div>
                 </div>
               </CarouselItem>

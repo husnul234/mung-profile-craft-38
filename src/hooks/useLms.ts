@@ -560,7 +560,7 @@ export function useReorderLmsLessons() {
           if (fields.order_index !== undefined) cleanFields.order_index = fields.order_index;
           if (fields.module_id !== undefined) cleanFields.module_id = fields.module_id;
           if (fields.parent_lesson_id !== undefined) cleanFields.parent_lesson_id = fields.parent_lesson_id;
-          if (fields.course_id !== undefined) cleanFields.course_id = fields.course_id;
+          if (fields.course_id) cleanFields.course_id = fields.course_id;
 
           return supabase.from('lms_lessons').update(cleanFields as any).eq('id', id);
         })

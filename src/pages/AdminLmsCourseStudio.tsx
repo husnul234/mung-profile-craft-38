@@ -542,7 +542,7 @@ export default function AdminLmsCourseStudio() {
                 order_index: idx,
                 module_id: l.module_id,
                 parent_lesson_id: l.parent_lesson_id,
-                course_id: l.course_id || course?.id,
+                course_id: l.course_id || course?.id || courseId,
               }));
               reorderLessons.mutate(updates);
             }
@@ -566,7 +566,7 @@ export default function AdminLmsCourseStudio() {
               order_index: idx,
               module_id: targetModId,
               parent_lesson_id: targetLesson.parent_lesson_id || null,
-              course_id: l.course_id || course?.id,
+              course_id: l.course_id || course?.id || courseId,
             }));
             reorderLessons.mutate(updates);
           }
@@ -588,7 +588,7 @@ export default function AdminLmsCourseStudio() {
                 order_index: targetSiblings.length,
                 module_id: targetModId,
                 parent_lesson_id: null,
-                course_id: sourceLesson.course_id || course?.id,
+                course_id: sourceLesson.course_id || course?.id || courseId,
               }
             ];
             reorderLessons.mutate(updates);
@@ -632,7 +632,7 @@ export default function AdminLmsCourseStudio() {
       order_index: idx,
       module_id: l.module_id,
       parent_lesson_id: l.parent_lesson_id,
-      course_id: l.course_id || course?.id,
+      course_id: l.course_id || course?.id || courseId,
     }));
     reorderLessons.mutate(updates);
   };
