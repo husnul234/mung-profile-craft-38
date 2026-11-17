@@ -33,6 +33,7 @@ import {
   GraduationCap,
   Package,
   RefreshCw,
+  Ticket,
   Copy,
   Check,
   TrendingUp,
@@ -317,6 +318,12 @@ export default function AdminOrders() {
                               Ref: {order.affiliate_code}
                             </Badge>
                           )}
+                          {order.coupon_code && (
+                            <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-emerald-500/30 text-emerald-600 bg-emerald-500/5 font-mono flex items-center gap-0.5 w-fit mt-0.5">
+                              <Ticket className="w-2.5 h-2.5" />
+                              {order.coupon_code}
+                            </Badge>
+                          )}
                         </div>
                       </TableCell>
 
@@ -371,6 +378,11 @@ export default function AdminOrders() {
                               Unik: +{order.unique_code}
                             </span>
                           )}
+                          {order.discount_amount && order.discount_amount > 0 ? (
+                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold block">
+                              Hemat: -{formatRupiah(order.discount_amount)}
+                            </span>
+                          ) : null}
                         </div>
                       </TableCell>
 

@@ -2,6 +2,28 @@ export type OrderItemType = 'course' | 'product' | 'bundle';
 export type OrderStatus = 'pending' | 'paid' | 'cancelled';
 export type PaymentMethod = 'manual_transfer' | 'qris';
 
+export type DiscountType = 'percentage' | 'fixed';
+export type CouponApplicableTo = 'all' | 'course' | 'product';
+
+export interface Coupon {
+  id: string;
+  code: string;
+  name: string;
+  discount_type: DiscountType;
+  discount_value: number;
+  max_discount_amount?: number | null;
+  min_purchase_amount?: number | null;
+  max_uses?: number | null;
+  used_count: number;
+  start_date?: string | null;
+  end_date?: string | null;
+  applicable_to: CouponApplicableTo;
+  specific_item_id?: string | null;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface Order {
   id: string;
   invoice: string;
@@ -15,6 +37,8 @@ export interface Order {
   item_image_url?: string | null;
   original_price: number;
   price: number;
+  coupon_code?: string | null;
+  discount_amount?: number;
   unique_code: number;
   total_amount: number;
   payment_method: PaymentMethod;

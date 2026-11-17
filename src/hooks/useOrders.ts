@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Order, OrderStatus } from '@/types/orders';
+import { incrementCouponUsage } from '@/hooks/useCoupons';
 import { toast } from 'sonner';
 
 /**
@@ -233,6 +234,8 @@ export function useCreateOrder() {
       item_image_url?: string | null;
       original_price?: number;
       price: number;
+      coupon_code?: string;
+      discount_amount?: number;
       payment_method?: 'manual_transfer' | 'qris';
       notes?: string;
       affiliate_code?: string;
@@ -258,6 +261,8 @@ export function useCreateOrder() {
         item_image_url: input.item_image_url || null,
         original_price: input.original_price || input.price,
         price: input.price,
+        coupon_code: input.coupon_code || null,
+        discount_amount: input.discount_amount || 0,
         unique_code: uniqueCode,
         total_amount: totalAmount,
         payment_method: input.payment_method || 'manual_transfer',
@@ -287,6 +292,9 @@ export function useCreateOrder() {
               } as any);
             } catch {}
           }
+          if (input.coupon_code) {
+            incrementCouponUsage(input.coupon_code);
+          }
           return data as Order;
         }
       } catch (err) {
@@ -296,6 +304,10 @@ export function useCreateOrder() {
       // Local fallback
       const local = getLocalOrders();
       saveLocalOrders([newOrder, ...local]);
+
+      if (input.coupon_code) {
+        incrementCouponUsage(input.coupon_code);
+      }
 
       // If free and user logged in, enroll
       if (isFree && input.item_type === 'course' && input.user_id) {

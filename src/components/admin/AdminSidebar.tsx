@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy, CalendarDays, UserCheck, ExternalLink, KeyRound, ListChecks, Bot, FileCode, Github, ShoppingCart, CreditCard } from 'lucide-react';
+import { LayoutDashboard, User2, Gift, ShoppingBag, Presentation, Wrench, BarChart3, Bell, Zap, Youtube, Users, Package, BookOpen, AppWindow, Sparkles, FolderOpen, Briefcase, GraduationCap, Settings, Link, ArrowRightLeft, Banknote, Megaphone, Trophy, CalendarDays, UserCheck, ExternalLink, KeyRound, ListChecks, Bot, FileCode, Github, ShoppingCart, CreditCard, Ticket } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const sidebarGroups = [
@@ -51,6 +51,7 @@ const sidebarGroups = [
     label: 'TRANSAKSI & TOKO',
     items: [
       { label: 'Pesanan & Transaksi', path: '/admin/orders', icon: ShoppingCart },
+      { label: 'Kupon & Voucher', path: '/admin/coupons', icon: Ticket },
       { label: 'Rekening & Pembayaran', path: '/admin/payment-settings', icon: CreditCard },
     ],
   },

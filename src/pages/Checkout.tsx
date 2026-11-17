@@ -4,7 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { usePaymentSettings } from '@/hooks/usePaymentSettings';
 import { useCreateOrder } from '@/hooks/useOrders';
-import { Order } from '@/types/orders';
+import { useCoupons, validateCouponCode } from '@/hooks/useCoupons';
+import { Order, Coupon } from '@/types/orders';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +30,7 @@ import {
   QrCode,
   Tag,
   AlertCircle,
+  Ticket,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -97,6 +99,63 @@ export default function Checkout() {
 
   // Completed order state
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+
+  // Coupon / Voucher System (Lynk.id Style)
+  const { data: coupons = [] } = useCoupons();
+  const [couponCodeInput, setCouponCodeInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+  const [couponDiscount, setCouponDiscount] = useState<number>(0);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
+
+  // Auto-apply coupon from URL (?coupon=... or ?voucher=...)
+  useEffect(() => {
+    const urlCoupon = searchParams.get('coupon') || searchParams.get('voucher');
+    if (urlCoupon && coupons.length > 0 && item && !appliedCoupon) {
+      const clean = urlCoupon.trim().toUpperCase();
+      setCouponCodeInput(clean);
+      const result = validateCouponCode(coupons, clean, item.price, item.type, item.id);
+      if (result.valid) {
+        setAppliedCoupon(result.coupon || null);
+        setCouponDiscount(result.discountAmount);
+        setCouponSuccess(result.message || null);
+      }
+    }
+  }, [searchParams, coupons, item, appliedCoupon]);
+
+  const handleApplyCoupon = (codeToApply?: string) => {
+    setCouponError(null);
+    setCouponSuccess(null);
+    const targetCode = (codeToApply || couponCodeInput).trim().toUpperCase();
+
+    if (!targetCode) {
+      setCouponError('Masukkan kode voucher/kupon');
+      return;
+    }
+    if (!item) return;
+
+    const result = validateCouponCode(coupons, targetCode, item.price, item.type, item.id);
+    if (!result.valid) {
+      setCouponError(result.message || 'Kupon tidak valid');
+      setAppliedCoupon(null);
+      setCouponDiscount(0);
+      return;
+    }
+
+    setAppliedCoupon(result.coupon || null);
+    setCouponDiscount(result.discountAmount);
+    setCouponSuccess(result.message || 'Kupon berhasil diterapkan');
+    toast.success(result.message);
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponDiscount(0);
+    setCouponError(null);
+    setCouponSuccess(null);
+    setCouponCodeInput('');
+    toast.info('Kupon dibatalkan');
+  };
 
   // Fetch Course or Product details
   useEffect(() => {
@@ -173,13 +232,16 @@ export default function Checkout() {
   }, [itemId, itemType, slugParam]);
 
   // Calculations
-  const isFree = item ? item.price <= 0 : false;
   const originalPrice = item?.original_price || (item ? item.price : 0);
   const currentPrice = item ? item.price : 0;
-  const discountAmount = originalPrice > currentPrice ? originalPrice - currentPrice : 0;
-  const discountPercent = originalPrice > currentPrice && originalPrice > 0
-    ? Math.round((discountAmount / originalPrice) * 100)
+  const promoDiscount = originalPrice > currentPrice ? originalPrice - currentPrice : 0;
+  const promoDiscountPercent = originalPrice > currentPrice && originalPrice > 0
+    ? Math.round((promoDiscount / originalPrice) * 100)
     : 0;
+
+  // Final Price after Coupon
+  const finalPriceAfterCoupon = Math.max(0, currentPrice - couponDiscount);
+  const isFree = item ? finalPriceAfterCoupon <= 0 : false;
 
   // Format IDR Currency
   const formatRupiah = (val: number) => {
@@ -229,7 +291,9 @@ export default function Checkout() {
         item_title: item.title,
         item_image_url: item.image_url,
         original_price: originalPrice,
-        price: currentPrice,
+        price: finalPriceAfterCoupon,
+        coupon_code: appliedCoupon?.code,
+        discount_amount: couponDiscount,
         payment_method: 'manual_transfer',
         notes: formData.notes,
         affiliate_code: affiliateCode || undefined,
@@ -301,6 +365,7 @@ export default function Checkout() {
       `*No. Invoice:* #${completedOrder.invoice}\n` +
       `*Produk:* ${completedOrder.item_title}\n` +
       `*Nama Pembeli:* ${completedOrder.buyer_name}\n` +
+      (completedOrder.coupon_code ? `*Voucher Diskon:* ${completedOrder.coupon_code} (-${formatRupiah(completedOrder.discount_amount || 0)})\n` : '') +
       `*Total Transfer:* ${formatRupiah(completedOrder.total_amount)}\n\n` +
       `Berikut saya lampirkan bukti transfernya. Mohon bantu verifikasi dan aktivasi aksesnya ya. Terima kasih!`
     );
@@ -323,9 +388,17 @@ export default function Checkout() {
               )}
             </div>
 
-            <Badge variant="outline" className={`mb-3 px-3 py-1 font-mono text-xs ${isOrderFree ? 'border-emerald-500/30 text-emerald-600 bg-emerald-500/5' : 'border-amber-500/30 text-amber-600 bg-amber-500/5'}`}>
-              Invoice #{completedOrder.invoice}
-            </Badge>
+            <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
+              <Badge variant="outline" className={`px-3 py-1 font-mono text-xs ${isOrderFree ? 'border-emerald-500/30 text-emerald-600 bg-emerald-500/5' : 'border-amber-500/30 text-amber-600 bg-amber-500/5'}`}>
+                Invoice #{completedOrder.invoice}
+              </Badge>
+              {completedOrder.coupon_code && (
+                <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs px-3 py-1 font-medium gap-1">
+                  <Ticket className="w-3 h-3" />
+                  <span>Voucher: {completedOrder.coupon_code} (-{formatRupiah(completedOrder.discount_amount || 0)})</span>
+                </Badge>
+              )}
+            </div>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">
               {isOrderFree ? 'Pendaftaran Berhasil!' : 'Menunggu Pembayaran'}
@@ -645,7 +718,79 @@ export default function Checkout() {
                 </div>
               )}
 
-              {/* Rincian Harga & Harga Coret */}
+              {/* KODE VOUCHER / KUPON DISKON (LYNK.ID STYLE) */}
+              <div className="p-3.5 rounded-2xl bg-muted/40 border border-border space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <Ticket className="w-3.5 h-3.5 text-primary" />
+                    <span>Kode Kupon / Voucher</span>
+                  </span>
+                  {appliedCoupon && (
+                    <Badge className="bg-emerald-500 text-white text-[10px] py-0">
+                      Aktif
+                    </Badge>
+                  )}
+                </div>
+
+                {!appliedCoupon ? (
+                  <div className="space-y-1.5">
+                    <div className="flex gap-1.5">
+                      <Input
+                        value={couponCodeInput}
+                        onChange={e => {
+                          setCouponCodeInput(e.target.value.toUpperCase().replace(/\s+/g, ''));
+                          setCouponError(null);
+                        }}
+                        placeholder="Ketik kode kupon..."
+                        className="h-9 text-xs font-mono font-bold uppercase rounded-xl bg-background"
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleApplyCoupon();
+                          }
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => handleApplyCoupon()}
+                        className="h-9 px-3.5 text-xs font-bold rounded-xl shrink-0"
+                      >
+                        Terapkan
+                      </Button>
+                    </div>
+
+                    {couponError && (
+                      <p className="text-[11px] text-destructive font-medium flex items-center gap-1 pt-0.5">
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{couponError}</span>
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
+                        <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <span className="font-mono">{appliedCoupon.code}</span>
+                      </div>
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                        Hemat {formatRupiah(couponDiscount)} ({appliedCoupon.name})
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRemoveCoupon}
+                      className="text-xs text-muted-foreground hover:text-destructive font-bold px-2 py-1 rounded transition-colors"
+                      title="Batalkan Kupon"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Rincian Harga & Diskon */}
               <div className="space-y-2.5 pt-3 border-t text-xs">
                 {originalPrice > currentPrice && (
                   <div className="flex items-center justify-between text-muted-foreground">
@@ -656,13 +801,22 @@ export default function Checkout() {
 
                 <div className="flex items-center justify-between font-medium">
                   <span>Harga Promo</span>
-                  <span className="text-foreground font-bold">{isFree ? 'GRATIS' : formatRupiah(currentPrice)}</span>
+                  <span className="text-foreground font-bold">{formatRupiah(currentPrice)}</span>
                 </div>
 
-                {discountAmount > 0 && (
-                  <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
-                    <span>Hemat Diskon ({discountPercent}%)</span>
-                    <span>-{formatRupiah(discountAmount)}</span>
+                {promoDiscount > 0 && (
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>Potongan Promo ({promoDiscountPercent}%)</span>
+                    <span>-{formatRupiah(promoDiscount)}</span>
+                  </div>
+                )}
+
+                {appliedCoupon && couponDiscount > 0 && (
+                  <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/5 px-2 py-1 rounded-lg border border-emerald-500/15">
+                    <span className="flex items-center gap-1">
+                      <Ticket className="w-3 h-3" /> Kupon ({appliedCoupon.code})
+                    </span>
+                    <span>-{formatRupiah(couponDiscount)}</span>
                   </div>
                 )}
 
@@ -670,11 +824,11 @@ export default function Checkout() {
                   <div>
                     <span className="font-bold text-sm text-foreground block">Total Tagihan</span>
                     {!isFree && (
-                      <span className="text-[10px] text-muted-foreground">Termasuk kode verifikasi</span>
+                      <span className="text-[10px] text-muted-foreground">Termasuk kode verifikasi transfer</span>
                     )}
                   </div>
                   <span className="text-xl sm:text-2xl font-black text-primary font-mono tracking-tight">
-                    {isFree ? 'Rp 0' : formatRupiah(currentPrice)}
+                    {isFree ? 'Rp 0 (GRATIS)' : formatRupiah(finalPriceAfterCoupon)}
                   </span>
                 </div>
               </div>

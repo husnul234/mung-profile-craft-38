@@ -38,6 +38,7 @@ import PublicCourseDetail from "./pages/PublicCourseDetail";
 import Checkout from "./pages/Checkout";
 import AdminOrders from "./pages/AdminOrders";
 import AdminPaymentSettings from "./pages/AdminPaymentSettings";
+import AdminCoupons from "./pages/AdminCoupons";
 import MemberRegister from "./pages/MemberRegister";
 import MemberLogin from "./pages/MemberLogin";
 import MemberDashboard from "./pages/MemberDashboard";
@@ -136,6 +137,7 @@ const App = () => (
             <Route path="/admin/html-page-limits" element={<AdminRoute><AdminHtmlPageLimits /></AdminRoute>} />
             <Route path="/admin/subscriptions" element={<AdminRoute><AdminSubscriptions /></AdminRoute>} />
             <Route path="/admin/orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
+            <Route path="/admin/coupons" element={<AdminRoute><AdminCoupons /></AdminRoute>} />
             <Route path="/admin/payment-settings" element={<AdminRoute><AdminPaymentSettings /></AdminRoute>} />
 
             {/* Public Content Routes */}
