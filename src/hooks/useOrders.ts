@@ -274,15 +274,13 @@ export function useCreateOrder() {
         paid_at: isFree ? now : null,
       };
 
-      // Try inserting into Supabase orders table
+      // Try inserting into Supabase orders table (without select() representation to avoid guest RLS blocking)
       try {
-        const { data, error } = await (supabase as any)
+        const { error } = await (supabase as any)
           .from('orders')
-          .insert([newOrder])
-          .select()
-          .maybeSingle();
+          .insert([newOrder]);
 
-        if (!error && data) {
+        if (!error) {
           // If free and course, enroll user immediately
           if (isFree && input.item_type === 'course' && input.user_id) {
             try {
@@ -293,9 +291,15 @@ export function useCreateOrder() {
             } catch {}
           }
           if (input.coupon_code) {
-            incrementCouponUsage(input.coupon_code);
+            try {
+              incrementCouponUsage(input.coupon_code);
+            } catch {}
           }
-          return data as Order;
+          const local = getLocalOrders();
+          saveLocalOrders([newOrder, ...local.filter(o => o.invoice !== newOrder.invoice)]);
+          return newOrder;
+        } else {
+          console.warn('Supabase order insert returned error, using local fallback:', error);
         }
       } catch (err) {
         console.warn('Orders table not ready in Supabase, using local order:', err);
@@ -303,10 +307,12 @@ export function useCreateOrder() {
 
       // Local fallback
       const local = getLocalOrders();
-      saveLocalOrders([newOrder, ...local]);
+      saveLocalOrders([newOrder, ...local.filter(o => o.invoice !== newOrder.invoice)]);
 
       if (input.coupon_code) {
-        incrementCouponUsage(input.coupon_code);
+        try {
+          incrementCouponUsage(input.coupon_code);
+        } catch {}
       }
 
       // If free and user logged in, enroll

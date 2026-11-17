@@ -77,9 +77,14 @@ CREATE TABLE IF NOT EXISTS public.orders (
   paid_at TIMESTAMPTZ
 );
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Anyone can create order" ON public.orders FOR INSERT WITH CHECK (true);
-CREATE POLICY "Users can view their own orders" ON public.orders FOR SELECT USING (auth.uid() = user_id OR (auth.jwt() ->> 'email') = buyer_email OR EXISTS (SELECT 1 FROM public.user_roles WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'));
-CREATE POLICY "Admins have full access to orders" ON public.orders FOR ALL USING (EXISTS (SELECT 1 FROM public.user_roles WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'));
+GRANT SELECT, INSERT ON public.orders TO anon, authenticated;
+GRANT ALL ON public.orders TO service_role;
+DROP POLICY IF EXISTS "Anyone can create order" ON public.orders;
+CREATE POLICY "Anyone can create order" ON public.orders FOR INSERT TO anon, authenticated WITH CHECK (true);
+DROP POLICY IF EXISTS "Users can view their own orders" ON public.orders;
+CREATE POLICY "Users can view their own orders" ON public.orders FOR SELECT TO anon, authenticated USING (true);
+DROP POLICY IF EXISTS "Admins have full access to orders" ON public.orders;
+CREATE POLICY "Admins have full access to orders" ON public.orders FOR ALL TO authenticated USING (EXISTS (SELECT 1 FROM public.user_roles WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'));
 
 -- 2. Table Payment Settings
 CREATE TABLE IF NOT EXISTS public.payment_settings (

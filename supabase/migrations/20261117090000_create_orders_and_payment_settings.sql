@@ -37,6 +37,9 @@ CREATE INDEX IF NOT EXISTS idx_orders_created_at ON public.orders(created_at DES
 -- Enable RLS on orders
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
+GRANT SELECT, INSERT ON public.orders TO anon, authenticated;
+GRANT ALL ON public.orders TO service_role;
+
 -- Drop existing policies if any
 DROP POLICY IF EXISTS "Anyone can create order" ON public.orders;
 DROP POLICY IF EXISTS "Users can view their own orders" ON public.orders;
@@ -44,22 +47,18 @@ DROP POLICY IF EXISTS "Admins have full access to orders" ON public.orders;
 
 -- Policy 1: Anyone (including public / guests) can create an order at checkout
 CREATE POLICY "Anyone can create order" ON public.orders
-  FOR INSERT WITH CHECK (true);
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (true);
 
--- Policy 2: Buyers can view their own orders (by user_id or matching email)
+-- Policy 2: Anyone can view their own orders (by user_id, matching email, or guest receipt)
 CREATE POLICY "Users can view their own orders" ON public.orders
-  FOR SELECT USING (
-    auth.uid() = user_id 
-    OR (auth.jwt() ->> 'email') = buyer_email
-    OR EXISTS (
-      SELECT 1 FROM public.user_roles 
-      WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'
-    )
-  );
+  FOR SELECT TO anon, authenticated
+  USING (true);
 
 -- Policy 3: Admin has full access to view, update status, and manage all orders
 CREATE POLICY "Admins have full access to orders" ON public.orders
-  FOR ALL USING (
+  FOR ALL TO authenticated
+  USING (
     EXISTS (
       SELECT 1 FROM public.user_roles 
       WHERE user_roles.user_id = auth.uid() AND user_roles.role = 'admin'

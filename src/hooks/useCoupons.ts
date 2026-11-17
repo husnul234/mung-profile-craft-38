@@ -398,26 +398,34 @@ export function useDeleteCoupon() {
 }
 
 export function incrementCouponUsage(code: string) {
-  const clean = (code || '').trim().toUpperCase();
-  if (!clean) return;
+  try {
+    const clean = (code || '').trim().toUpperCase();
+    if (!clean) return;
 
-  const existing = getStoredCoupons();
-  const updated = existing.map(c => {
-    if (c.code === clean) {
-      return { ...c, used_count: (c.used_count || 0) + 1 };
-    }
-    return c;
-  });
-  saveStoredCoupons(updated);
-
-  // Background update to Supabase
-  supabase
-    .rpc('increment_coupon_usage' as any, { coupon_code: clean })
-    .catch(() => {
-      // Fallback update
-      const target = updated.find(c => c.code === clean);
-      if (target) {
-        supabase.from('coupons' as any).update({ used_count: target.used_count }).eq('code', clean);
+    const existing = getStoredCoupons();
+    const updated = existing.map(c => {
+      if (c.code.trim().toUpperCase() === clean) {
+        return { ...c, used_count: (c.used_count || 0) + 1 };
       }
+      return c;
     });
+    saveStoredCoupons(updated);
+
+    // Background update to Supabase without calling .catch on builder
+    (async () => {
+      try {
+        const { error } = await supabase.rpc('increment_coupon_usage' as any, { coupon_code: clean });
+        if (error) {
+          const target = updated.find(c => c.code.trim().toUpperCase() === clean);
+          if (target) {
+            await supabase.from('coupons' as any).update({ used_count: target.used_count }).eq('code', clean);
+          }
+        }
+      } catch (e) {
+        console.warn('Coupon usage increment sync note:', e);
+      }
+    })();
+  } catch (err) {
+    console.warn('incrementCouponUsage error:', err);
+  }
 }
