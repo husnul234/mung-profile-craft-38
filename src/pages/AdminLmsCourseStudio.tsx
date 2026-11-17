@@ -29,11 +29,19 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Progress } from '@/components/ui/progress';
-import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles, Circle, Target, Check, Rocket, Terminal, Code2, Download, ArrowUp, ArrowDown, Film } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import { ChevronLeft, Plus, Save, Trash2, Video, FileText, FolderOpen, GripVertical, Menu, RefreshCw, ChevronDown, ChevronRight, ExternalLink, Layers, CheckCircle2, AlertTriangle, Flame, Clock, Link as LinkIcon, Copy, Sparkles, Circle, Target, Check, Rocket, Terminal, Code2, Download, ArrowUp, ArrowDown, Film, Eye } from 'lucide-react';
 import { RichTextEditor, type RichTextEditorRef } from '@/components/RichTextEditor';
 import { parsePromptLessonContent, serializePromptLessonContent, downloadPromptAsTxt } from '@/lib/lmsPromptHelper';
 import { VideoGalleryEditorSection } from '@/components/video-gallery/VideoGalleryEditorSection';
 import { VideoGalleryDialog } from '@/components/video-gallery/VideoGalleryDialog';
+import { LessonContentRenderer } from '@/components/video-gallery/LessonContentRenderer';
 import { parseLessonContent, serializeLessonContent } from '@/components/video-gallery/types';
 
 import {
@@ -372,6 +380,8 @@ export default function AdminLmsCourseStudio() {
   const [editorData, setEditorData] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [galleryDialogOpen, setGalleryDialogOpen] = useState(false);
+  const [articleTab, setArticleTab] = useState<'edit' | 'preview'>('edit');
+  const [liveLessonPreviewModalOpen, setLiveLessonPreviewModalOpen] = useState(false);
   const richTextRef = useRef<RichTextEditorRef>(null);
 
   // Helper untuk menyisipkan tag [video-gallery] ke dalam editor artikel
@@ -1790,6 +1800,18 @@ export default function AdminLmsCourseStudio() {
                                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                                       <Button
                                         type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-8 text-xs font-semibold gap-1.5 border-primary/40 text-primary hover:bg-primary/10 shadow-xs"
+                                        onClick={() => setLiveLessonPreviewModalOpen(true)}
+                                        title="Buka simulasi tampilan halaman materi persis seperti yang dilihat siswa"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                        <span>Preview Tampilan Siswa</span>
+                                      </Button>
+
+                                      <Button
+                                        type="button"
                                         size="sm"
                                         className="h-8 text-xs font-semibold gap-1.5 bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-700 hover:to-indigo-700 text-white shadow-xs"
                                         onClick={() => setGalleryDialogOpen(true)}
@@ -1816,25 +1838,107 @@ export default function AdminLmsCourseStudio() {
                                 </div>
 
                                 <div>
-                                  <div className="flex items-center justify-between mb-1">
-                                    <Label>Isi Materi (Artikel)</Label>
-                                    <span className="text-[11px] text-muted-foreground">
-                                      Gunakan tombol <Film className="w-3 h-3 inline text-pink-500 mx-0.5" /> <strong>Galeri Video</strong> di toolbar untuk mengelola video
-                                    </span>
+                                  {/* Tab Switcher: Editor Teks vs Live Preview Siswa */}
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                                    <div className="flex items-center gap-1.5 p-1 bg-muted/80 rounded-xl border border-border shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => setArticleTab('edit')}
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                          articleTab === 'edit'
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                        }`}
+                                      >
+                                        <FileText className="w-3.5 h-3.5 text-primary" />
+                                        <span>Editor Teks (Edit)</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setArticleTab('preview')}
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                          articleTab === 'preview'
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                        }`}
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                        <span>Live Preview Siswa</span>
+                                        {isGalleryActive && (
+                                          <span className="px-1.5 py-0.2 rounded-full bg-black/20 text-[10px] font-mono">
+                                            {galleryItemCount} Video
+                                          </span>
+                                        )}
+                                      </button>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                      {articleTab === 'edit' ? (
+                                        <span>
+                                          Klik <Film className="w-3 h-3 inline text-pink-500 mx-0.5" /> <strong>Galeri Video</strong> di toolbar untuk mengedit video
+                                        </span>
+                                      ) : (
+                                        <span className="text-emerald-500 font-medium">
+                                          ✓ Menampilkan hasil render nyata materi &amp; galeri video
+                                        </span>
+                                      )}
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 text-xs gap-1 text-primary hover:text-primary hover:bg-primary/10 ml-1"
+                                        onClick={() => setLiveLessonPreviewModalOpen(true)}
+                                      >
+                                        <ExternalLink className="w-3 h-3" />
+                                        <span>Layar Penuh</span>
+                                      </Button>
+                                    </div>
                                   </div>
-                                  <div className="border rounded-md mt-1 overflow-hidden">
-                                    <RichTextEditor
-                                      ref={richTextRef}
-                                      key={editorData.id || 'new'}
-                                      content={html}
-                                      onChange={newHtml => {
-                                        setEditorData({ ...editorData, content: serializeLessonContent(newHtml, gallery) });
-                                      }}
-                                      onOpenVideoGallery={() => setGalleryDialogOpen(true)}
-                                      videoGalleryActive={isGalleryActive}
-                                      videoGalleryCount={galleryItemCount}
-                                    />
-                                  </div>
+
+                                  {articleTab === 'edit' ? (
+                                    <div className="border rounded-md mt-1 overflow-hidden">
+                                      <RichTextEditor
+                                        ref={richTextRef}
+                                        key={editorData.id || 'new'}
+                                        content={html}
+                                        onChange={newHtml => {
+                                          setEditorData({ ...editorData, content: serializeLessonContent(newHtml, gallery) });
+                                        }}
+                                        onOpenVideoGallery={() => setGalleryDialogOpen(true)}
+                                        videoGalleryActive={isGalleryActive}
+                                        videoGalleryCount={galleryItemCount}
+                                      />
+                                    </div>
+                                  ) : (
+                                    <div className="rounded-2xl border border-primary/30 bg-card/90 p-5 sm:p-7 shadow-xs space-y-4 animate-in fade-in duration-200">
+                                      <div className="flex items-center justify-between pb-3 border-b border-border/80">
+                                        <div className="space-y-0.5">
+                                          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-foreground">
+                                            <Eye className="w-4 h-4 text-primary" />
+                                            <span>Live Preview Hasil Materi (Tampilan Siswa)</span>
+                                          </div>
+                                          <p className="text-[11px] text-muted-foreground">
+                                            Tag <code className="font-mono text-primary font-bold">[video-gallery]</code> otomatis dirender menjadi galeri video interaktif lengkap dengan filter tab dan video player.
+                                          </p>
+                                        </div>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          className="h-7 text-xs"
+                                          onClick={() => setArticleTab('edit')}
+                                        >
+                                          &larr; Kembali ke Editor
+                                        </Button>
+                                      </div>
+
+                                      <LessonContentRenderer
+                                        content={editorData.content}
+                                        className="prose prose-sm dark:prose-invert max-w-none text-foreground leading-relaxed"
+                                      />
+                                    </div>
+                                  )}
                                 </div>
 
                                 {/* Modal Dialog Kelola Galeri Video */}
@@ -1848,6 +1952,32 @@ export default function AdminLmsCourseStudio() {
                                   onInsertShortcode={handleInsertGalleryShortcode}
                                   isShortcodePresent={hasShortcode}
                                 />
+
+                                {/* MODAL FULL PREVIEW TAMPILAN SISWA */}
+                                <Dialog open={liveLessonPreviewModalOpen} onOpenChange={setLiveLessonPreviewModalOpen}>
+                                  <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto p-4 sm:p-6">
+                                    <DialogHeader>
+                                      <div className="flex items-center justify-between pr-6 border-b pb-3">
+                                        <div className="flex items-center gap-2">
+                                          <Badge className="bg-emerald-600 text-white font-bold text-xs">Preview Siswa</Badge>
+                                          <DialogTitle className="text-base sm:text-lg">
+                                            {editorData.title || 'Preview Materi'}
+                                          </DialogTitle>
+                                        </div>
+                                      </div>
+                                      <DialogDescription className="text-xs pt-1">
+                                        Simulasi tampilan materi saat diakses oleh peserta di LMS atau pengunjung demo gratis di halaman publik.
+                                      </DialogDescription>
+                                    </DialogHeader>
+
+                                    <div className="mt-4 p-4 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
+                                      <LessonContentRenderer
+                                        content={editorData.content}
+                                        className="prose prose-sm dark:prose-invert max-w-none text-foreground leading-relaxed"
+                                      />
+                                    </div>
+                                  </DialogContent>
+                                </Dialog>
 
                                 {/* FITUR GALERI VIDEO INTERAKTIF (ALA ANYMOTION 9:16) - Juga bisa diedit langsung di bawah */}
                                 <VideoGalleryEditorSection

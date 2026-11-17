@@ -5,10 +5,12 @@ import {
   SAMPLE_ANYMOTION_ITEMS,
   resolveThumbnail,
 } from './types';
+import { VideoGallery } from './VideoGallery';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -24,6 +26,7 @@ import {
   Check,
   Upload,
   Image as ImageIcon,
+  Eye,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -45,6 +48,7 @@ export const VideoGalleryEditorSection: React.FC<VideoGalleryEditorSectionProps>
   onCloseModal,
 }) => {
   const isEnabled = !!gallery && Array.isArray(gallery.items);
+  const [showPreview, setShowPreview] = useState(false);
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
@@ -295,7 +299,18 @@ export const VideoGalleryEditorSection: React.FC<VideoGalleryEditorSectionProps>
               Daftar Video ({gallery.items.length})
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant={showPreview ? 'default' : 'outline'}
+                size="sm"
+                className={`h-7 text-xs gap-1 ${showPreview ? 'bg-primary font-bold' : 'border-primary/30'}`}
+                onClick={() => setShowPreview(!showPreview)}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>{showPreview ? 'Tutup Preview' : 'Preview Galeri'}</span>
+              </Button>
+
               <Button
                 type="button"
                 variant="outline"
@@ -330,6 +345,22 @@ export const VideoGalleryEditorSection: React.FC<VideoGalleryEditorSectionProps>
               </Button>
             </div>
           </div>
+
+          {/* Inline Live Preview Box */}
+          {showPreview && (
+            <div className="p-4 rounded-2xl border border-primary/30 bg-background/95 space-y-3 animate-in fade-in duration-200 shadow-sm">
+              <div className="flex items-center justify-between pb-2 border-b border-border/70">
+                <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <Eye className="w-4 h-4 text-primary" />
+                  <span>Preview Tampilan Galeri Siswa:</span>
+                </span>
+                <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/20">
+                  {gallery.items.length} Video Terpasang
+                </Badge>
+              </div>
+              <VideoGallery config={gallery} />
+            </div>
+          )}
 
           {/* Video Items List */}
           <div className="space-y-3">
