@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useOrders, enrollUserInCourse } from '@/hooks/useOrders';
+import { usePaymentSettings } from '@/hooks/usePaymentSettings';
+import { OrderFollowUpModal, normalizeWhatsappNumber } from '@/components/admin/OrderFollowUpModal';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Order, OrderStatus } from '@/types/orders';
@@ -49,11 +51,13 @@ import { toast } from 'sonner';
 
 export default function AdminOrders() {
   const queryClient = useQueryClient();
+  const { settings: paymentSettings } = usePaymentSettings();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [sqlModalOpen, setSqlModalOpen] = useState(false);
+  const [followUpOrder, setFollowUpOrder] = useState<Order | null>(null);
 
   const {
     orders,
@@ -245,21 +249,20 @@ export default function AdminOrders() {
 
   // Generate WhatsApp message URL to notify buyer
   const getWhatsAppNotifyUrl = (order: Order) => {
-    const cleanWa = order.buyer_whatsapp.replace(/[^0-9]/g, '');
-    const targetWa = cleanWa.startsWith('0') ? '62' + cleanWa.slice(1) : cleanWa;
+    const targetWa = normalizeWhatsappNumber(order.buyer_whatsapp);
 
     let text = '';
     if (order.status === 'paid') {
       text =
-        `Halo ${order.buyer_name}! 👋\n\n` +
+        `Halo Kak ${order.buyer_name}! 👋\n\n` +
         `Pembayaran untuk pesanan *#${order.invoice}* (${order.item_title}) sebesar *${formatRupiah(order.total_amount)}* telah *TERVERIFIKASI (LUNAS)*. ✅\n\n` +
         `Akses materi Anda sudah otomatis terbuka! Silakan login ke Dashboard Member untuk mulai belajar:\n` +
         `🔗 ${window.location.origin}/member/login\n\n` +
-        `Gunakan email Anda: *${order.buyer_email}*\n\n` +
+        `Gunakan email terdaftar: *${order.buyer_email}*\n\n` +
         `Selamat belajar dan sukses selalu!`;
     } else {
       text =
-        `Halo ${order.buyer_name}! 👋\n\n` +
+        `Halo Kak ${order.buyer_name}! 👋\n\n` +
         `Mengenai pesanan Anda *#${order.invoice}* untuk *${order.item_title}*:\n` +
         `Total tagihan pembayaran adalah *${formatRupiah(order.total_amount)}*.\n\n` +
         `Apakah Anda sudah melakukan transfer atau ada kendala yang bisa kami bantu?`;
@@ -625,20 +628,49 @@ export default function AdminOrders() {
                             </Button>
                           )}
 
-                          {/* WhatsApp Notify Button */}
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-xs gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 px-2"
-                            asChild
-                            title="Kirim notifikasi / follow-up via WhatsApp"
-                          >
-                            <a href={getWhatsAppNotifyUrl(order)} target="_blank" rel="noopener noreferrer">
-                              <MessageCircle className="w-3.5 h-3.5" />
-                              <span className="hidden md:inline">WA</span>
-                            </a>
-                          </Button>
+                          {/* Action WhatsApp: Follow Up Modal (Pending) vs Kirim Akses WA (Paid) */}
+                          {isPending ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 text-xs font-semibold gap-1 border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 hover:text-amber-700 dark:hover:text-amber-300 px-2 sm:px-2.5 shadow-2xs"
+                              onClick={() => setFollowUpOrder(order)}
+                              title="Buka menu Follow Up WhatsApp Multi-Tahap (1 Jam, 24 Jam, 48 Jam)"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5 text-amber-500" />
+                              <span>Follow Up</span>
+                            </Button>
+                          ) : isPaid ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 text-xs font-semibold gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 px-2 sm:px-2.5"
+                              asChild
+                              title="Kirim konfirmasi lunas & link akses login via WhatsApp"
+                            >
+                              <a href={getWhatsAppNotifyUrl(order)} target="_blank" rel="noopener noreferrer">
+                                <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
+                                <span className="hidden sm:inline">Kirim Akses WA</span>
+                                <span className="sm:hidden">WA</span>
+                              </a>
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 text-xs gap-1 border-border text-muted-foreground hover:bg-muted px-2"
+                              asChild
+                              title="Hubungi pembeli via WhatsApp"
+                            >
+                              <a href={getWhatsAppNotifyUrl(order)} target="_blank" rel="noopener noreferrer">
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>WA</span>
+                              </a>
+                            </Button>
+                          )}
 
                           {/* Cancel Button */}
                           {isPending && (
@@ -886,6 +918,14 @@ CREATE TRIGGER trg_order_course_auto_enroll
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* MODAL FOLLOW UP WHATSAPP MULTI-TAHAP */}
+      <OrderFollowUpModal
+        isOpen={!!followUpOrder}
+        onClose={() => setFollowUpOrder(null)}
+        order={followUpOrder}
+        paymentSettings={paymentSettings}
+      />
     </AdminLayout>
   );
 }
