@@ -7,6 +7,8 @@ import {
   slugifyCourse,
   DEFAULT_COURSE_KEY_POINTS,
   DEFAULT_COURSE_TARGET_AUDIENCE,
+  DEFAULT_COURSE_TOOLS,
+  DEFAULT_COURSE_PREREQUISITES,
   type LmsCourse
 } from '@/hooks/useLms';
 import { CourseArrayFieldEditor } from '@/components/lms/CourseArrayFieldEditor';
@@ -40,6 +42,12 @@ const AdminLmsCourses = () => {
         : [],
       target_audience: Array.isArray(dialog.course.target_audience)
         ? dialog.course.target_audience.map((s: string) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
+        : [],
+      tools_used: Array.isArray(dialog.course.tools_used)
+        ? dialog.course.tools_used.map((s: string) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
+        : [],
+      prerequisites: Array.isArray(dialog.course.prerequisites)
+        ? dialog.course.prerequisites.map((s: string) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
         : [],
     };
     if (dialog.course.id) {
@@ -219,6 +227,28 @@ const AdminLmsCourses = () => {
               placeholder="Contoh: Guru, Dosen, dan Pendidik yang ingin mengadopsi AI"
               onChange={items => setDialog(p => ({ ...p, course: { ...p.course!, target_audience: items } }))}
               itemLabel="Sasaran Peserta"
+            />
+
+            {/* Tools & Perangkat yang Digunakan */}
+            <CourseArrayFieldEditor
+              title="Tools & Perangkat yang Digunakan"
+              subtitle="Software, AI tools, dan platform yang akan digunakan siswa sepanjang pembelajaran (tampil di tab Tools & Syarat)."
+              items={dialog.course?.tools_used}
+              defaultItems={DEFAULT_COURSE_TOOLS}
+              placeholder="Contoh: Claude AI, Google Gemini, CapCut, Canva"
+              onChange={items => setDialog(p => ({ ...p, course: { ...p.course!, tools_used: items } }))}
+              itemLabel="Tool"
+            />
+
+            {/* Prasyarat Mengikuti Kelas */}
+            <CourseArrayFieldEditor
+              title="Prasyarat Mengikuti Kelas"
+              subtitle="Persyaratan teknis atau pengetahuan awal yang dibutuhkan peserta (tampil di tab Tools & Syarat)."
+              items={dialog.course?.prerequisites}
+              defaultItems={DEFAULT_COURSE_PREREQUISITES}
+              placeholder="Contoh: Laptop / Komputer dengan koneksi internet stabil"
+              onChange={items => setDialog(p => ({ ...p, course: { ...p.course!, prerequisites: items } }))}
+              itemLabel="Syarat"
             />
 
             <div><Label>URL Video Trailer / Demo (YouTube)</Label><Input value={dialog.course?.trailer_video_url || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, trailer_video_url: e.target.value } }))} placeholder="https://youtube.com/watch?v=..." /></div>

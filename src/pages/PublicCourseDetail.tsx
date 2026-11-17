@@ -9,6 +9,8 @@ import {
   useCourseEnrollmentCount,
   DEFAULT_COURSE_KEY_POINTS,
   DEFAULT_COURSE_TARGET_AUDIENCE,
+  DEFAULT_COURSE_TOOLS,
+  DEFAULT_COURSE_PREREQUISITES,
   type LmsLesson,
   type LmsModule
 } from '@/hooks/useLms';
@@ -674,7 +676,7 @@ export default function PublicCourseDetail() {
               </div>
 
               <div className="flex flex-wrap gap-3">
-                {(course?.tools_used && course.tools_used.length > 0 ? course.tools_used : ['Claude AI', 'Google Gemini', 'No-Code Tools', 'Supabase', 'GitHub']).map((tool, idx) => (
+                {(course?.tools_used && course.tools_used.length > 0 ? course.tools_used : DEFAULT_COURSE_TOOLS).map((tool, idx) => (
                   <div
                     key={idx}
                     className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-muted/40 border border-border/60 text-sm font-semibold text-foreground"
@@ -689,11 +691,7 @@ export default function PublicCourseDetail() {
             <div className="rounded-2xl border border-border/70 bg-card p-6 sm:p-8 space-y-4">
               <h3 className="text-xl font-bold text-foreground">Prasyarat Mengikuti Kelas</h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                {(course?.prerequisites && course.prerequisites.length > 0 ? course.prerequisites : [
-                  'Koneksi internet yang stabil untuk mengakses video tutorial dan materi web.',
-                  'Komputer / Laptop (Windows atau Mac) untuk praktek hands-on.',
-                  'Semangat bereksplorasi dan mencoba hal-hal baru di era AI & No-Code!'
-                ]).map((req, idx) => (
+                {(course?.prerequisites && course.prerequisites.length > 0 ? course.prerequisites : DEFAULT_COURSE_PREREQUISITES).map((req, idx) => (
                   <li key={idx} className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
                     <span>{req}</span>

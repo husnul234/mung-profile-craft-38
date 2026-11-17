@@ -16,6 +16,20 @@ export const DEFAULT_COURSE_TARGET_AUDIENCE = [
   'Digital Creator, Freelancer, dan EduTech Enthusiast yang ingin mengotomatiskan workflow'
 ];
 
+export const DEFAULT_COURSE_TOOLS = [
+  'Claude AI',
+  'Google Gemini',
+  'No-Code Tools',
+  'Supabase',
+  'GitHub'
+];
+
+export const DEFAULT_COURSE_PREREQUISITES = [
+  'Koneksi internet yang stabil untuk mengakses video tutorial dan materi web.',
+  'Komputer / Laptop (Windows atau Mac) untuk praktek hands-on.',
+  'Semangat bereksplorasi dan mencoba hal-hal baru di era AI & No-Code!'
+];
+
 export interface LmsCourse {
   id: string;
   title: string;

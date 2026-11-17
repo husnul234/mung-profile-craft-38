@@ -9,6 +9,7 @@ import {
   useCourseProgressAdmin, useCourseEnrollmentsAdmin, useResetCourseProgressAdmin,
   slugifyCourse,
   DEFAULT_COURSE_KEY_POINTS, DEFAULT_COURSE_TARGET_AUDIENCE,
+  DEFAULT_COURSE_TOOLS, DEFAULT_COURSE_PREREQUISITES,
   type LmsModule, type LmsLesson
 } from '@/hooks/useLms';
 import { CourseArrayFieldEditor } from '@/components/lms/CourseArrayFieldEditor';
@@ -648,6 +649,12 @@ export default function AdminLmsCourseStudio() {
         target_audience: Array.isArray(editorData.target_audience)
           ? editorData.target_audience.map((s: string) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
           : [],
+        tools_used: Array.isArray(editorData.tools_used)
+          ? editorData.tools_used.map((s: string) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
+          : [],
+        prerequisites: Array.isArray(editorData.prerequisites)
+          ? editorData.prerequisites.map((s: string) => (typeof s === 'string' ? s.trim() : s)).filter(Boolean)
+          : [],
       };
       updateCourse.mutate(payload);
       if (course?.id) {
@@ -1123,25 +1130,27 @@ export default function AdminLmsCourseStudio() {
                           </div>
                         </div>
 
-                        {/* Grid Tools & Prasyarat */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <Label>Tools & Perangkat (Pisahkan dengan koma)</Label>
-                            <Input
-                              value={(editorData.tools_used || []).join(', ')}
-                              onChange={e => setEditorData({ ...editorData, tools_used: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
-                              placeholder="Contoh: Claude AI, Google Gemini, Vercel"
-                            />
-                          </div>
-                          <div>
-                            <Label>Prasyarat Kelas (Pisahkan dengan koma)</Label>
-                            <Input
-                              value={(editorData.prerequisites || []).join(', ')}
-                              onChange={e => setEditorData({ ...editorData, prerequisites: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
-                              placeholder="Contoh: Internet stabil, Laptop Windows/Mac"
-                            />
-                          </div>
-                        </div>
+                        {/* Tools & Perangkat yang Digunakan */}
+                        <CourseArrayFieldEditor
+                          title="Tools & Perangkat yang Digunakan"
+                          subtitle="Software, AI tools, dan platform yang akan digunakan siswa sepanjang pembelajaran (tampil di tab Tools & Syarat)."
+                          items={editorData.tools_used}
+                          defaultItems={DEFAULT_COURSE_TOOLS}
+                          placeholder="Contoh: Claude AI, Google Gemini, CapCut, Canva"
+                          onChange={items => setEditorData({ ...editorData, tools_used: items })}
+                          itemLabel="Tool"
+                        />
+
+                        {/* Prasyarat Mengikuti Kelas */}
+                        <CourseArrayFieldEditor
+                          title="Prasyarat Mengikuti Kelas"
+                          subtitle="Persyaratan teknis atau pengetahuan awal yang dibutuhkan peserta (tampil di tab Tools & Syarat)."
+                          items={editorData.prerequisites}
+                          defaultItems={DEFAULT_COURSE_PREREQUISITES}
+                          placeholder="Contoh: Laptop / Komputer dengan koneksi internet stabil"
+                          onChange={items => setEditorData({ ...editorData, prerequisites: items })}
+                          itemLabel="Syarat"
+                        />
 
                         {/* Key Points / Kemampuan yang Didapat */}
                         <CourseArrayFieldEditor
