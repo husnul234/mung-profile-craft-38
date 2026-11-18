@@ -9,6 +9,8 @@ import {
   getResourceCta,
   type MemberTier,
 } from '@/lib/resourceAccess';
+import { useSocialLocker } from '@/components/SocialLockerProvider';
+import type { SocialLockerSection } from '@/hooks/useSocialLocker';
 
 /** Badge membership standar untuk card resource. */
 export function MembershipBadge({ tier, className }: { tier: AccessTier; className?: string }) {
@@ -32,11 +34,14 @@ interface ResourceAccessButtonProps {
   unavailableLabel?: string;
   onOpen?: () => void;
   className?: string;
+  /** Aktifkan Social Locker (Follow-to-Unlock) untuk resource gratis publik ini. */
+  lockerSection?: SocialLockerSection;
+  itemTitle?: string;
 }
 
 /**
  * Satu tombol untuk seluruh matriks akses resource:
- * publik → buka, belum login → login, tier kurang → /member/subscription.
+ * publik → buka (atau Social Locker bila aktif), belum login → login, tier kurang → /member/subscription.
  */
 export function ResourceAccessButton({
   accessTier,
@@ -48,8 +53,11 @@ export function ResourceAccessButton({
   unavailableLabel = 'Akses belum tersedia',
   onOpen,
   className,
+  lockerSection,
+  itemTitle,
 }: ResourceAccessButtonProps) {
   const cta = getResourceCta(accessTier, isLoggedIn, memberTier, isApproved, openLabel);
+  const { interceptClick, shouldLock } = useSocialLocker();
 
   if (cta.kind === 'open') {
     if (!href) {
@@ -59,9 +67,26 @@ export function ResourceAccessButton({
         </Button>
       );
     }
+
+    const willLock = accessTier === 'public' && !!lockerSection && shouldLock(lockerSection);
+
+    const handleClick = (e: React.MouseEvent) => {
+      if (accessTier === 'public' && lockerSection) {
+        interceptClick(e, {
+          url: href,
+          title: itemTitle,
+          section: lockerSection,
+          onUnlocked: onOpen,
+        });
+      } else {
+        onOpen?.();
+      }
+    };
+
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" onClick={onOpen} className={`block ${className ?? ''}`}>
+      <a href={href} target="_blank" rel="noopener noreferrer" onClick={handleClick} className={`block ${className ?? ''}`}>
         <Button size="sm" variant="outline" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
+          {willLock && <Lock className="w-3.5 h-3.5 text-amber-500" />}
           {cta.label} <ExternalLink className="w-4 h-4" />
         </Button>
       </a>

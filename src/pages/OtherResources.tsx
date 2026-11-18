@@ -104,6 +104,8 @@ const OtherResources = () => {
                           isApproved={isApproved}
                           href={hasAccess ? item.url : null}
                           onOpen={() => trackClick('other_resources_page', 'resource_click', item.id, item.title)}
+                          lockerSection="other_resources"
+                          itemTitle={item.title}
                         />
                       </div>
                     </div>

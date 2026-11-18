@@ -6,6 +6,7 @@ import { ArrowLeft, Search, ShoppingCart, Lock, ExternalLink, ArrowRight, Downlo
 import { useNavigate, Link } from 'react-router-dom';
 import { useTheme } from '@/hooks/useTheme';
 import { ThumbnailFallback } from '@/components/ThumbnailFallback';
+import { useSocialLocker } from '@/components/SocialLockerProvider';
 
 const iconMap: Record<string, any> = { ShoppingCart, Lock, ExternalLink, ArrowRight, Download };
 
@@ -15,6 +16,7 @@ const formatPrice = (price: number) =>
 export default function AllProducts() {
   const navigate = useNavigate();
   const { data: products, isLoading } = useProducts();
+  const { interceptClick } = useSocialLocker();
   const [search, setSearch] = useState('');
   useTheme(); // to handle any global themes, though we override locally
 
@@ -125,14 +127,34 @@ export default function AllProducts() {
                       )}
                       
                       <div className="mt-auto">
-                        <Link 
-                          to={`/checkout?type=product&id=${product.id}`}
-                          className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-portfolio-highlight border-b border-portfolio-highlight/30 pb-1 hover:border-portfolio-highlight hover:text-portfolio-accent transition-all group/link"
-                        >
-                          <Icon className="w-3.5 h-3.5" />
-                          <span>Dapatkan Sekarang</span>
-                          <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
-                        </Link>
+                        {(!product.price || product.price <= 0) && product.link ? (
+                          <a
+                            href={product.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => {
+                              interceptClick(e, {
+                                url: product.link,
+                                title: product.title,
+                                section: 'free_products',
+                              });
+                            }}
+                            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-portfolio-highlight border-b border-portfolio-highlight/30 pb-1 hover:border-portfolio-highlight hover:text-portfolio-accent transition-all group/link"
+                          >
+                            <Icon className="w-3.5 h-3.5" />
+                            <span>{product.button_text || 'Download Gratis'}</span>
+                            <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
+                          </a>
+                        ) : (
+                          <Link 
+                            to={`/checkout?type=product&id=${product.id}`}
+                            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-portfolio-highlight border-b border-portfolio-highlight/30 pb-1 hover:border-portfolio-highlight hover:text-portfolio-accent transition-all group/link"
+                          >
+                            <Icon className="w-3.5 h-3.5" />
+                            <span>Dapatkan Sekarang</span>
+                            <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>

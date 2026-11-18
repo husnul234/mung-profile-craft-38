@@ -13,6 +13,7 @@ import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessTier } from '@/lib/promptAccess';
 import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
 import { ThumbnailFallback } from '@/components/ThumbnailFallback';
+import { useSocialLocker } from '@/components/SocialLockerProvider';
 
 
 const getYouTubeThumbnail = (url: string): string | null => {
@@ -28,6 +29,7 @@ const Tutorials = () => {
   const [platformFilter, setPlatformFilter] = useState('all');
   const { data: tutorials, isLoading } = useTutorials();
   const { trackView, trackClick } = useAnalytics();
+  const { interceptClick } = useSocialLocker();
   const { user, profile } = useMemberAuth();
   const isApproved = !!profile?.is_approved;
 
@@ -152,7 +154,18 @@ const Tutorials = () => {
 
               return hasAccess ? (
                 <a key={tutorial.id} href={tutorial.url} target="_blank" rel="noopener noreferrer"
-                  onClick={() => trackClick('tutorials_page', 'tutorial_click', tutorial.id, tutorial.title)}
+                  onClick={(e) => {
+                    if (tier === 'public') {
+                      interceptClick(e, {
+                        url: tutorial.url,
+                        title: tutorial.title,
+                        section: 'tutorials',
+                        onUnlocked: () => trackClick('tutorials_page', 'tutorial_click', tutorial.id, tutorial.title),
+                      });
+                    } else {
+                      trackClick('tutorials_page', 'tutorial_click', tutorial.id, tutorial.title);
+                    }
+                  }}
                   className="portfolio-theme font-manrope flex flex-col h-full group bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-portfolio-accent rounded-xl">
                   {cardInner}
                 </a>

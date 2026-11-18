@@ -5,6 +5,7 @@ import { BentoCard } from './ui/BentoCard';
 import { Skeleton } from './ui/skeleton';
 import { useFreeResources } from '@/hooks/useFreeResources';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useSocialLocker } from '@/components/SocialLockerProvider';
 
 const getResourceIcon = (item: { link?: string; title?: string }): LucideIcon => {
   const link = (item.link || '').toLowerCase();
@@ -37,6 +38,7 @@ const getResourceIcon = (item: { link?: string; title?: string }): LucideIcon =>
 export const CompactResourcesCard = React.memo(() => {
   const { data: resources, isLoading } = useFreeResources();
   const { trackClick } = useAnalytics();
+  const { interceptClick } = useSocialLocker();
 
   if (isLoading) {
     return (
@@ -76,7 +78,21 @@ export const CompactResourcesCard = React.memo(() => {
               {inner}
             </Link>
           ) : (
-            <a key={item.id} href={item.link} target="_blank" rel="noopener noreferrer" onClick={handleResourceClick} className={className}>
+            <a
+              key={item.id}
+              href={item.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => {
+                interceptClick(e, {
+                  url: item.link,
+                  title: item.title,
+                  section: 'free_resources',
+                  onUnlocked: handleResourceClick,
+                });
+              }}
+              className={className}
+            >
               {inner}
             </a>
           );

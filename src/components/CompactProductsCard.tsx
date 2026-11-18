@@ -3,6 +3,7 @@ import { ShoppingBag, ShoppingCart, ArrowRight } from 'lucide-react';
 import { BentoCard } from './ui/BentoCard';
 import { useProducts } from '@/hooks/useProducts';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useSocialLocker } from '@/components/SocialLockerProvider';
 import { Link } from 'react-router-dom';
 import { ThumbnailFallback } from './ThumbnailFallback';
 import {
@@ -18,6 +19,7 @@ const MAX_CAROUSEL_ITEMS = 6;
 export const CompactProductsCard = React.memo(() => {
   const { data: products, isLoading: loading } = useProducts();
   const { trackClick } = useAnalytics();
+  const { interceptClick } = useSocialLocker();
 
   if (loading) {
     return (
@@ -71,7 +73,9 @@ export const CompactProductsCard = React.memo(() => {
                       <ThumbnailFallback title={product.title} />
                     )}
                     <div className="absolute bottom-2 left-2 px-2 py-1 rounded-lg bg-slate-900/80 backdrop-blur-sm text-xs font-bold text-white">
-                      Rp {(product.price || 0).toLocaleString('id-ID')}
+                      {product.price && product.price > 0
+                        ? `Rp ${product.price.toLocaleString('id-ID')}`
+                        : 'GRATIS'}
                     </div>
                     {hasSale && (
                       <div className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-red-500/90 text-[10px] font-bold text-white">
@@ -85,14 +89,34 @@ export const CompactProductsCard = React.memo(() => {
                     {hasSale && (
                       <p className="text-[10px] text-muted-foreground/70 line-through mb-2">Rp {(product.original_price || 0).toLocaleString('id-ID')}</p>
                     )}
-                    <Link 
-                      to={`/checkout?type=product&id=${product.id}`}
-                      onClick={() => trackClick('products_section', 'buy_click', product.id, product.title)}
-                      className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors"
-                    >
-                      <ShoppingCart className="w-3.5 h-3.5" />
-                      Beli Sekarang
-                    </Link>
+                    {(!product.price || product.price <= 0) && product.link ? (
+                      <a
+                        href={product.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => {
+                          interceptClick(e, {
+                            url: product.link,
+                            title: product.title,
+                            section: 'free_products',
+                            onUnlocked: () => trackClick('products_section', 'free_download', product.id, product.title),
+                          });
+                        }}
+                        className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                        {product.button_text || 'Download Gratis'}
+                      </a>
+                    ) : (
+                      <Link 
+                        to={`/checkout?type=product&id=${product.id}`}
+                        onClick={() => trackClick('products_section', 'buy_click', product.id, product.title)}
+                        className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                        Beli Sekarang
+                      </Link>
+                    )}
                   </div>
                 </div>
               </CarouselItem>

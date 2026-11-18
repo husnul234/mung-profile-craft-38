@@ -76,6 +76,8 @@ import MemberSubscription from "./pages/MemberSubscription";
 import GithubRepos from "./pages/GithubRepos";
 import AdminGithubRepos from "./pages/AdminGithubRepos";
 import PublicSubscription from "./pages/PublicSubscription";
+import AdminSocialLocker from "./pages/AdminSocialLocker";
+import { SocialLockerProvider } from "@/components/SocialLockerProvider";
 import { useTheme } from "@/hooks/useTheme";
 
 const queryClient = new QueryClient();
@@ -89,11 +91,12 @@ const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <ThemeInitializer />
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
+        <SocialLockerProvider>
+          <ThemeInitializer />
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             
@@ -117,6 +120,7 @@ const App = () => (
             <Route path="/admin/ai-skills" element={<AdminRoute><AdminAiSkills /></AdminRoute>} />
             <Route path="/admin/portfolios" element={<AdminRoute><AdminPortfolios /></AdminRoute>} />
             <Route path="/admin/social-proof" element={<AdminRoute><AdminSocialProof /></AdminRoute>} />
+            <Route path="/admin/social-locker" element={<AdminRoute><AdminSocialLocker /></AdminRoute>} />
             <Route path="/admin/affiliate-settings" element={<AdminRoute><AdminAffiliateSettings /></AdminRoute>} />
             <Route path="/admin/affiliates" element={<AdminRoute><AdminAffiliateMembers /></AdminRoute>} />
             <Route path="/admin/affiliate-conversions" element={<AdminRoute><AdminAffiliateConversions /></AdminRoute>} />
@@ -188,7 +192,8 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </BrowserRouter>
+          </BrowserRouter>
+        </SocialLockerProvider>
       </TooltipProvider>
     </QueryClientProvider>
   </ErrorBoundary>

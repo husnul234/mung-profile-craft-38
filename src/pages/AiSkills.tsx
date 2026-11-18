@@ -15,9 +15,11 @@ import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAcce
 import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 import { useToast } from '@/hooks/use-toast';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
+import { useSocialLocker } from '@/components/SocialLockerProvider';
 
 const AiSkills = () => {
   const { toast } = useToast();
+  const { interceptClick } = useSocialLocker();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
@@ -155,9 +157,20 @@ const AiSkills = () => {
                                   size="sm"
                                   className="px-2.5 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent shrink-0"
                                   title="Download file .md"
-                                  onClick={() => {
-                                    const fn = downloadMarkdownSkill(skill.title, skill.skill_content || '');
-                                    toast({ title: 'Download Dimulai', description: `File ${fn} berhasil diunduh.` });
+                                  onClick={(e) => {
+                                    const runDownload = () => {
+                                      const fn = downloadMarkdownSkill(skill.title, skill.skill_content || '');
+                                      toast({ title: 'Download Dimulai', description: `File ${fn} berhasil diunduh.` });
+                                    };
+                                    if (tier === 'public') {
+                                      interceptClick(e, {
+                                        title: `${skill.title} (.md)`,
+                                        section: 'ai_skills',
+                                        onUnlocked: runDownload,
+                                      });
+                                    } else {
+                                      runDownload();
+                                    }
                                   }}
                                 >
                                   <Download className="w-4 h-4" />
@@ -165,7 +178,21 @@ const AiSkills = () => {
                               </>
                             )}
                             {skill.url && (
-                              <a href={skill.url} target="_blank" rel="noopener noreferrer" className="flex-1">
+                              <a
+                                href={skill.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex-1"
+                                onClick={(e) => {
+                                  if (tier === 'public') {
+                                    interceptClick(e, {
+                                      url: skill.url!,
+                                      title: skill.title,
+                                      section: 'ai_skills',
+                                    });
+                                  }
+                                }}
+                              >
                                 <Button variant="default" size="sm" className="w-full gap-2">
                                   <ExternalLink className="w-4 h-4" /> Buka
                                 </Button>

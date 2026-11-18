@@ -134,6 +134,8 @@ const FreeApps = () => {
                         openLabel="Buka App"
                         unavailableLabel="Akses belum tersedia"
                         onOpen={() => trackClick('free_apps_page', 'app_access', app.id, app.title)}
+                        lockerSection={app.pricing_type !== 'paid' ? 'free_apps' : undefined}
+                        itemTitle={app.title}
                       />
                     </div>
                   </div>

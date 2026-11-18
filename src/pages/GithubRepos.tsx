@@ -314,6 +314,8 @@ export default function GithubRepos() {
                       href={hasAccess ? repo.repo_url : null}
                       openLabel="Lihat Repo (GitHub)"
                       onOpen={() => trackClick('github_repos_page', 'repo_click', repo.id, repo.title)}
+                      lockerSection="github_repos"
+                      itemTitle={repo.title}
                     />
 
                     {/* Secondary Actions (Live Demo & Copy URL) - Copy URL hanya untuk yang memiliki akses */}
