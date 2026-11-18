@@ -12,17 +12,19 @@ import { ResourceAccessButton } from '@/components/ResourceAccessButton';
 import { Lock } from 'lucide-react';
 import { ThumbnailFallback } from '@/components/ThumbnailFallback';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
+import { useSocialLocker } from '@/components/SocialLockerProvider';
 
 const AiSkillDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data: skill, isLoading } = useAiSkillDetail(id!);
   const { toast } = useToast();
+  const { interceptClick } = useSocialLocker();
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const { user, profile } = useMemberAuth();
   const isApproved = !!profile?.is_approved;
 
-  const copyContent = async () => {
+  const doCopyContent = async () => {
     if (!skill || !skill.skill_content) return;
     await navigator.clipboard.writeText(skill.skill_content);
     setCopied(true);
@@ -30,7 +32,21 @@ const AiSkillDetail = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDownload = () => {
+  const copyContent = () => {
+    if (!skill) return;
+    const t = skill.access_tier ?? 'public';
+    if (t === 'public') {
+      interceptClick(undefined, {
+        title: `Salin ${skill.title}`,
+        section: 'ai_skills',
+        onUnlocked: () => { doCopyContent(); },
+      });
+    } else {
+      doCopyContent();
+    }
+  };
+
+  const doDownload = () => {
     if (!skill || !skill.skill_content) return;
     const filename = downloadMarkdownSkill(skill.title, skill.skill_content);
     setDownloaded(true);
@@ -39,6 +55,20 @@ const AiSkillDetail = () => {
       description: `File "${filename}" berhasil diunduh.`,
     });
     setTimeout(() => setDownloaded(false), 2000);
+  };
+
+  const handleDownload = () => {
+    if (!skill) return;
+    const t = skill.access_tier ?? 'public';
+    if (t === 'public') {
+      interceptClick(undefined, {
+        title: `${skill.title} (.md)`,
+        section: 'ai_skills',
+        onUnlocked: doDownload,
+      });
+    } else {
+      doDownload();
+    }
   };
 
   if (isLoading) {

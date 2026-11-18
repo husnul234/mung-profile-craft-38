@@ -14,11 +14,13 @@ import { useAnalytics } from '@/hooks/useAnalytics';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { canAccessTier } from '@/lib/promptAccess';
 import { MembershipBadge, ResourceAccessButton } from '@/components/ResourceAccessButton';
+import { useSocialLocker } from '@/components/SocialLockerProvider';
 import { toast } from 'sonner';
 
 export default function GithubRepos() {
   const { data: repos, isLoading } = useGithubRepos();
   const { trackView, trackClick } = useAnalytics();
+  const { interceptClick } = useSocialLocker();
   const { user, profile } = useMemberAuth();
   const isApproved = !!profile?.is_approved;
 
@@ -343,7 +345,18 @@ export default function GithubRepos() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleCopyUrl(repo, hasAccess)}
+                            onClick={(e) => {
+                              if (tier === 'public') {
+                                interceptClick(e, {
+                                  url: repo.repo_url,
+                                  title: repo.title,
+                                  section: 'github_repos',
+                                  onUnlocked: () => handleCopyUrl(repo, hasAccess),
+                                });
+                              } else {
+                                handleCopyUrl(repo, hasAccess);
+                              }
+                            }}
                             className={`text-xs gap-1.5 ${!repo.demo_url ? 'w-full' : 'px-3'}`}
                             title="Salin URL Repositori"
                           >
