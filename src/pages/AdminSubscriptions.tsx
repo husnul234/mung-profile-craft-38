@@ -44,13 +44,13 @@ const PlansTab = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Paket Langganan</h2>
-        <Button onClick={() => open()}><Plus className="w-4 h-4 mr-1" /> Tambah Paket</Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base sm:text-lg font-semibold">Paket Langganan</h2>
+        <Button size="sm" onClick={() => open()}><Plus className="w-4 h-4 mr-1" /> Tambah Paket</Button>
       </div>
       {isLoading ? <Skeleton className="h-40" /> : (
         <div className="overflow-x-auto">
-          <Table>
+          <Table className="min-w-[540px]">
             <TableHeader><TableRow>
               <TableHead>Tier</TableHead><TableHead>Label</TableHead><TableHead>Durasi</TableHead>
               <TableHead>Harga</TableHead><TableHead>Aktif</TableHead><TableHead>Urutan</TableHead><TableHead className="w-32">Aksi</TableHead>
@@ -353,16 +353,16 @@ const AdminSubscriptions = () => (
         <h1 className="text-2xl font-bold">Kelola Langganan</h1>
       </div>
       <Tabs defaultValue="transactions">
-        <TabsList>
-          <TabsTrigger value="transactions">Transaksi</TabsTrigger>
-          <TabsTrigger value="plans">Paket</TabsTrigger>
-          <TabsTrigger value="active">Member Aktif</TabsTrigger>
-          <TabsTrigger value="promo">Promosi</TabsTrigger>
+        <TabsList className="flex flex-wrap h-auto w-full sm:w-auto justify-start gap-1">
+          <TabsTrigger value="transactions" className="text-xs sm:text-sm flex-1 sm:flex-initial">Transaksi</TabsTrigger>
+          <TabsTrigger value="plans" className="text-xs sm:text-sm flex-1 sm:flex-initial">Paket</TabsTrigger>
+          <TabsTrigger value="active" className="text-xs sm:text-sm flex-1 sm:flex-initial">Member Aktif</TabsTrigger>
+          <TabsTrigger value="promo" className="text-xs sm:text-sm flex-1 sm:flex-initial">Promosi</TabsTrigger>
         </TabsList>
-        <TabsContent value="transactions"><Card><CardContent className="pt-6"><TransactionsTab /></CardContent></Card></TabsContent>
-        <TabsContent value="plans"><Card><CardContent className="pt-6"><PlansTab /></CardContent></Card></TabsContent>
-        <TabsContent value="active"><Card><CardContent className="pt-6"><ActiveTab /></CardContent></Card></TabsContent>
-        <TabsContent value="promo"><Card><CardContent className="pt-6"><PromoTab /></CardContent></Card></TabsContent>
+        <TabsContent value="transactions"><Card><CardContent className="p-3 sm:p-6"><TransactionsTab /></CardContent></Card></TabsContent>
+        <TabsContent value="plans"><Card><CardContent className="p-3 sm:p-6"><PlansTab /></CardContent></Card></TabsContent>
+        <TabsContent value="active"><Card><CardContent className="p-3 sm:p-6"><ActiveTab /></CardContent></Card></TabsContent>
+        <TabsContent value="promo"><Card><CardContent className="p-3 sm:p-6"><PromoTab /></CardContent></Card></TabsContent>
       </Tabs>
     </div>
   </AdminLayout>

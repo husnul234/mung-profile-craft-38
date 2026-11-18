@@ -314,20 +314,22 @@ const AdminMembers = () => {
 
   return (
     <AdminLayout title="Kelola Member">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Users className="w-6 h-6" />
-            <h1 className="text-2xl font-bold">Kelola Member</h1>
+      <div className="space-y-4 sm:space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <Users className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+            <h1 className="text-xl sm:text-2xl font-bold">Kelola Member</h1>
             {members && (
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="text-xs">
                 {search && filteredMembers.length !== members.length
                   ? `${filteredMembers.length} dari ${members.length} member`
                   : `${members.length} member`}
               </Badge>
             )}
           </div>
-          <Button onClick={() => setCreateDialog(true)}><Plus className="w-4 h-4 mr-1" /> Tambah Member</Button>
+          <Button onClick={() => setCreateDialog(true)} size="sm" className="w-full sm:w-auto h-9">
+            <Plus className="w-4 h-4 mr-1" /> Tambah Member
+          </Button>
         </div>
 
         <div className="relative">
@@ -345,33 +347,45 @@ const AdminMembers = () => {
           <>
             <div className="space-y-3">
               {paginatedMembers.map(member => (
-                <div key={member.id} className="border border-border bg-card rounded-lg p-4 transition-all hover:shadow-sm space-y-3">
-                  <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold truncate">{member.full_name}</p>
+                <div key={member.id} className="border border-border bg-card rounded-xl p-3.5 sm:p-4 transition-all hover:shadow-sm space-y-3">
+                  <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 sm:gap-4">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-semibold text-sm sm:text-base truncate">{member.full_name}</p>
+                        <span className="text-[11px] text-muted-foreground shrink-0 md:hidden">
+                          {new Date(member.created_at).toLocaleDateString('id-ID')}
+                        </span>
+                      </div>
                       <p className="text-xs text-muted-foreground truncate">{member.email || '-'}</p>
-                      <p className="text-sm text-muted-foreground">{member.whatsapp || '-'}</p>
-                      <p className="text-xs text-muted-foreground md:hidden">{new Date(member.created_at).toLocaleDateString('id-ID')}</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground font-mono">{member.whatsapp || '-'}</p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-2 xl:pt-0 border-t xl:border-t-0 border-border/60">
                       <Select value={member.tier} onValueChange={(value) => setTier.mutate({ id: member.id, tier: value as MemberTier })}>
-                        <SelectTrigger className="w-28 h-8"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="w-full sm:w-28 h-8 text-xs"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="free">Free</SelectItem>
                           <SelectItem value="premium">Premium</SelectItem>
                           <SelectItem value="vip">VIP</SelectItem>
                         </SelectContent>
                       </Select>
-                      <Button variant="ghost" size="sm" className="h-8" onClick={() => setApproved.mutate({ id: member.id, is_approved: !member.is_approved })}>
-                        {member.is_approved ? <><Shield className="w-4 h-4 mr-1 text-primary" /> Aktif</> : <><ShieldOff className="w-4 h-4 mr-1 text-destructive" /> Diblokir</>}
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-center" onClick={() => setApproved.mutate({ id: member.id, is_approved: !member.is_approved })}>
+                        {member.is_approved ? <><Shield className="w-3.5 h-3.5 mr-1 text-primary shrink-0" /> Aktif</> : <><ShieldOff className="w-3.5 h-3.5 mr-1 text-destructive shrink-0" /> Diblokir</>}
                       </Button>
-                      <Button variant="ghost" size="sm" className="h-8" onClick={() => openEditDialog(member)}><Pencil className="w-4 h-4 mr-1" /> Edit</Button>
-                      <Button variant="outline" size="sm" className="h-8" onClick={() => openEnrollDialog(member)}>
-                        <BookOpen className="w-4 h-4 mr-1" /> Akses Kursus ({courseCountFor(member.user_id)})
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-center col-span-2 sm:col-span-1" onClick={() => openEnrollDialog(member)}>
+                        <BookOpen className="w-3.5 h-3.5 mr-1 shrink-0" /> Akses Kursus ({courseCountFor(member.user_id)})
                       </Button>
-                      <Button variant="outline" size="sm" className="h-8" onClick={() => handleResetPassword(member)}><KeyRound className="w-4 h-4 mr-1" /> Reset Password</Button>
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-center" onClick={() => openEditDialog(member)}>
+                        <Pencil className="w-3.5 h-3.5 mr-1 shrink-0" /> Edit
+                      </Button>
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-center" onClick={() => handleResetPassword(member)}>
+                        <KeyRound className="w-3.5 h-3.5 mr-1 shrink-0" /> Reset PW
+                      </Button>
                       <AlertDialog>
-                        <AlertDialogTrigger asChild><Button variant="ghost" size="sm" className="h-8 text-destructive"><Trash2 className="w-4 h-4 mr-1" /> Hapus</Button></AlertDialogTrigger>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="sm" className="h-8 text-xs text-destructive col-span-2 sm:col-span-1 justify-center">
+                            <Trash2 className="w-3.5 h-3.5 mr-1 shrink-0" /> Hapus
+                          </Button>
+                        </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader><AlertDialogTitle>Hapus member?</AlertDialogTitle><AlertDialogDescription>Member "{member.full_name}" ({member.email}) akan dihapus permanen termasuk akun loginnya.</AlertDialogDescription></AlertDialogHeader>
                           <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteMember(member)}>Hapus</AlertDialogAction></AlertDialogFooter>
@@ -385,17 +399,26 @@ const AdminMembers = () => {
             </div>
             {totalPages > 1 && (
               <Pagination>
-                <PaginationContent>
+                <PaginationContent className="flex-wrap justify-center gap-1">
                   <PaginationItem>
                     <PaginationPrevious href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }} />
                   </PaginationItem>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                    <PaginationItem key={page}>
-                      <PaginationLink href="#" isActive={page === safeCurrentPage} onClick={e => { e.preventDefault(); setCurrentPage(page); }}>
-                        {page}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ))}
+                  {Array.from({ length: totalPages }, (_, i) => i + 1)
+                    .filter(p => p === 1 || p === totalPages || Math.abs(p - safeCurrentPage) <= 1)
+                    .map((page, idx, arr) => (
+                      <React.Fragment key={page}>
+                        {idx > 0 && page - arr[idx - 1] > 1 && (
+                          <PaginationItem>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        )}
+                        <PaginationItem>
+                          <PaginationLink href="#" isActive={page === safeCurrentPage} onClick={e => { e.preventDefault(); setCurrentPage(page); }}>
+                            {page}
+                          </PaginationLink>
+                        </PaginationItem>
+                      </React.Fragment>
+                    ))}
                   <PaginationItem>
                     <PaginationNext href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.min(totalPages, p + 1)); }} />
                   </PaginationItem>

@@ -190,9 +190,9 @@ export default function AdminAffiliateConversions() {
   return (
     <AdminLayout title="Konversi Affiliate">
       <Tabs defaultValue="new" className="w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="new">Tambah Konversi Baru</TabsTrigger>
-          <TabsTrigger value="history">Riwayat Konversi</TabsTrigger>
+        <TabsList className="mb-4 flex flex-wrap h-auto w-full sm:w-auto gap-1">
+          <TabsTrigger value="new" className="text-xs sm:text-sm flex-1 sm:flex-initial">Tambah Konversi Baru</TabsTrigger>
+          <TabsTrigger value="history" className="text-xs sm:text-sm flex-1 sm:flex-initial">Riwayat Konversi</TabsTrigger>
         </TabsList>
 
         {/* TAB 1: Tambah Konversi Baru */}

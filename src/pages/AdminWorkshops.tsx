@@ -377,18 +377,18 @@ export default function AdminWorkshops() {
 
         {/* Tab Navigation */}
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
-          <TabsList className="bg-muted/60 p-1 rounded-xl w-full sm:w-auto justify-start">
-            <TabsTrigger value="gallery" className="rounded-lg text-xs sm:text-sm gap-2">
-              <Camera className="w-4 h-4" />
-              <span>Galeri Dokumentasi ({gallery?.length || 0})</span>
+          <TabsList className="bg-muted/60 p-1 rounded-xl w-full sm:w-auto flex flex-wrap h-auto justify-start gap-1">
+            <TabsTrigger value="gallery" className="rounded-lg text-xs sm:text-sm gap-1.5 flex-1 sm:flex-initial">
+              <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Galeri ({gallery?.length || 0})</span>
             </TabsTrigger>
-            <TabsTrigger value="workshops" className="rounded-lg text-xs sm:text-sm gap-2">
-              <GraduationCap className="w-4 h-4" />
-              <span>Program Workshop ({workshops?.length || 0})</span>
+            <TabsTrigger value="workshops" className="rounded-lg text-xs sm:text-sm gap-1.5 flex-1 sm:flex-initial">
+              <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Workshop ({workshops?.length || 0})</span>
             </TabsTrigger>
-            <TabsTrigger value="training" className="rounded-lg text-xs sm:text-sm gap-2">
-              <BookOpen className="w-4 h-4" />
-              <span>Materi Pelatihan ({trainings?.length || 0})</span>
+            <TabsTrigger value="training" className="rounded-lg text-xs sm:text-sm gap-1.5 flex-1 sm:flex-initial">
+              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Materi ({trainings?.length || 0})</span>
             </TabsTrigger>
           </TabsList>
 
@@ -396,7 +396,7 @@ export default function AdminWorkshops() {
           {/* TAB 1: GALERI DOKUMENTASI (Photo Grid Visual)            */}
           {/* ======================================================== */}
           <TabsContent value="gallery" className="mt-4 space-y-4">
-            <div className="flex items-center justify-between gap-3 bg-card border rounded-2xl p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border rounded-2xl p-4">
               <div>
                 <h3 className="font-semibold text-sm sm:text-base text-foreground">
                   Foto Dokumentasi Workshop ({gallery?.length || 0} Foto)
@@ -405,7 +405,7 @@ export default function AdminWorkshops() {
                   Foto-foto ini ditampilkan sebagai slider visual bukti kegiatan di beranda.
                 </p>
               </div>
-              <Button onClick={openNewGallery} className="gap-1.5 shrink-0">
+              <Button onClick={openNewGallery} size="sm" className="gap-1.5 shrink-0 w-full sm:w-auto h-9">
                 <Plus className="w-4 h-4" />
                 <span>Upload Foto Baru</span>
               </Button>
@@ -518,7 +518,7 @@ export default function AdminWorkshops() {
           {/* TAB 2: PROGRAM WORKSHOP (Penawaran Pelatihan)             */}
           {/* ======================================================== */}
           <TabsContent value="workshops" className="mt-4 space-y-4">
-            <div className="flex items-center justify-between gap-3 bg-card border rounded-2xl p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border rounded-2xl p-4">
               <div>
                 <h3 className="font-semibold text-sm sm:text-base text-foreground">
                   Program Workshop ({workshops?.length || 0})
@@ -527,7 +527,7 @@ export default function AdminWorkshops() {
                   Program pelatihan yang sedang dibuka pendaftarannya untuk umum. Jika aktif, akan muncul di bagian Featured Services.
                 </p>
               </div>
-              <Button onClick={openNewWs} className="gap-1.5 shrink-0">
+              <Button onClick={openNewWs} size="sm" className="gap-1.5 shrink-0 w-full sm:w-auto h-9">
                 <Plus className="w-4 h-4" />
                 <span>Buat Program Workshop</span>
               </Button>
@@ -601,7 +601,7 @@ export default function AdminWorkshops() {
           {/* TAB 3: MATERI PELATIHAN (Training Items)                  */}
           {/* ======================================================== */}
           <TabsContent value="training" className="mt-4 space-y-4">
-            <div className="flex items-center justify-between gap-3 bg-card border rounded-2xl p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border rounded-2xl p-4">
               <div>
                 <h3 className="font-semibold text-sm sm:text-base text-foreground">
                   Materi Pelatihan ({trainings?.length || 0})

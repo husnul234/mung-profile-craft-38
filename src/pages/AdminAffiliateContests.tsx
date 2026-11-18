@@ -112,14 +112,14 @@ export default function AdminAffiliateContests() {
 
   return (
     <AdminLayout title="Kontes Affiliate">
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
         <h2 className="text-lg font-bold">Daftar Kontes</h2>
-        <Button onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Buat Kontes</Button>
+        <Button onClick={openCreate} size="sm" className="h-9"><Plus className="w-4 h-4 mr-1" /> Buat Kontes</Button>
       </div>
 
       <Card>
-        <CardContent className="p-0">
-          <Table>
+        <CardContent className="p-0 overflow-x-auto">
+          <Table className="min-w-[540px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Judul</TableHead>

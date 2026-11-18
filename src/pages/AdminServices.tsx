@@ -431,12 +431,12 @@ const AdminServices = () => {
 
         {/* Section 1: CTA Cards */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base md:text-lg font-semibold">CTA Cards (Vibe Coding, Program Unggulan)</h2>
-              <Badge variant="secondary" className="text-xs">{ctaItems.length}</Badge>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-base md:text-lg font-semibold leading-snug">CTA Cards (Vibe Coding, Program Unggulan)</h2>
+              <Badge variant="secondary" className="text-xs shrink-0">{ctaItems.length}</Badge>
             </div>
-            <Button onClick={() => handleAdd('cta')} size="sm" className="gap-1.5 shadow-sm">
+            <Button onClick={() => handleAdd('cta')} size="sm" className="gap-1.5 shadow-sm shrink-0">
               <Plus className="w-4 h-4" /> Tambah CTA
             </Button>
           </div>
@@ -453,12 +453,12 @@ const AdminServices = () => {
 
         {/* Section 2: Service Cards */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base md:text-lg font-semibold">Service Cards (Private AI, Mentoring, dll)</h2>
-              <Badge variant="secondary" className="text-xs">{serviceItems.length}</Badge>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-base md:text-lg font-semibold leading-snug">Service Cards (Private AI, Mentoring, dll)</h2>
+              <Badge variant="secondary" className="text-xs shrink-0">{serviceItems.length}</Badge>
             </div>
-            <Button onClick={() => handleAdd('service')} size="sm" className="gap-1.5 shadow-sm">
+            <Button onClick={() => handleAdd('service')} size="sm" className="gap-1.5 shadow-sm shrink-0">
               <Plus className="w-4 h-4" /> Tambah Service
             </Button>
           </div>
@@ -475,12 +475,12 @@ const AdminServices = () => {
 
         {/* Section 3: Jasa Section */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base md:text-lg font-semibold">Jasa & Solusi Pembuatan (Website, AI Tools, Custom Apps)</h2>
-              <Badge variant="secondary" className="text-xs">{jasaItems.length}</Badge>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-base md:text-lg font-semibold leading-snug">Jasa & Solusi Pembuatan (Website, AI Tools, Custom Apps)</h2>
+              <Badge variant="secondary" className="text-xs shrink-0">{jasaItems.length}</Badge>
             </div>
-            <Button onClick={() => handleAdd('jasa')} size="sm" className="gap-1.5 shadow-sm">
+            <Button onClick={() => handleAdd('jasa')} size="sm" className="gap-1.5 shadow-sm shrink-0">
               <Plus className="w-4 h-4" /> Tambah Jasa
             </Button>
           </div>

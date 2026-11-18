@@ -409,9 +409,9 @@ const AdminProducts = () => {
 
   return (
     <AdminLayout title="Products">
-      <div className="mb-4 flex items-center justify-between">
-        <Button onClick={handleAdd}>
-          <Plus className="w-4 h-4 mr-2" />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <Button onClick={handleAdd} size="sm" className="h-9">
+          <Plus className="w-4 h-4 mr-1.5" />
           Tambah Product
         </Button>
         <div className="flex items-center gap-1 border rounded-lg p-1">
@@ -438,8 +438,8 @@ const AdminProducts = () => {
       {viewMode === 'list' ? (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={data?.map(d => d.id) || []} strategy={verticalListSortingStrategy}>
-            <div className="border rounded-lg overflow-hidden">
-              <Table>
+            <div className="border rounded-lg overflow-x-auto">
+              <Table className="min-w-[580px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10"></TableHead>
@@ -624,7 +624,7 @@ const AdminProducts = () => {
               {errors.link && <p className="text-sm text-destructive mt-1">{errors.link.message}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <Label htmlFor="original_price">Harga Asli (Opsional)</Label>
                 <Input 

@@ -110,13 +110,13 @@ CREATE POLICY "Admins can manage payment settings" ON public.payment_settings FO
   };
 
   return (
-    <AdminLayout>
+    <AdminLayout title="Rekening & Pembayaran">
       <div className="space-y-6 max-w-4xl">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2.5">
-              <CreditCard className="w-6 h-6 text-primary" />
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground flex items-center gap-2.5">
+              <CreditCard className="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0" />
               <span>Pengaturan Rekening &amp; Pembayaran</span>
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">

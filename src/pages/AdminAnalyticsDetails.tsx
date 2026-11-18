@@ -136,30 +136,30 @@ const AdminAnalyticsDetails = () => {
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
-              <Eye className="w-8 h-8 text-blue-500" />
-              <div>
-                <p className="text-2xl font-bold">{totalViews}</p>
+              <Eye className="w-7 h-7 sm:w-8 sm:h-8 text-blue-500 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xl sm:text-2xl font-bold">{totalViews}</p>
                 <p className="text-xs text-muted-foreground">Total Views</p>
               </div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
-              <MousePointerClick className="w-8 h-8 text-emerald-500" />
-              <div>
-                <p className="text-2xl font-bold">{totalClicks}</p>
+              <MousePointerClick className="w-7 h-7 sm:w-8 sm:h-8 text-emerald-500 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xl sm:text-2xl font-bold">{totalClicks}</p>
                 <p className="text-xs text-muted-foreground">Total Clicks</p>
               </div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
-              <Users className="w-8 h-8 text-amber-500" />
-              <div>
-                <p className="text-2xl font-bold">{uniqueSessions}</p>
+              <Users className="w-7 h-7 sm:w-8 sm:h-8 text-amber-500 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xl sm:text-2xl font-bold">{uniqueSessions}</p>
                 <p className="text-xs text-muted-foreground">Unique Sessions</p>
               </div>
             </CardContent>

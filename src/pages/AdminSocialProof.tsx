@@ -129,7 +129,7 @@ export default function AdminSocialProof() {
         {/* Timing */}
         <Card>
           <CardHeader><CardTitle className="text-base">Pengaturan Waktu</CardTitle></CardHeader>
-          <CardContent className="grid grid-cols-2 gap-4">
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <Label>Delay Awal (detik)</Label>
               <Input type="number" value={form.initial_delay_seconds ?? 10} onChange={e => setForm(f => ({ ...f, initial_delay_seconds: Number(e.target.value) }))} />

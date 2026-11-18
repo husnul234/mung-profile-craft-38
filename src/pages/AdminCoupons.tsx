@@ -402,55 +402,55 @@ ON CONFLICT (code) DO NOTHING;`;
     <AdminLayout title="Kupon & Voucher Diskon">
       <div className="space-y-6">
         {/* TOP STATS CARDS */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl border border-border bg-card shadow-xs">
-            <div className="flex items-center justify-between text-muted-foreground mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Total Kupon</span>
-              <Ticket className="w-4 h-4 text-primary" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div className="p-3.5 sm:p-4 rounded-2xl border border-border bg-card shadow-xs">
+            <div className="flex items-center justify-between text-muted-foreground mb-1.5 sm:mb-2">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider truncate">Total Kupon</span>
+              <Ticket className="w-4 h-4 text-primary shrink-0" />
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground">{coupons.length}</div>
-            <p className="text-[11px] text-muted-foreground mt-1">Voucher diskon terdaftar</p>
+            <div className="text-xl sm:text-3xl font-extrabold text-foreground">{coupons.length}</div>
+            <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1">Voucher terdaftar</p>
           </div>
 
-          <div className="p-4 rounded-2xl border border-border bg-card shadow-xs">
-            <div className="flex items-center justify-between text-muted-foreground mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Kupon Aktif</span>
-              <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px]">
+          <div className="p-3.5 sm:p-4 rounded-2xl border border-border bg-card shadow-xs">
+            <div className="flex items-center justify-between text-muted-foreground mb-1.5 sm:mb-2">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider truncate">Kupon Aktif</span>
+              <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[9px] sm:text-[10px] shrink-0">
                 Ready
               </Badge>
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">{activeCount}</div>
-            <p className="text-[11px] text-muted-foreground mt-1">Dapat digunakan pembeli</p>
+            <div className="text-xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">{activeCount}</div>
+            <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1">Siap digunakan</p>
           </div>
 
-          <div className="p-4 rounded-2xl border border-border bg-card shadow-xs">
-            <div className="flex items-center justify-between text-muted-foreground mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Total Digunakan</span>
-              <Users className="w-4 h-4 text-primary" />
+          <div className="col-span-2 sm:col-span-1 p-3.5 sm:p-4 rounded-2xl border border-border bg-card shadow-xs">
+            <div className="flex items-center justify-between text-muted-foreground mb-1.5 sm:mb-2">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider truncate">Total Digunakan</span>
+              <Users className="w-4 h-4 text-primary shrink-0" />
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-primary">{totalUsed}x</div>
-            <p className="text-[11px] text-muted-foreground mt-1">Kupon berhasil ditukarkan</p>
+            <div className="text-xl sm:text-3xl font-extrabold text-primary">{totalUsed}x</div>
+            <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1">Kupon berhasil ditukarkan</p>
           </div>
         </div>
 
         {/* CONTROLS & ACTION BAR */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 flex-1 max-w-md">
-            <div className="relative flex-1 min-w-[200px]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
+            <div className="relative flex-1 min-w-0">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Cari kode atau nama kupon..."
-                className="pl-9 h-9 text-xs rounded-xl"
+                className="pl-9 h-9 text-xs rounded-xl w-full"
               />
             </div>
 
-            <div className="flex items-center border rounded-xl p-0.5 bg-muted/40 text-xs shrink-0">
+            <div className="grid grid-cols-3 sm:flex items-center border rounded-xl p-0.5 bg-muted/40 text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition-all truncate ${
                   statusFilter === 'all'
                     ? 'bg-background text-foreground shadow-xs font-bold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -461,7 +461,7 @@ ON CONFLICT (code) DO NOTHING;`;
               <button
                 type="button"
                 onClick={() => setStatusFilter('active')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition-all truncate ${
                   statusFilter === 'active'
                     ? 'bg-background text-emerald-600 shadow-xs font-bold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -472,7 +472,7 @@ ON CONFLICT (code) DO NOTHING;`;
               <button
                 type="button"
                 onClick={() => setStatusFilter('inactive')}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition-all truncate ${
                   statusFilter === 'inactive'
                     ? 'bg-background text-amber-600 shadow-xs font-bold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -488,7 +488,7 @@ ON CONFLICT (code) DO NOTHING;`;
               type="button"
               variant="outline"
               size="sm"
-              className="h-9 gap-1.5 text-xs rounded-xl"
+              className="h-9 gap-1.5 text-xs rounded-xl flex-1 sm:flex-initial"
               onClick={() => {
                 navigator.clipboard.writeText(sqlCoupons);
                 setCopiedSql(true);
@@ -497,16 +497,16 @@ ON CONFLICT (code) DO NOTHING;`;
               }}
             >
               {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Database className="w-3.5 h-3.5" />}
-              <span>{copiedSql ? 'Tersalin' : 'Salin SQL Kupon'}</span>
+              <span className="truncate">{copiedSql ? 'Tersalin' : 'Salin SQL'}</span>
             </Button>
 
             <Button
               onClick={handleOpenCreate}
               size="sm"
-              className="h-9 gap-1.5 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
+              className="h-9 gap-1.5 text-xs font-bold rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs flex-1 sm:flex-initial"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Buat Kupon Baru</span>
+              <span className="truncate">Buat Kupon Baru</span>
             </Button>
           </div>
         </div>
@@ -516,7 +516,7 @@ ON CONFLICT (code) DO NOTHING;`;
           {isLoading ? (
             <div className="p-12 text-center text-muted-foreground text-sm">Memuat daftar kupon...</div>
           ) : filteredCoupons.length === 0 ? (
-            <div className="p-12 text-center space-y-3">
+            <div className="p-8 sm:p-12 text-center space-y-3">
               <Ticket className="w-12 h-12 text-muted-foreground/30 mx-auto" />
               <p className="text-sm font-semibold text-foreground">Belum ada kupon diskon</p>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
@@ -527,8 +527,120 @@ ON CONFLICT (code) DO NOTHING;`;
               </Button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
+            <>
+              {/* Mobile Card View (< md) */}
+              <div className="md:hidden divide-y divide-border">
+                {filteredCoupons.map(c => {
+                  const isPercentage = c.discount_type === 'percentage';
+                  const hasLimit = typeof c.max_uses === 'number' && c.max_uses > 0;
+                  const isQuotaFull = hasLimit && c.used_count >= c.max_uses!;
+                  const specificTitle =
+                    c.specific_item_name ||
+                    (c.applicable_to === 'course'
+                      ? courses.find(x => x.id === c.specific_item_id)?.title
+                      : products.find(x => x.id === c.specific_item_id)?.title) ||
+                    'Item Spesifik';
+
+                  return (
+                    <div key={c.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono font-extrabold text-sm tracking-wide px-2 py-0.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
+                              {c.code}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCode(c.code)}
+                              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+                              title="Salin kode"
+                            >
+                              {copiedCode === c.code ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                            </button>
+                          </div>
+                          <p className="text-xs font-semibold text-foreground">{c.name}</p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Switch
+                            checked={c.is_active}
+                            onCheckedChange={() => handleToggleActive(c)}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-muted/40 border border-border/60 text-xs">
+                        <div>
+                          <span className="text-[10px] text-muted-foreground block">Nilai Diskon</span>
+                          <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                            {isPercentage ? `${c.discount_value}%` : formatRupiah(c.discount_value)}
+                          </span>
+                          {isPercentage && c.max_discount_amount ? (
+                            <span className="text-[10px] text-muted-foreground block">
+                              Maks. {formatRupiah(c.max_discount_amount)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-muted-foreground block">Kuota / Terpakai</span>
+                          <span className="font-mono font-bold text-foreground">
+                            {c.used_count || 0} / {hasLimit ? c.max_uses : '∞'}
+                          </span>
+                          {isQuotaFull && (
+                            <Badge variant="destructive" className="text-[9px] py-0 px-1 ml-1">
+                              Habis
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <div className="min-w-0 flex-1">
+                          {c.specific_item_id ? (
+                            <div className="space-y-0.5">
+                              <Badge className={`text-[9px] gap-1 ${c.applicable_to === 'course' ? 'bg-primary/10 text-primary border-primary/20' : 'bg-blue-500/10 text-blue-600 border-blue-500/20'}`}>
+                                {c.applicable_to === 'course' ? <GraduationCap className="w-2.5 h-2.5" /> : <Package className="w-2.5 h-2.5" />}
+                                {c.applicable_to === 'course' ? 'Khusus Kursus' : 'Khusus Produk'}
+                              </Badge>
+                              <p className="text-[11px] text-foreground truncate font-medium">{specificTitle}</p>
+                            </div>
+                          ) : (
+                            <Badge variant="secondary" className="text-[10px]">
+                              {c.applicable_to === 'course' ? 'Semua Kursus' : c.applicable_to === 'product' ? 'Semua Produk' : 'Semua Item (Global)'}
+                            </Badge>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-2.5 text-xs gap-1"
+                            onClick={() => handleOpenEdit(c)}
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                            onClick={() => setDeletingId(c.id)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View (md+) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-xs text-left">
                 <thead className="bg-muted/50 border-b text-muted-foreground uppercase text-[10px] font-bold tracking-wider">
                   <tr>
                     <th className="px-4 py-3">Kode Kupon</th>
@@ -725,17 +837,18 @@ ON CONFLICT (code) DO NOTHING;`;
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
 
         {/* INFO BANNER */}
-        <div className="p-4 rounded-2xl border border-primary/20 bg-primary/5 flex items-start gap-3 text-xs text-muted-foreground">
+        <div className="p-3.5 sm:p-4 rounded-2xl border border-primary/20 bg-primary/5 flex items-start gap-3 text-xs text-muted-foreground">
           <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <span className="font-bold text-foreground block">Fitur Auto-Apply Kupon via Link Promosi:</span>
-            <p>
+            <p className="leading-relaxed">
               Anda dapat membagikan link checkout langsung dengan kupon otomatis terpasang tanpa pembeli perlu mengetik manual. Cukup tambahkan parameter <code>?coupon=KODEMU</code> pada URL kelas atau produk.
-              Contoh: <code className="bg-background px-1.5 py-0.5 rounded font-mono text-primary">pakhusnul.id/checkout?type=course&amp;id=...&amp;coupon=HEMAT20</code>
+              Contoh: <code className="bg-background px-1.5 py-0.5 rounded font-mono text-primary break-all inline-block mt-1">pakhusnul.id/checkout?type=course&amp;id=...&amp;coupon=HEMAT20</code>
             </p>
           </div>
         </div>
@@ -743,7 +856,7 @@ ON CONFLICT (code) DO NOTHING;`;
 
       {/* MODAL CREATE / EDIT KUPON (LYNK.ID STYLE) */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto p-6 rounded-3xl">
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 rounded-2xl sm:rounded-3xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
               <Ticket className="w-5 h-5 text-primary" />
@@ -1065,17 +1178,17 @@ ON CONFLICT (code) DO NOTHING;`;
               {/* CARD SIMULASI LENGKAP PENERAPAN KUPON KE TARGET ITEM */}
               {simulation.hasTarget && (
                 <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent border border-emerald-500/30 space-y-2.5 animate-in fade-in-50 duration-200">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                      <Calculator className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <Calculator className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span>Kalkulasi Otomatis Harga Setelah Kupon:</span>
                     </div>
-                    <Badge className="bg-emerald-600 text-white text-[10px] py-0 px-2 font-bold">
+                    <Badge className="bg-emerald-600 text-white text-[10px] py-0 px-2 font-bold shrink-0">
                       Hemat {simulation.effectivePercent}%
                     </Badge>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
                     <div className="p-2 rounded-xl bg-background/90 border border-border/60">
                       <span className="text-[10px] text-muted-foreground block font-medium">Harga Normal</span>
                       <span className="font-semibold text-xs text-foreground/80 line-through">

@@ -60,14 +60,16 @@ const AdminLmsCourses = () => {
 
   return (
     <AdminLayout title="LMS / Kursus">
-      <div className="space-y-6 max-w-5xl mx-auto">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <GraduationCap className="w-6 h-6" />
-            <h1 className="text-2xl font-bold">LMS / Kursus</h1>
+      <div className="space-y-4 sm:space-y-6 max-w-5xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+            <h1 className="text-xl sm:text-2xl font-bold">LMS / Kursus</h1>
             {courses && <Badge variant="secondary">{courses.length} kursus</Badge>}
           </div>
-          <Button onClick={openNew}><Plus className="w-4 h-4 mr-1" /> Tambah Kursus Baru</Button>
+          <Button onClick={openNew} size="sm" className="w-full sm:w-auto h-9">
+            <Plus className="w-4 h-4 mr-1" /> Tambah Kursus Baru
+          </Button>
         </div>
 
         <div className="bg-muted/30 p-4 rounded-lg border text-sm text-muted-foreground">
@@ -87,8 +89,8 @@ const AdminLmsCourses = () => {
                       {!c.is_active && <Badge variant="secondary" className="text-[10px]">Nonaktif</Badge>}
                     </div>
                     {/* Slug link & copy */}
-                    <div className="flex items-center gap-1.5 mb-2 text-xs font-mono text-muted-foreground">
-                      <span className="text-primary hover:underline cursor-pointer truncate max-w-[280px]" onClick={() => window.open('/kelas/' + (c.slug || c.id), '_blank')}>
+                    <div className="flex items-center gap-1.5 mb-2 text-xs font-mono text-muted-foreground min-w-0">
+                      <span className="text-primary hover:underline cursor-pointer truncate max-w-full sm:max-w-[280px]" onClick={() => window.open('/kelas/' + (c.slug || c.id), '_blank')}>
                         /kelas/{c.slug || c.id}
                       </span>
                       {c.slug && (
@@ -111,12 +113,12 @@ const AdminLmsCourses = () => {
                 </div>
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 border-t">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button variant="default" size="sm" onClick={() => navigate('/admin/lms/' + c.id)}>
                       <LayoutDashboard className="w-4 h-4 mr-1.5" /> Buka Studio
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => window.open('/kelas/' + (c.slug || c.id), '_blank')}>
-                      <ExternalLink className="w-3.5 h-3.5 mr-1" /> Halaman Publik
+                      <ExternalLink className="w-3.5 h-3.5 mr-1" /> Publik
                     </Button>
                   </div>
                   <div className="flex items-center gap-1">
@@ -192,17 +194,17 @@ const AdminLmsCourses = () => {
 
             <div><Label>Deskripsi Singkat</Label><Textarea value={dialog.course?.description || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, description: e.target.value } }))} rows={3} /></div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div><Label>Estimasi Durasi</Label><Input value={dialog.course?.estimated_duration || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, estimated_duration: e.target.value } }))} placeholder="Misal: 2 Jam" /></div>
               <div><Label>Level / Tingkat</Label><Input value={dialog.course?.level || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, level: e.target.value } }))} placeholder="Misal: Pemula" /></div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div><Label>Kategori (opsional)</Label><Input value={dialog.course?.category || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, category: e.target.value } }))} placeholder="Misal: AI & No-Code" /></div>
               <div><Label>Badge Tag (opsional)</Label><Input value={dialog.course?.badge_tag || ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, badge_tag: e.target.value } }))} placeholder="Misal: Best Seller / Populer" /></div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div><Label>Harga Coret / Normal (Rp)</Label><Input type="number" value={dialog.course?.original_price ?? ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, original_price: e.target.value ? parseFloat(e.target.value) : null } }))} placeholder="Misal: 890000" /></div>
               <div><Label>Harga Promo / Jual (Rp)</Label><Input type="number" value={dialog.course?.price ?? ''} onChange={e => setDialog(p => ({ ...p, course: { ...p.course!, price: e.target.value ? parseFloat(e.target.value) : 0 } }))} placeholder="0 untuk Gratis" /></div>
             </div>

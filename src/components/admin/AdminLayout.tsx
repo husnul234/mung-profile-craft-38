@@ -9,11 +9,11 @@ import { useTheme } from '@/hooks/useTheme';
 import { Menu } from 'lucide-react';
 
 interface AdminLayoutProps {
-  title: string;
+  title?: string;
   children: ReactNode;
 }
 
-export const AdminLayout = ({ title, children }: AdminLayoutProps) => {
+export const AdminLayout = ({ title = 'Admin Panel', children }: AdminLayoutProps) => {
   const navigate = useNavigate();
   const { user, isAdmin, isLoading } = useAdmin();
   const { theme, setTheme } = useTheme();
@@ -40,32 +40,33 @@ export const AdminLayout = ({ title, children }: AdminLayoutProps) => {
   }
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-screen bg-background flex w-full overflow-x-clip">
       <AdminSidebar mobileOpen={mobileMenuOpen} setMobileOpen={setMobileMenuOpen} />
-      <div className="flex-1 flex flex-col">
-        <header className="border-b sticky top-0 bg-background z-10">
-          <div className="px-3 md:px-4 py-3 md:py-4 flex justify-between items-center gap-2">
+      <div className="flex-1 flex flex-col min-w-0 w-full overflow-x-clip">
+        <header className="border-b sticky top-0 bg-background/95 backdrop-blur z-20">
+          <div className="px-3 sm:px-4 md:px-6 py-2.5 md:py-3.5 flex justify-between items-center gap-2">
             <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
               <Button
                 variant="ghost"
                 size="icon"
-                className="md:hidden shrink-0"
+                className="md:hidden shrink-0 h-9 w-9 -ml-1 text-muted-foreground hover:text-foreground"
                 onClick={() => setMobileMenuOpen(true)}
+                aria-label="Buka Menu Admin"
               >
                 <Menu className="h-5 w-5" />
               </Button>
-              <h1 className="text-lg md:text-2xl font-bold truncate">{title}</h1>
+              <h1 className="text-base sm:text-lg md:text-xl font-bold truncate">{title}</h1>
             </div>
-            <div className="flex items-center gap-1 md:gap-2 shrink-0">
-              <Button onClick={handleLogout} variant="outline" size="sm" className="md:h-10">
+            <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+              <Button onClick={handleLogout} variant="outline" size="sm" className="h-8 md:h-9 text-xs sm:text-sm">
                 <span className="hidden sm:inline">Logout</span>
                 <span className="sm:hidden">Exit</span>
               </Button>
             </div>
           </div>
         </header>
-        <main className="px-3 md:px-4 py-4 md:py-6 w-full mx-auto">
-          <div className="max-w-6xl mx-auto">
+        <main className="flex-1 px-3 sm:px-4 md:px-6 py-4 md:py-6 w-full mx-auto min-w-0 max-w-7xl">
+          <div className="w-full min-w-0">
             {children}
           </div>
         </main>

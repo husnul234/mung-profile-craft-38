@@ -284,14 +284,14 @@ export default function AdminOrders() {
   };
 
   return (
-    <AdminLayout>
+    <AdminLayout title="Pesanan & Transaksi">
       <div className="space-y-6">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black tracking-tight text-foreground flex items-center gap-2.5">
-              <ShoppingCart className="w-6 h-6 text-primary" />
-              <span>Daftar Pesanan &amp; Transaksi Langsung</span>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground flex items-center gap-2.5">
+              <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0" />
+              <span>Daftar Pesanan &amp; Transaksi</span>
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
               Pantau pesanan kursus dan produk digital dari pembeli, verifikasi pembayaran, serta aktivasi akses otomatis.
@@ -305,11 +305,11 @@ export default function AdminOrders() {
               size="sm"
               onClick={() => handleSyncEnrollments(false)}
               disabled={isSyncing}
-              className="h-8 text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/10"
+              className="h-8 text-xs gap-1.5 border-primary/30 text-primary hover:bg-primary/10 flex-1 sm:flex-initial"
               title="Sinkronkan akses kursus LMS ke akun member untuk semua pesanan lunas"
             >
               <GraduationCap className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>{isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Akses Kursus'}</span>
+              <span className="truncate">{isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Akses'}</span>
             </Button>
 
             <Button
@@ -317,11 +317,11 @@ export default function AdminOrders() {
               variant="outline"
               size="sm"
               onClick={() => setSqlModalOpen(true)}
-              className="h-8 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
+              className="h-8 text-xs gap-1.5 text-muted-foreground hover:text-foreground flex-1 sm:flex-initial"
               title="Lihat & salin skrip trigger PostgreSQL database Supabase untuk auto-enroll permanen"
             >
-              <Database className="w-3.5 h-3.5 text-primary" />
-              <span>SQL Trigger Auto-Aktivasi</span>
+              <Database className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span className="truncate">SQL Trigger</span>
             </Button>
 
             <Button
@@ -329,7 +329,7 @@ export default function AdminOrders() {
               variant="outline"
               size="sm"
               onClick={() => refetch()}
-              className="h-8 text-xs gap-1.5"
+              className="h-8 text-xs gap-1.5 shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
@@ -396,11 +396,10 @@ export default function AdminOrders() {
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                  statusFilter === tab.key
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${statusFilter === tab.key
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>
@@ -419,8 +418,251 @@ export default function AdminOrders() {
           </div>
         </div>
 
-        {/* Orders Table */}
-        <div className="rounded-3xl border border-border bg-card overflow-hidden shadow-xs">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden space-y-3">
+          {isLoading ? (
+            <div className="p-8 text-center text-xs text-muted-foreground rounded-2xl border bg-card">
+              Memuat daftar pesanan...
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="p-10 text-center text-muted-foreground rounded-2xl border bg-card space-y-2">
+              <ShoppingCart className="w-8 h-8 text-muted-foreground/30 mx-auto" />
+              <p className="text-xs font-medium">Belum ada data pesanan yang sesuai filter.</p>
+            </div>
+          ) : (
+            orders.map((order) => {
+              const isPaid = order.status === 'paid';
+              const isPending = order.status === 'pending';
+              const isCancelled = order.status === 'cancelled';
+              const accessStatus = order.item_type === 'course' && isPaid ? getOrderAccessStatus(order) : null;
+
+              return (
+                <div
+                  key={order.id}
+                  className="p-3.5 rounded-2xl border border-border bg-card shadow-xs space-y-3"
+                >
+                  {/* Top Row: Invoice + Status */}
+                  <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-border/60">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono font-bold text-xs text-foreground truncate">
+                          #{order.invoice}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(order.invoice, order.id)}
+                          className="text-muted-foreground hover:text-primary shrink-0"
+                          title="Salin invoice"
+                        >
+                          {copiedId === order.id ? (
+                            <Check className="w-3 h-3 text-emerald-500" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )}
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">{formatDate(order.created_at)}</p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {order.coupon_code && (
+                        <Badge
+                          variant="outline"
+                          className="text-[9px] px-1.5 py-0 border-emerald-500/30 text-emerald-600 bg-emerald-500/5 font-mono"
+                        >
+                          <Ticket className="w-2.5 h-2.5 mr-0.5" />
+                          {order.coupon_code}
+                        </Badge>
+                      )}
+                      {isPaid && (
+                        <Badge className="bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                          Lunas
+                        </Badge>
+                      )}
+                      {isPending && (
+                        <Badge className="bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[10px] font-bold">
+                          Pending
+                        </Badge>
+                      )}
+                      {isCancelled && (
+                        <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                          Batal
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Buyer & Item Info */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-10 h-10 rounded-lg bg-muted border shrink-0 overflow-hidden flex items-center justify-center">
+                        {order.item_image_url ? (
+                          <img src={order.item_image_url} alt="" className="w-full h-full object-cover" />
+                        ) : order.item_type === 'course' ? (
+                          <GraduationCap className="w-4 h-4 text-muted-foreground/60" />
+                        ) : (
+                          <Package className="w-4 h-4 text-muted-foreground/60" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <Badge variant="secondary" className="text-[9px] px-1 py-0 uppercase font-semibold">
+                          {order.item_type === 'course' ? 'Kursus' : 'Produk'}
+                        </Badge>
+                        <p className="text-xs font-bold text-foreground leading-snug line-clamp-2">
+                          {order.item_title}
+                        </p>
+                        {accessStatus?.state === 'enrolled' && (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
+                            Akses LMS Terbuka
+                          </span>
+                        )}
+                        {accessStatus?.state === 'pending' && (
+                          <button
+                            type="button"
+                            onClick={() => handleQuickEnroll(order)}
+                            className="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-bold hover:underline mt-0.5 bg-amber-500/10 px-1.5 py-0.5 rounded"
+                          >
+                            <AlertCircle className="w-3 h-3 text-amber-500 shrink-0" />
+                            Buka Akses Kursus
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-muted/40 border border-border/60">
+                      <div className="min-w-0">
+                        <p className="font-bold text-xs text-foreground truncate">{order.buyer_name}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{order.buyer_email}</p>
+                        <a
+                          href={`https://wa.me/${normalizeWhatsappNumber(order.buyer_whatsapp)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-mono"
+                        >
+                          <MessageCircle className="w-3 h-3 shrink-0" />
+                          <span>{order.buyer_whatsapp}</span>
+                        </a>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-black font-mono text-sm text-foreground block">
+                          {formatRupiah(order.total_amount)}
+                        </span>
+                        {order.unique_code > 0 && (
+                          <span className="text-[10px] text-muted-foreground font-mono block">
+                            Unik: +{order.unique_code}
+                          </span>
+                        )}
+                        {order.discount_amount && order.discount_amount > 0 ? (
+                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold block">
+                            Hemat: -{formatRupiah(order.discount_amount)}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mobile Action Buttons */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {order.item_type === 'course' && isPaid && accessStatus?.state === 'pending' && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-8 text-xs font-bold gap-1 bg-primary hover:bg-primary/90 text-white flex-1"
+                        onClick={() => handleQuickEnroll(order)}
+                      >
+                        <GraduationCap className="w-3.5 h-3.5" />
+                        <span>Buka Akses</span>
+                      </Button>
+                    )}
+
+                    {isPending && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-8 text-xs font-bold gap-1 bg-emerald-600 hover:bg-emerald-700 text-white flex-1"
+                        onClick={() => setApproveConfirmOrder(order)}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Setujui</span>
+                      </Button>
+                    )}
+
+                    {isPending ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs font-semibold gap-1 border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 flex-1"
+                        onClick={() => setFollowUpOrder(order)}
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Follow Up</span>
+                      </Button>
+                    ) : isPaid ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs font-semibold gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 flex-1"
+                        asChild
+                      >
+                        <a href={getWhatsAppNotifyUrl(order)} target="_blank" rel="noopener noreferrer">
+                          <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
+                          <span>Kirim Akses WA</span>
+                        </a>
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs gap-1 flex-1"
+                        asChild
+                      >
+                        <a href={getWhatsAppNotifyUrl(order)} target="_blank" rel="noopener noreferrer">
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>WA</span>
+                        </a>
+                      </Button>
+                    )}
+
+                    {isPending && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive shrink-0"
+                        onClick={() => setCancelConfirmOrder(order)}
+                        title="Batalkan pesanan"
+                      >
+                        <XCircle className="w-4 h-4" />
+                      </Button>
+                    )}
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive shrink-0"
+                      onClick={() => {
+                        if (window.confirm(`Hapus data invoice #${order.invoice}?`)) {
+                          deleteOrder(order.id);
+                        }
+                      }}
+                      title="Hapus riwayat pesanan"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Orders Table (md+) */}
+        <div className="hidden md:block rounded-2xl border border-border bg-card overflow-x-auto shadow-xs">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -822,7 +1064,7 @@ export default function AdminOrders() {
 
           <div className="relative flex-1 min-h-0 my-2">
             <pre className="p-3.5 bg-muted/70 border rounded-xl text-xs font-mono overflow-auto max-h-[300px] whitespace-pre text-muted-foreground select-all leading-relaxed">
-{`-- Trigger Auto-Enroll Kursus LMS Otomatis Saat Pembayaran Lunas
+              {`-- Trigger Auto-Enroll Kursus LMS Otomatis Saat Pembayaran Lunas
 -- Jalankan di SQL Editor Supabase: https://supabase.com/dashboard/project/vcdetvaxofphwdcsecos/sql
 
 CREATE OR REPLACE FUNCTION public.handle_order_course_auto_enroll()

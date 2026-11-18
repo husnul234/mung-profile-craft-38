@@ -851,18 +851,18 @@ export default function AdminLmsCourseStudio() {
 
   return (
     <AdminLayout title={`Studio: ${course.title}`}>
-      <div className="flex flex-col h-[calc(100vh-80px)] -m-6 bg-muted/20 overflow-hidden">
+      <div className="flex flex-col h-[calc(100vh-56px)] md:h-[calc(100vh-64px)] -mx-3 -my-4 sm:-mx-4 md:-m-6 bg-muted/20 overflow-hidden">
         {/* Topbar */}
-        <div className="h-14 border-b bg-background flex items-center justify-between px-4 shrink-0">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/admin/lms')} className="hidden md:flex"><ChevronLeft className="w-5 h-5" /></Button>
+        <div className="h-14 border-b bg-background flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/admin/lms')} className="hidden md:flex shrink-0"><ChevronLeft className="w-5 h-5" /></Button>
 
             {/* Mobile Nav Trigger */}
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="md:hidden"><Menu className="w-5 h-5" /></Button>
+                <Button variant="outline" size="icon" className="md:hidden shrink-0 h-9 w-9"><Menu className="w-5 h-5" /></Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[85vw] p-0 flex flex-col">
+              <SheetContent side="left" className="w-[85vw] max-w-sm p-0 flex flex-col">
                 <SheetHeader className="p-4 border-b text-left">
                   <SheetTitle className="text-sm font-bold truncate">Kurikulum Kursus</SheetTitle>
                 </SheetHeader>
@@ -872,14 +872,14 @@ export default function AdminLmsCourseStudio() {
               </SheetContent>
             </Sheet>
 
-            <div>
-              <h1 className="font-semibold text-sm leading-none line-clamp-1">{course.title}</h1>
-              <p className="text-xs text-muted-foreground mt-1 hidden md:block">LMS Studio Workspace</p>
+            <div className="min-w-0 flex-1">
+              <h1 className="font-semibold text-xs sm:text-sm leading-tight truncate">{course.title}</h1>
+              <p className="text-xs text-muted-foreground mt-0.5 hidden md:block">LMS Studio Workspace</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setActiveItem({ type: 'course' })} className="hidden sm:flex">Setting</Button>
-            <Button variant="default" size="sm" onClick={() => onSelectFromMenu('module', { course_id: course.id, title: '', order_index: modules.length, is_active: true }, 'new')}>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <Button variant="outline" size="sm" onClick={() => setActiveItem({ type: 'course' })} className="h-8 text-xs px-2 sm:px-3">Setting</Button>
+            <Button variant="default" size="sm" onClick={() => onSelectFromMenu('module', { course_id: course.id, title: '', order_index: modules.length, is_active: true }, 'new')} className="h-8 text-xs px-2 sm:px-3">
               <Plus className="w-4 h-4 sm:mr-1" /> <span className="hidden sm:inline">Modul Baru</span>
             </Button>
           </div>

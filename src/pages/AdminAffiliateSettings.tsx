@@ -73,19 +73,22 @@ export default function AdminAffiliateSettings() {
       <Card>
         <CardHeader><CardTitle className="text-base">Override Komisi Per Produk</CardTitle></CardHeader>
         <CardContent>
-          <div className="flex gap-2 mb-4">
+          <div className="flex flex-col sm:flex-row gap-2 mb-4">
             <Select value={newOverride.product_id} onValueChange={v => setNewOverride(o => ({ ...o, product_id: v }))}>
-              <SelectTrigger className="flex-1"><SelectValue placeholder="Pilih produk" /></SelectTrigger>
+              <SelectTrigger className="w-full sm:flex-1"><SelectValue placeholder="Pilih produk" /></SelectTrigger>
               <SelectContent>
                 {availableProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Input type="number" placeholder="%" className="w-24" value={newOverride.commission_percent} onChange={e => setNewOverride(o => ({ ...o, commission_percent: e.target.value }))} />
-            <Button onClick={handleAddOverride} size="sm"><Plus className="w-4 h-4" /></Button>
+            <div className="flex gap-2">
+              <Input type="number" placeholder="%" className="flex-1 sm:w-24" value={newOverride.commission_percent} onChange={e => setNewOverride(o => ({ ...o, commission_percent: e.target.value }))} />
+              <Button onClick={handleAddOverride} size="sm" className="shrink-0 h-10 px-4"><Plus className="w-4 h-4" /></Button>
+            </div>
           </div>
 
           {overrides && overrides.length > 0 ? (
-            <Table>
+            <div className="overflow-x-auto">
+              <Table className="min-w-[400px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Produk</TableHead>
@@ -103,6 +106,7 @@ export default function AdminAffiliateSettings() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground text-center py-4">Belum ada override. Semua produk menggunakan komisi global.</p>
           )}

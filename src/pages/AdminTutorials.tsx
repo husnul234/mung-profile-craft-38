@@ -471,7 +471,7 @@ export default function AdminTutorials() {
               <Input id="url" {...register('url')} placeholder="https://youtube.com/watch?v=..." />
               {errors.url && <p className="text-sm text-destructive mt-1">{errors.url.message}</p>}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="duration">Durasi (opsional)</Label>
                 <Input id="duration" {...register('duration')} placeholder="12:45" />

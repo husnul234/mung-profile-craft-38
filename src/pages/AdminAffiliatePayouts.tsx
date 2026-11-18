@@ -99,9 +99,9 @@ export default function AdminAffiliatePayouts() {
     <AdminLayout title="Pembayaran Affiliate">
       {/* Affiliate Table with inline pay */}
       <div className="mb-8">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <h2 className="text-lg font-bold">Daftar Affiliator</h2>
-          <div className="relative w-64">
+          <div className="relative w-full sm:w-64">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Cari nama..."

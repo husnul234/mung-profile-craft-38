@@ -81,7 +81,7 @@ const sidebarGroups = [
   },
 ];
 
-const NavItems = () => {
+const NavItems = ({ onItemClick }: { onItemClick?: () => void }) => {
   const location = useLocation();
 
   return (
@@ -98,14 +98,15 @@ const NavItems = () => {
               <NavLink
                 key={item.path}
                 to={item.path}
+                onClick={onItemClick}
                 className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
                   isActive
                     ? 'bg-accent text-accent-foreground font-medium'
                     : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                <span>{item.label}</span>
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
               </NavLink>
             );
           })}
@@ -118,9 +119,9 @@ const NavItems = () => {
 export const AdminSidebar = ({ mobileOpen, setMobileOpen }: { mobileOpen?: boolean; setMobileOpen?: (open: boolean) => void }) => {
   return (
     <>
-      <aside className="w-64 border-r bg-background sticky top-0 h-screen hidden md:flex flex-col">
+      <aside className="w-64 border-r bg-background sticky top-0 h-screen hidden md:flex flex-col shrink-0">
         <div className="px-4 py-4 border-b">
-          <h2 className="text-lg font-semibold">Admin Menu</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Admin Menu</h2>
         </div>
         <nav className="flex-1 overflow-y-auto px-2 py-4 space-y-1">
           <NavItems />
@@ -128,12 +129,12 @@ export const AdminSidebar = ({ mobileOpen, setMobileOpen }: { mobileOpen?: boole
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-64 p-0 flex flex-col h-full">
-          <SheetHeader className="px-4 py-4 border-b shrink-0">
-            <SheetTitle>Admin Menu</SheetTitle>
+        <SheetContent side="left" className="w-[80vw] max-w-xs p-0 flex flex-col h-full">
+          <SheetHeader className="px-4 py-4 border-b shrink-0 text-left">
+            <SheetTitle className="text-base font-bold">Admin Menu</SheetTitle>
           </SheetHeader>
           <nav className="flex-1 overflow-y-auto min-h-0 px-2 py-4 space-y-1">
-            <NavItems />
+            <NavItems onItemClick={() => setMobileOpen?.(false)} />
           </nav>
         </SheetContent>
       </Sheet>
