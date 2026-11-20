@@ -193,7 +193,7 @@ const AdminMembers = () => {
           await supabase.from('lms_enrollments').insert(toInsert as any);
           queryClient.invalidateQueries({ queryKey: ['admin-lms-enrollments'] });
         }
-      } catch {}
+      } catch { }
     };
     syncPaid();
   }, [members?.length, allEnrollments?.length]);

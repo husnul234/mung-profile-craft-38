@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useAdmin } from '@/hooks/useAdmin';
 import { toast } from 'sonner';
 import { AdminSidebar } from './AdminSidebar';
+import { AdminOrderNotifications } from './AdminOrderNotifications';
 import { useTheme } from '@/hooks/useTheme';
 import { Menu } from 'lucide-react';
 
@@ -58,6 +59,7 @@ export const AdminLayout = ({ title = 'Admin Panel', children }: AdminLayoutProp
               <h1 className="text-base sm:text-lg md:text-xl font-bold truncate">{title}</h1>
             </div>
             <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+              <AdminOrderNotifications />
               <Button onClick={handleLogout} variant="outline" size="sm" className="h-8 md:h-9 text-xs sm:text-sm">
                 <span className="hidden sm:inline">Logout</span>
                 <span className="sm:hidden">Exit</span>

@@ -97,101 +97,101 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/admin/login" element={<AdminLogin />} />
-            
-            {/* Protected Admin Routes (Deny by default) */}
-            <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-            <Route path="/admin/profile" element={<AdminRoute><AdminProfile /></AdminRoute>} />
-            <Route path="/admin/announcements" element={<AdminRoute><AdminAnnouncements /></AdminRoute>} />
-            <Route path="/admin/services" element={<AdminRoute><AdminServices /></AdminRoute>} />
-            <Route path="/admin/resources" element={<AdminRoute><AdminResources /></AdminRoute>} />
-            <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
-            <Route path="/admin/workshops" element={<AdminRoute><AdminWorkshops /></AdminRoute>} />
-            <Route path="/admin/tools" element={<AdminRoute><AdminTools /></AdminRoute>} />
-            <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsDetails /></AdminRoute>} />
-            <Route path="/admin/tutorials" element={<AdminRoute><AdminTutorials /></AdminRoute>} />
-            <Route path="/admin/members" element={<AdminRoute><AdminMembers /></AdminRoute>} />
-            <Route path="/admin/promo-materials" element={<AdminRoute><AdminPromoMaterials /></AdminRoute>} />
-            <Route path="/admin/prompts" element={<AdminRoute><AdminPrompts /></AdminRoute>} />
-            <Route path="/admin/free-apps" element={<AdminRoute><AdminFreeApps /></AdminRoute>} />
-            <Route path="/admin/other-resources" element={<AdminRoute><AdminOtherResources /></AdminRoute>} />
-            <Route path="/admin/github-repos" element={<AdminRoute><AdminGithubRepos /></AdminRoute>} />
-            <Route path="/admin/ai-skills" element={<AdminRoute><AdminAiSkills /></AdminRoute>} />
-            <Route path="/admin/portfolios" element={<AdminRoute><AdminPortfolios /></AdminRoute>} />
-            <Route path="/admin/social-proof" element={<AdminRoute><AdminSocialProof /></AdminRoute>} />
-            <Route path="/admin/social-locker" element={<AdminRoute><AdminSocialLocker /></AdminRoute>} />
-            <Route path="/admin/affiliate-settings" element={<AdminRoute><AdminAffiliateSettings /></AdminRoute>} />
-            <Route path="/admin/affiliates" element={<AdminRoute><AdminAffiliateMembers /></AdminRoute>} />
-            <Route path="/admin/affiliate-conversions" element={<AdminRoute><AdminAffiliateConversions /></AdminRoute>} />
-            <Route path="/admin/affiliate-payouts" element={<AdminRoute><AdminAffiliatePayouts /></AdminRoute>} />
-            <Route path="/admin/affiliate-contests" element={<AdminRoute><AdminAffiliateContests /></AdminRoute>} />
-            <Route path="/admin/affiliate-external-links" element={<AdminRoute><AdminAffiliateExternalLinks /></AdminRoute>} />
-            <Route path="/admin/gemini-api-keys" element={<AdminRoute><AdminGeminiApiKeys /></AdminRoute>} />
-            <Route path="/admin/auto-prompt-topics" element={<AdminRoute><AdminAutoPromptTopics /></AdminRoute>} />
-            <Route path="/admin/bonuses" element={<AdminRoute><AdminBonuses /></AdminRoute>} />
-            <Route path="/admin/private-classes" element={<AdminRoute><AdminPrivateClasses /></AdminRoute>} />
-            <Route path="/admin/private-class-schedule" element={<Navigate to="/admin/private-classes" replace />} />
-            <Route path="/admin/private-class-students" element={<Navigate to="/admin/private-classes" replace />} />
-            <Route path="/admin/lms" element={<AdminRoute><AdminLmsCourses /></AdminRoute>} />
-            <Route path="/admin/lms/:courseId" element={<AdminRoute><AdminLmsCourseStudio /></AdminRoute>} />
-            <Route path="/admin/lms-students" element={<Navigate to="/admin/members" replace />} />
-            <Route path="/admin/html-pages" element={<AdminRoute><AdminHtmlPages /></AdminRoute>} />
-            <Route path="/admin/html-pages/:id/edit" element={<AdminRoute><MemberHtmlPageEditor /></AdminRoute>} />
-            <Route path="/admin/html-page-limits" element={<AdminRoute><AdminHtmlPageLimits /></AdminRoute>} />
-            <Route path="/admin/subscriptions" element={<AdminRoute><AdminSubscriptions /></AdminRoute>} />
-            <Route path="/admin/orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
-            <Route path="/admin/coupons" element={<AdminRoute><AdminCoupons /></AdminRoute>} />
-            <Route path="/admin/payment-settings" element={<AdminRoute><AdminPaymentSettings /></AdminRoute>} />
+              <Route path="/" element={<Index />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
 
-            {/* Public Content Routes */}
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/bank-prompt" element={<BankPrompt />} />
-            <Route path="/bank-prompt/:id" element={<BankPromptDetail />} />
-            <Route path="/ai-skills" element={<AiSkills />} />
-            <Route path="/ai-skill/:id" element={<AiSkillDetail />} />
-            <Route path="/tutorials" element={<Tutorials />} />
-            <Route path="/free-apps" element={<FreeApps />} />
-            <Route path="/other-resources" element={<OtherResources />} />
-            <Route path="/github-repos" element={<GithubRepos />} />
-            <Route path="/repos" element={<Navigate to="/github-repos" replace />} />
-            <Route path="/products" element={<AllProducts />} />
-            <Route path="/portfolio" element={<Portfolio />} />
-            <Route path="/portfolio/:slug" element={<PortfolioDetail />} />
-            <Route path="/kelas" element={<PublicCourses />} />
-            <Route path="/kelas/:courseId" element={<PublicCourseDetail />} />
-            <Route path="/courses" element={<Navigate to="/kelas" replace />} />
-            <Route path="/lms" element={<Navigate to="/kelas" replace />} />
-            <Route path="/lms/login" element={<Navigate to="/member/login" replace />} />
-            <Route path="/lms/register" element={<Navigate to="/member/register" replace />} />
-            <Route path="/subscription" element={<PublicSubscription />} />
-            <Route path="/premium" element={<Navigate to="/subscription" replace />} />
-            <Route path="/p/:slug" element={<PublicHtmlPage />} />
+              {/* Protected Admin Routes (Deny by default) */}
+              <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+              <Route path="/admin/profile" element={<AdminRoute><AdminProfile /></AdminRoute>} />
+              <Route path="/admin/announcements" element={<AdminRoute><AdminAnnouncements /></AdminRoute>} />
+              <Route path="/admin/services" element={<AdminRoute><AdminServices /></AdminRoute>} />
+              <Route path="/admin/resources" element={<AdminRoute><AdminResources /></AdminRoute>} />
+              <Route path="/admin/products" element={<AdminRoute><AdminProducts /></AdminRoute>} />
+              <Route path="/admin/workshops" element={<AdminRoute><AdminWorkshops /></AdminRoute>} />
+              <Route path="/admin/tools" element={<AdminRoute><AdminTools /></AdminRoute>} />
+              <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsDetails /></AdminRoute>} />
+              <Route path="/admin/tutorials" element={<AdminRoute><AdminTutorials /></AdminRoute>} />
+              <Route path="/admin/members" element={<AdminRoute><AdminMembers /></AdminRoute>} />
+              <Route path="/admin/promo-materials" element={<AdminRoute><AdminPromoMaterials /></AdminRoute>} />
+              <Route path="/admin/prompts" element={<AdminRoute><AdminPrompts /></AdminRoute>} />
+              <Route path="/admin/free-apps" element={<AdminRoute><AdminFreeApps /></AdminRoute>} />
+              <Route path="/admin/other-resources" element={<AdminRoute><AdminOtherResources /></AdminRoute>} />
+              <Route path="/admin/github-repos" element={<AdminRoute><AdminGithubRepos /></AdminRoute>} />
+              <Route path="/admin/ai-skills" element={<AdminRoute><AdminAiSkills /></AdminRoute>} />
+              <Route path="/admin/portfolios" element={<AdminRoute><AdminPortfolios /></AdminRoute>} />
+              <Route path="/admin/social-proof" element={<AdminRoute><AdminSocialProof /></AdminRoute>} />
+              <Route path="/admin/social-locker" element={<AdminRoute><AdminSocialLocker /></AdminRoute>} />
+              <Route path="/admin/affiliate-settings" element={<AdminRoute><AdminAffiliateSettings /></AdminRoute>} />
+              <Route path="/admin/affiliates" element={<AdminRoute><AdminAffiliateMembers /></AdminRoute>} />
+              <Route path="/admin/affiliate-conversions" element={<AdminRoute><AdminAffiliateConversions /></AdminRoute>} />
+              <Route path="/admin/affiliate-payouts" element={<AdminRoute><AdminAffiliatePayouts /></AdminRoute>} />
+              <Route path="/admin/affiliate-contests" element={<AdminRoute><AdminAffiliateContests /></AdminRoute>} />
+              <Route path="/admin/affiliate-external-links" element={<AdminRoute><AdminAffiliateExternalLinks /></AdminRoute>} />
+              <Route path="/admin/gemini-api-keys" element={<AdminRoute><AdminGeminiApiKeys /></AdminRoute>} />
+              <Route path="/admin/auto-prompt-topics" element={<AdminRoute><AdminAutoPromptTopics /></AdminRoute>} />
+              <Route path="/admin/bonuses" element={<AdminRoute><AdminBonuses /></AdminRoute>} />
+              <Route path="/admin/private-classes" element={<AdminRoute><AdminPrivateClasses /></AdminRoute>} />
+              <Route path="/admin/private-class-schedule" element={<Navigate to="/admin/private-classes" replace />} />
+              <Route path="/admin/private-class-students" element={<Navigate to="/admin/private-classes" replace />} />
+              <Route path="/admin/lms" element={<AdminRoute><AdminLmsCourses /></AdminRoute>} />
+              <Route path="/admin/lms/:courseId" element={<AdminRoute><AdminLmsCourseStudio /></AdminRoute>} />
+              <Route path="/admin/lms-students" element={<Navigate to="/admin/members" replace />} />
+              <Route path="/admin/html-pages" element={<AdminRoute><AdminHtmlPages /></AdminRoute>} />
+              <Route path="/admin/html-pages/:id/edit" element={<AdminRoute><MemberHtmlPageEditor /></AdminRoute>} />
+              <Route path="/admin/html-page-limits" element={<AdminRoute><AdminHtmlPageLimits /></AdminRoute>} />
+              <Route path="/admin/subscriptions" element={<AdminRoute><AdminSubscriptions /></AdminRoute>} />
+              <Route path="/admin/orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
+              <Route path="/admin/coupons" element={<AdminRoute><AdminCoupons /></AdminRoute>} />
+              <Route path="/admin/payment-settings" element={<AdminRoute><AdminPaymentSettings /></AdminRoute>} />
 
-            {/* Member Auth Routes */}
-            <Route path="/member/register" element={<MemberRegister />} />
-            <Route path="/member/login" element={<MemberLogin />} />
+              {/* Public Content Routes */}
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/bank-prompt" element={<BankPrompt />} />
+              <Route path="/bank-prompt/:id" element={<BankPromptDetail />} />
+              <Route path="/ai-skills" element={<AiSkills />} />
+              <Route path="/ai-skill/:id" element={<AiSkillDetail />} />
+              <Route path="/tutorials" element={<Tutorials />} />
+              <Route path="/free-apps" element={<FreeApps />} />
+              <Route path="/other-resources" element={<OtherResources />} />
+              <Route path="/github-repos" element={<GithubRepos />} />
+              <Route path="/repos" element={<Navigate to="/github-repos" replace />} />
+              <Route path="/products" element={<AllProducts />} />
+              <Route path="/portfolio" element={<Portfolio />} />
+              <Route path="/portfolio/:slug" element={<PortfolioDetail />} />
+              <Route path="/kelas" element={<PublicCourses />} />
+              <Route path="/kelas/:courseId" element={<PublicCourseDetail />} />
+              <Route path="/courses" element={<Navigate to="/kelas" replace />} />
+              <Route path="/lms" element={<Navigate to="/kelas" replace />} />
+              <Route path="/lms/login" element={<Navigate to="/member/login" replace />} />
+              <Route path="/lms/register" element={<Navigate to="/member/register" replace />} />
+              <Route path="/subscription" element={<PublicSubscription />} />
+              <Route path="/premium" element={<Navigate to="/subscription" replace />} />
+              <Route path="/p/:slug" element={<PublicHtmlPage />} />
 
-            {/* Protected Member Routes (Deny by default) */}
-            <Route path="/member/dashboard" element={<MemberRoute><MemberDashboard /></MemberRoute>} />
-            <Route path="/member/promo-materials" element={<MemberRoute><MemberPromoMaterials /></MemberRoute>} />
-            <Route path="/member/material/:id" element={<MemberRoute><MemberMaterialDetail /></MemberRoute>} />
-            <Route path="/member/affiliate" element={<MemberRoute><MemberAffiliate /></MemberRoute>} />
-            <Route path="/member/bonus" element={<MemberRoute><MemberBonus /></MemberRoute>} />
-            <Route path="/member/private-class" element={<MemberRoute><MemberPrivateClass /></MemberRoute>} />
-            <Route path="/member/lms" element={<MemberRoute><MemberLms /></MemberRoute>} />
-            <Route path="/member/lms/:courseId" element={<MemberRoute><MemberLmsLesson /></MemberRoute>} />
-            <Route path="/member/lms/:courseId/:lessonId" element={<MemberRoute><MemberLmsLesson /></MemberRoute>} />
-            <Route path="/member/pages" element={<MemberRoute><MemberHtmlPages /></MemberRoute>} />
-            <Route path="/member/pages/:id/edit" element={<MemberRoute><MemberHtmlPageEditor /></MemberRoute>} />
-            <Route path="/member/subscription" element={<MemberRoute><MemberSubscription /></MemberRoute>} />
+              {/* Member Auth Routes */}
+              <Route path="/member/register" element={<MemberRegister />} />
+              <Route path="/member/login" element={<MemberLogin />} />
 
-            {/* Public Dynamic HTML Page (Root-level slug: pakhusnul.id/:slug) */}
-            <Route path="/:slug" element={<PublicHtmlPage />} />
+              {/* Protected Member Routes (Deny by default) */}
+              <Route path="/member/dashboard" element={<MemberRoute><MemberDashboard /></MemberRoute>} />
+              <Route path="/member/promo-materials" element={<MemberRoute><MemberPromoMaterials /></MemberRoute>} />
+              <Route path="/member/material/:id" element={<MemberRoute><MemberMaterialDetail /></MemberRoute>} />
+              <Route path="/member/affiliate" element={<MemberRoute><MemberAffiliate /></MemberRoute>} />
+              <Route path="/member/bonus" element={<MemberRoute><MemberBonus /></MemberRoute>} />
+              <Route path="/member/private-class" element={<MemberRoute><MemberPrivateClass /></MemberRoute>} />
+              <Route path="/member/lms" element={<MemberRoute><MemberLms /></MemberRoute>} />
+              <Route path="/member/lms/:courseId" element={<MemberRoute><MemberLmsLesson /></MemberRoute>} />
+              <Route path="/member/lms/:courseId/:lessonId" element={<MemberRoute><MemberLmsLesson /></MemberRoute>} />
+              <Route path="/member/pages" element={<MemberRoute><MemberHtmlPages /></MemberRoute>} />
+              <Route path="/member/pages/:id/edit" element={<MemberRoute><MemberHtmlPageEditor /></MemberRoute>} />
+              <Route path="/member/subscription" element={<MemberRoute><MemberSubscription /></MemberRoute>} />
 
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+              {/* Public Dynamic HTML Page (Root-level slug: pakhusnul.id/:slug) */}
+              <Route path="/:slug" element={<PublicHtmlPage />} />
+
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
           </BrowserRouter>
         </SocialLockerProvider>
       </TooltipProvider>

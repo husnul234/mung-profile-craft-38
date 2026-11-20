@@ -383,8 +383,14 @@ export function useCreateOrder() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-order-notifications'] });
       queryClient.invalidateQueries({ queryKey: ['lms-my-enrollments'] });
       queryClient.invalidateQueries({ queryKey: ['admin-lms-enrollments'] });
+      if (typeof window !== 'undefined') {
+        try {
+          window.dispatchEvent(new CustomEvent('new-order-created', { detail: data }));
+        } catch {}
+      }
     },
   });
 
