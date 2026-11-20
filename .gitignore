@@ -36,5 +36,10 @@ backup-ai-skills-*.json
 import-users.sql
 query-results-export-*.csv
 create-admin.mjs
+export-database.mjs
+import-database.mjs
+parse-users.mjs
+generate-import-users-sql.mjs
+fix_security_orders.sql
 supabase/.temp/
 *.tsbuildinfo
