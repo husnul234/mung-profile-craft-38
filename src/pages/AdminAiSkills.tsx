@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2, Upload, Download, FileText, Link2, DownloadCloud, DollarSign, Image, Video, Gift, Users, Star, ShoppingCart } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2, Upload, Download, FileText, Link2, DownloadCloud, DollarSign, Image, Video, Gift, Users, Star, ShoppingCart, ChevronDown, ChevronUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAiSkillCategories } from '@/hooks/useAiSkills';
@@ -68,6 +68,7 @@ const AdminAiSkills = () => {
   const urlInputRef = useRef<HTMLInputElement>(null);
   const [isDraggingMd, setIsDraggingMd] = useState(false);
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
+  const [showSkillContent, setShowSkillContent] = useState(true);
 
   // Paid Skill Form State
   const [price, setPrice] = useState('');
@@ -85,6 +86,7 @@ const AdminAiSkills = () => {
   const resetForm = () => {
     setTitle(''); setUseCase(''); setDescription(''); setSkillContent(''); setUrl('');
     setCategoryId(''); setSegment('none'); setTagsStr(''); setStatus('published'); setImageUrl(''); setAccessTier('public');
+    setShowSkillContent(true);
     // Reset paid fields
     setPrice(''); setOriginalPrice(''); setVideoUrl(''); setTagline(''); setLongDescription('');
     setForWhomStr(''); setWhatYouGetStr(''); setHowToUse(''); setBonusFileUrl(''); setGalleryImages([]);
@@ -289,6 +291,7 @@ const AdminAiSkills = () => {
     setHowToUse(s.how_to_use ?? '');
     setBonusFileUrl(s.bonus_file_url ?? '');
     setGalleryImages(Array.isArray(s.gallery_images) ? s.gallery_images as string[] : []);
+    setShowSkillContent(!s.url || !s.url.trim());
     setDialogOpen(true);
   };
 
@@ -815,121 +818,166 @@ const AdminAiSkills = () => {
                 </p>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5 flex-wrap gap-2">
-                  <Label htmlFor="skill-content" className="flex items-center gap-1.5 font-medium">
-                    <FileText className="w-4 h-4 text-primary" />
-                    Skill Content (Markdown System Prompt)
-                    {!url.trim() && <span className="text-destructive">*</span>}
-                  </Label>
+              {/* Notifikasi khusus jika link sudah diisi */}
+              {url.trim() && (
+                <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-700 dark:text-blue-300 flex items-start gap-2.5">
+                  <Link2 className="w-4 h-4 shrink-0 text-blue-500 mt-0.5" />
+                  <div className="space-y-0.5 flex-1">
+                    <p className="font-semibold">Skill Tersedia via Link Sumber</p>
+                    <p className="text-[11px] leading-relaxed opacity-90">
+                      Karena link di atas sudah diisi, pada halaman publik kotak teks konten Markdown di bawah otomatis tidak ditampilkan agar pengunjung tidak bingung dan langsung diarahkan ke Link Akses.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Skill Content Editor (Bisa di-expand/collapse) */}
+              <div className="rounded-lg border bg-card p-3.5 space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="skill-content" className="flex items-center gap-1.5 font-medium cursor-pointer" onClick={() => setShowSkillContent(!showSkillContent)}>
+                      <FileText className="w-4 h-4 text-primary" />
+                      Skill Content (Markdown System Prompt)
+                      {!url.trim() && <span className="text-destructive">*</span>}
+                    </Label>
+                    {url.trim() && (
+                      <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                        Opsional
+                      </Badge>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      onClick={() => {
-                        urlInputRef.current?.focus();
-                        urlInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                      }}
-                      className="h-7 px-2.5 text-xs gap-1.5 border-dashed border-primary/50 text-primary hover:bg-primary/10 hover:border-primary transition-colors"
-                      title="Arahkan ke input link URL di atas"
+                      onClick={() => setShowSkillContent(!showSkillContent)}
+                      className="h-7 px-2 text-xs gap-1 text-primary hover:bg-primary/10"
                     >
-                      <Link2 className="w-3.5 h-3.5" />
-                      Input Link
+                      {showSkillContent ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      <span>{showSkillContent ? 'Ciutkan' : 'Bentangkan'}</span>
                     </Button>
-                    <input
-                      type="file"
-                      ref={mdFileInputRef}
-                      accept=".md,.markdown,text/markdown,text/plain"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleMdFile(file);
-                        e.target.value = '';
-                      }}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => mdFileInputRef.current?.click()}
-                      className="h-7 px-2.5 text-xs gap-1.5 border-dashed border-primary/50 text-primary hover:bg-primary/10 hover:border-primary transition-colors"
-                      title="Pilih file .md dari komputer Anda"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      Upload File .md
-                    </Button>
-                    {skillContent && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          const fn = downloadMarkdownSkill(title, skillContent);
-                          toast({ title: 'Download Dimulai', description: `File ${fn} berhasil diunduh.` });
-                        }}
-                        className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
-                        title="Download konten ini sebagai file .md"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Download .md
-                      </Button>
+                    {showSkillContent && (
+                      <>
+                        <input
+                          type="file"
+                          ref={mdFileInputRef}
+                          accept=".md,.markdown,text/markdown,text/plain"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleMdFile(file);
+                            e.target.value = '';
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => mdFileInputRef.current?.click()}
+                          className="h-7 px-2.5 text-xs gap-1.5 border-dashed border-primary/50 text-primary hover:bg-primary/10 hover:border-primary transition-colors"
+                          title="Pilih file .md dari komputer Anda"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          Upload .md
+                        </Button>
+                        {skillContent && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const fn = downloadMarkdownSkill(title, skillContent);
+                              toast({ title: 'Download Dimulai', description: `File ${fn} berhasil diunduh.` });
+                            }}
+                            className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
+                            title="Download konten ini sebagai file .md"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            .md
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
 
-                <div
-                  className={`relative rounded-md transition-all ${
-                    isDraggingMd ? 'ring-2 ring-primary ring-offset-2 bg-primary/5' : ''
-                  }`}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsDraggingMd(true);
-                  }}
-                  onDragLeave={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsDraggingMd(false);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsDraggingMd(false);
-                    const file = e.dataTransfer.files?.[0];
-                    if (file) handleMdFile(file);
-                  }}
-                >
-                  <Textarea
-                    id="skill-content"
-                    value={skillContent}
-                    onChange={e => setSkillContent(e.target.value)}
-                    className="min-h-[240px] font-mono text-sm leading-relaxed"
-                    placeholder="---&#10;name: rancang-modul-ajar-kurikulum-merdeka&#10;description: >-&#10;  Gunakan skill ini setiap kali...&#10;---&#10;&#10;# Petunjuk Penggunaan..."
-                  />
-                  {isDraggingMd && (
-                    <div className="absolute inset-0 bg-background/90 backdrop-blur-sm border-2 border-dashed border-primary rounded-md flex flex-col items-center justify-center pointer-events-none z-10">
-                      <Upload className="w-8 h-8 text-primary animate-bounce mb-2" />
-                      <p className="text-sm font-semibold text-primary">Lepaskan file .md di sini untuk memuat</p>
+                {showSkillContent ? (
+                  <>
+                    <div
+                      className={`relative rounded-md transition-all ${
+                        isDraggingMd ? 'ring-2 ring-primary ring-offset-2 bg-primary/5' : ''
+                      }`}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setIsDraggingMd(true);
+                      }}
+                      onDragLeave={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setIsDraggingMd(false);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setIsDraggingMd(false);
+                        const file = e.dataTransfer.files?.[0];
+                        if (file) handleMdFile(file);
+                      }}
+                    >
+                      <Textarea
+                        id="skill-content"
+                        value={skillContent}
+                        onChange={e => setSkillContent(e.target.value)}
+                        className="min-h-[220px] resize-y font-mono text-sm leading-relaxed"
+                        placeholder="---&#10;name: rancang-modul-ajar-kurikulum-merdeka&#10;description: >-&#10;  Gunakan skill ini setiap kali...&#10;---&#10;&#10;# Petunjuk Penggunaan..."
+                      />
+                      {isDraggingMd && (
+                        <div className="absolute inset-0 bg-background/90 backdrop-blur-sm border-2 border-dashed border-primary rounded-md flex flex-col items-center justify-center pointer-events-none z-10">
+                          <Upload className="w-8 h-8 text-primary animate-bounce mb-2" />
+                          <p className="text-sm font-semibold text-primary">Lepaskan file .md di sini untuk memuat</p>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-                <div className="flex items-center justify-between text-xs text-muted-foreground mt-1.5 flex-wrap gap-1">
-                  <span>Instruksi sistem format Markdown (bisa ketik manual, upload file .md, atau ambil dari link). Wajib frontmatter YAML 'name' & 'description'.</span>
-                  {skillContent && (
-                    <span className="font-mono text-[11px] text-muted-foreground/80">
-                      {skillContent.length.toLocaleString('id-ID')} karakter
-                    </span>
-                  )}
-                </div>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground mt-1 flex-wrap gap-1">
+                      <span>Instruksi sistem Markdown (bisa ketik, upload .md, atau drag & drop). Tarik sudut bawah untuk memperbesar area ketik.</span>
+                      {skillContent && (
+                        <span className="font-mono text-[11px] text-muted-foreground/80">
+                          {skillContent.length.toLocaleString('id-ID')} karakter
+                        </span>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground italic">
+                    Editor konten disembunyikan. Klik "Bentangkan" jika ingin melihat atau mengedit teks instruksi Markdown.
+                  </p>
+                )}
               </div>
+
+              {/* Use Case (Expandable Textarea) */}
               <div>
-                <Label>Use Case / Kasus Penggunaan (opsional)</Label>
-                <Input value={useCase} onChange={e => setUseCase(e.target.value)} placeholder="Contoh: Cocok kalau guru ingin menyusun modul ajar berdiferensiasi secara cepat" />
+                <Label htmlFor="skill-use-case">Use Case / Kasus Penggunaan (opsional, bisa ditarik/expand)</Label>
+                <Textarea
+                  id="skill-use-case"
+                  value={useCase}
+                  onChange={e => setUseCase(e.target.value)}
+                  placeholder="Contoh: Cocok kalau kamu ingin bikin video animasi penjelasan 'cara kerja sesuatu' untuk YouTube, konten edukasi, atau presentasi..."
+                  className="min-h-[80px] resize-y text-sm leading-relaxed mt-1"
+                />
               </div>
+
+              {/* Ringkasan Kartu (Expandable Textarea) */}
               <div>
-                <Label>Ringkasan Kartu (opsional, maks 160 karakter)</Label>
-                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Ringkasan ringkas dan menarik untuk ditampilkan pada kartu katalog..." />
+                <Label htmlFor="skill-description">Ringkasan Kartu (opsional, bisa ditarik/expand)</Label>
+                <Textarea
+                  id="skill-description"
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  placeholder="Ringkasan ringkas dan menarik untuk ditampilkan pada kartu katalog..."
+                  className="min-h-[75px] resize-y text-sm leading-relaxed mt-1"
+                />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

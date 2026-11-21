@@ -124,6 +124,7 @@ const AiSkillDetail = () => {
   const price = Number(skill.price ?? 0);
   const originalPrice = skill.original_price ? Number(skill.original_price) : null;
   const galleryImages: string[] = Array.isArray(skill.gallery_images) ? skill.gallery_images as string[] : [];
+  const hasLink = !!skill.url?.trim();
 
   return (
     <div className="min-h-screen bg-background">
@@ -344,136 +345,218 @@ const AiSkillDetail = () => {
             )}
 
             {/* ─── KONTEN SKILL ─── */}
-            {!hasAccess && isPaidTier ? (
-              /* Paid tapi belum beli: preview blur + CTA */
-              <div className="rounded-xl border bg-card overflow-hidden">
-                <div className="flex items-center justify-between px-5 py-3 border-b flex-wrap gap-2">
-                  <span className="text-sm font-medium text-purple-400">🤖 {skill.title} — Preview</span>
-                </div>
-                {skill.skill_content ? (
-                  <div className="relative">
-                    <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-40 text-zinc-300 bg-zinc-900">
-                      {skill.skill_content.slice(0, 400)}...
-                    </pre>
-                    <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-zinc-900 to-transparent" />
-                    <div className="absolute inset-x-0 bottom-4 flex flex-col items-center gap-3">
-                      <div className="flex items-center gap-2 text-sm text-zinc-400">
-                        <Lock className="w-4 h-4" /> Konten penuh hanya untuk pembeli
-                      </div>
-                      <Button className="gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold" onClick={handleBuySkill}>
-                        <ShoppingCart className="w-4 h-4" />
-                        Beli Skill — {formatRp(price)}
-                      </Button>
-                    </div>
+            {hasLink ? (
+              /* ========================================================= */
+              /* SKILL BERBASIS LINK / FILE (Prompt teks tidak dimunculkan) */
+              /* ========================================================= */
+              !hasAccess ? (
+                /* Link terkunci (Paid belum bayar / Member belum login) */
+                <div className="rounded-xl border bg-card p-8 flex flex-col items-center justify-center text-center space-y-4">
+                  <div className="w-14 h-14 bg-orange-500/10 text-orange-500 rounded-2xl flex items-center justify-center border border-orange-500/20">
+                    <Lock className="w-7 h-7" />
                   </div>
-                ) : (
-                  <div className="p-6 text-center">
-                    <Lock className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-                    <Button className="gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold" onClick={handleBuySkill}>
+                  <div className="space-y-1.5 max-w-md">
+                    <h3 className="font-bold text-lg text-foreground">Link Akses & File Terkunci</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {isPaidTier
+                        ? 'Beli skill ini sekarang untuk mendapatkan tautan akses file / resource materi lengkap secara instan.'
+                        : 'Silakan login sebagai member untuk membuka link akses materi skill ini.'}
+                    </p>
+                  </div>
+                  {isPaidTier ? (
+                    <Button size="lg" className="gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold px-6 shadow-md" onClick={handleBuySkill}>
                       <ShoppingCart className="w-4 h-4" />
-                      Beli untuk Akses Skill — {formatRp(price)}
+                      Beli Akses Skill — {formatRp(price)}
                     </Button>
-                  </div>
-                )}
-              </div>
-            ) : !hasAccess && !isPaidTier ? (
-              /* Non-paid tapi akses terkunci (member/premium) */
-              <div className="rounded-xl border bg-card p-6 flex flex-col items-center justify-center text-center space-y-4">
-                <div className="w-12 h-12 bg-amber-500/20 text-amber-500 rounded-full flex items-center justify-center">
-                  <Lock className="w-6 h-6" />
+                  ) : (
+                    <ResourceAccessButton
+                      accessTier={tier}
+                      isLoggedIn={!!user}
+                      memberTier={profile?.tier}
+                      isApproved={isApproved}
+                    />
+                  )}
                 </div>
-                <div>
-                  <h3 className="font-semibold text-lg">Akses Terkunci</h3>
-                  <p className="text-sm text-muted-foreground mb-4">Anda perlu upgrade atau login untuk melihat isi skill ini.</p>
-                  <ResourceAccessButton
-                    accessTier={tier}
-                    isLoggedIn={!!user}
-                    memberTier={profile?.tier}
-                    isApproved={isApproved}
-                  />
-                </div>
-              </div>
-            ) : (
-              /* Sudah punya akses */
-              <>
-                {skill.skill_content && (
-                  <>
-                    <div className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
-                      <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700 flex-wrap gap-2">
-                        <span className="text-sm font-medium text-purple-400">
-                          🤖 {skill.title} — AI Skill Siap Pakai
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700 hover:text-white"
-                            onClick={handleDownload}
-                            title="Download sebagai file .md"
-                          >
-                            {downloaded ? <Check className="w-4 h-4 text-emerald-400" /> : <Download className="w-4 h-4 text-purple-400" />}
-                            {downloaded ? 'Downloaded!' : 'Download .md'}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700 hover:text-white"
-                            onClick={copyContent}
-                            title="Salin isi skill ke clipboard"
-                          >
-                            {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-purple-400" />}
-                            {copied ? 'Copied!' : 'Copy Skill'}
-                          </Button>
-                        </div>
+              ) : (
+                /* Link terbuka (Sudah punya akses) */
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-primary/30 bg-primary/5 p-6 space-y-4 shadow-xs">
+                    <div className="flex items-start justify-between gap-4 flex-wrap">
+                      <div className="space-y-1">
+                        <Badge className="bg-primary/20 text-primary border-primary/30 text-xs mb-1">
+                          🔗 Link Akses Tersedia
+                        </Badge>
+                        <h3 className="font-bold text-lg text-foreground">
+                          Tautan File / Sumber AI Skill
+                        </h3>
+                        <p className="text-xs text-muted-foreground">
+                          Klik tombol di bawah ini untuk membuka atau mengunduh resource materi skill ini.
+                        </p>
                       </div>
-                      <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-[70vh]">
-                        {skill.skill_content}
-                      </pre>
-                    </div>
-
-                    {/* How to Use */}
-                    <div className="rounded-lg border border-purple-500/30 bg-purple-600/10 p-4 flex items-start gap-3">
-                      <Lightbulb className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
-                      <p className="text-sm text-foreground/90">
-                        <strong>Cara pakai:</strong>{' '}
-                        {skill.how_to_use || 'Tempel konten ini sebagai System Prompt di Claude, Gemini, ChatGPT, atau AI tool favoritmu. Kemudian beri instruksi/pertanyaan sesuai kebutuhan.'}
-                      </p>
-                    </div>
-
-                    {/* Bonus File */}
-                    {skill.bonus_file_url && (
-                      <div className="rounded-xl border bg-card p-4 flex items-center justify-between gap-3">
-                        <div>
-                          <p className="font-medium text-sm">📎 File Bonus Tersedia</p>
-                          <p className="text-xs text-muted-foreground">File tambahan untuk melengkapi skill ini</p>
-                        </div>
-                        <a href={skill.bonus_file_url} target="_blank" rel="noopener noreferrer">
-                          <Button size="sm" variant="outline" className="gap-2">
-                            <Download className="w-4 h-4" /> Download Bonus
-                          </Button>
-                        </a>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {skill.url && (
-                  <div className="rounded-xl border bg-card p-5 space-y-3">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2 text-foreground font-medium text-sm">
-                        <ExternalLink className="w-4 h-4 text-purple-400" />
-                        <span>Link Platform / Sumber AI Eksternal</span>
-                      </div>
-                      <a href={skill.url} target="_blank" rel="noopener noreferrer">
-                        <Button size="sm" className="gap-2">
-                          <ExternalLink className="w-4 h-4" /> Buka Link
+                      <a href={skill.url!} target="_blank" rel="noopener noreferrer">
+                        <Button size="lg" className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-sm">
+                          <ExternalLink className="w-4 h-4" /> Buka / Akses Link Skill
                         </Button>
                       </a>
                     </div>
-                    <p className="text-xs text-muted-foreground break-all">{skill.url}</p>
+                    <div className="p-3 rounded-lg bg-background/80 border text-xs text-muted-foreground font-mono break-all flex items-center justify-between gap-2">
+                      <span className="truncate">{skill.url}</span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 text-xs shrink-0"
+                        onClick={() => {
+                          navigator.clipboard.writeText(skill.url!);
+                          toast({ title: 'Link Tersalin', description: 'Tautan berhasil disalin ke clipboard.' });
+                        }}
+                      >
+                        Salin Link
+                      </Button>
+                    </div>
                   </div>
-                )}
-              </>
+
+                  {skill.how_to_use && (
+                    <div className="rounded-lg border border-purple-500/30 bg-purple-600/10 p-4 flex items-start gap-3">
+                      <Lightbulb className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
+                      <p className="text-sm text-foreground/90">
+                        <strong>Petunjuk Penggunaan:</strong> {skill.how_to_use}
+                      </p>
+                    </div>
+                  )}
+
+                  {skill.bonus_file_url && (
+                    <div className="rounded-xl border bg-card p-4 flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-medium text-sm">📎 File Bonus Tersedia</p>
+                        <p className="text-xs text-muted-foreground">File tambahan untuk melengkapi skill ini</p>
+                      </div>
+                      <a href={skill.bonus_file_url} target="_blank" rel="noopener noreferrer">
+                        <Button size="sm" variant="outline" className="gap-2">
+                          <Download className="w-4 h-4" /> Download Bonus
+                        </Button>
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )
+            ) : (
+              /* ========================================================= */
+              /* SKILL BERBASIS MARKDOWN PROMPT (Teks instruksi sistem)    */
+              /* ========================================================= */
+              !hasAccess && isPaidTier ? (
+                /* Paid tapi belum beli: preview blur + CTA */
+                <div className="rounded-xl border bg-card overflow-hidden">
+                  <div className="flex items-center justify-between px-5 py-3 border-b flex-wrap gap-2">
+                    <span className="text-sm font-medium text-purple-400">🤖 {skill.title} — Preview</span>
+                  </div>
+                  {skill.skill_content ? (
+                    <div className="relative">
+                      <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-40 text-zinc-300 bg-zinc-900">
+                        {skill.skill_content.slice(0, 400)}...
+                      </pre>
+                      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-zinc-900 to-transparent" />
+                      <div className="absolute inset-x-0 bottom-4 flex flex-col items-center gap-3">
+                        <div className="flex items-center gap-2 text-sm text-zinc-400">
+                          <Lock className="w-4 h-4" /> Konten penuh hanya untuk pembeli
+                        </div>
+                        <Button className="gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold" onClick={handleBuySkill}>
+                          <ShoppingCart className="w-4 h-4" />
+                          Beli Skill — {formatRp(price)}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-6 text-center">
+                      <Lock className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+                      <Button className="gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold" onClick={handleBuySkill}>
+                        <ShoppingCart className="w-4 h-4" />
+                        Beli untuk Akses Skill — {formatRp(price)}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ) : !hasAccess && !isPaidTier ? (
+                /* Non-paid tapi akses terkunci (member/premium) */
+                <div className="rounded-xl border bg-card p-6 flex flex-col items-center justify-center text-center space-y-4">
+                  <div className="w-12 h-12 bg-amber-500/20 text-amber-500 rounded-full flex items-center justify-center">
+                    <Lock className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-lg">Akses Terkunci</h3>
+                    <p className="text-sm text-muted-foreground mb-4">Anda perlu upgrade atau login untuk melihat isi skill ini.</p>
+                    <ResourceAccessButton
+                      accessTier={tier}
+                      isLoggedIn={!!user}
+                      memberTier={profile?.tier}
+                      isApproved={isApproved}
+                    />
+                  </div>
+                </div>
+              ) : (
+                /* Sudah punya akses ke Markdown prompt */
+                <>
+                  {skill.skill_content && (
+                    <>
+                      <div className="rounded-xl border bg-zinc-900 text-zinc-100 overflow-hidden">
+                        <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-700 flex-wrap gap-2">
+                          <span className="text-sm font-medium text-purple-400">
+                            🤖 {skill.title} — AI Skill Siap Pakai
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700 hover:text-white"
+                              onClick={handleDownload}
+                              title="Download sebagai file .md"
+                            >
+                              {downloaded ? <Check className="w-4 h-4 text-emerald-400" /> : <Download className="w-4 h-4 text-purple-400" />}
+                              {downloaded ? 'Downloaded!' : 'Download .md'}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-2 bg-zinc-800 border-zinc-700 text-zinc-200 hover:bg-zinc-700 hover:text-white"
+                              onClick={copyContent}
+                              title="Salin isi skill ke clipboard"
+                            >
+                              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-purple-400" />}
+                              {copied ? 'Copied!' : 'Copy Skill'}
+                            </Button>
+                          </div>
+                        </div>
+                        <pre className="p-5 text-sm font-mono whitespace-pre-wrap leading-relaxed overflow-auto max-h-[70vh]">
+                          {skill.skill_content}
+                        </pre>
+                      </div>
+
+                      {/* How to Use */}
+                      <div className="rounded-lg border border-purple-500/30 bg-purple-600/10 p-4 flex items-start gap-3">
+                        <Lightbulb className="w-5 h-5 text-purple-400 shrink-0 mt-0.5" />
+                        <p className="text-sm text-foreground/90">
+                          <strong>Cara pakai:</strong>{' '}
+                          {skill.how_to_use || 'Tempel konten ini sebagai System Prompt di Claude, Gemini, ChatGPT, atau AI tool favoritmu. Kemudian beri instruksi/pertanyaan sesuai kebutuhan.'}
+                        </p>
+                      </div>
+
+                      {/* Bonus File */}
+                      {skill.bonus_file_url && (
+                        <div className="rounded-xl border bg-card p-4 flex items-center justify-between gap-3">
+                          <div>
+                            <p className="font-medium text-sm">📎 File Bonus Tersedia</p>
+                            <p className="text-xs text-muted-foreground">File tambahan untuk melengkapi skill ini</p>
+                          </div>
+                          <a href={skill.bonus_file_url} target="_blank" rel="noopener noreferrer">
+                            <Button size="sm" variant="outline" className="gap-2">
+                              <Download className="w-4 h-4" /> Download Bonus
+                            </Button>
+                          </a>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              )
             )}
           </div>
         </div>

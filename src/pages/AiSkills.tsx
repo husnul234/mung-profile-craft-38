@@ -175,7 +175,30 @@ const AiSkills = () => {
                         />
                       ) : (
                         <div className="flex gap-2 w-full">
-                          {skill.skill_content && (
+                          {skill.url ? (
+                            /* Skill berbasis Link/File - jangan tampilkan download .md agar tidak membingungkan */
+                            <>
+                              <Link to={`/ai-skill/${skill.id}`} className="flex-1">
+                                <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
+                                  <Eye className="w-4 h-4" /> Detail
+                                </Button>
+                              </Link>
+                              <a
+                                href={skill.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex-1"
+                                onClick={(e) => {
+                                  if (tier === 'public') interceptClick(e, { url: skill.url!, title: skill.title, section: 'ai_skills' });
+                                }}
+                              >
+                                <Button variant="default" size="sm" className="w-full gap-2">
+                                  <ExternalLink className="w-4 h-4" /> Buka Link
+                                </Button>
+                              </a>
+                            </>
+                          ) : (
+                            /* Skill berbasis teks prompt Markdown */
                             <>
                               <Link to={`/ai-skill/${skill.id}`} className="flex-1">
                                 <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
@@ -202,17 +225,6 @@ const AiSkills = () => {
                                 <Download className="w-4 h-4" />
                               </Button>
                             </>
-                          )}
-                          {skill.url && (
-                            <a href={skill.url} target="_blank" rel="noopener noreferrer" className="flex-1"
-                              onClick={(e) => {
-                                if (tier === 'public') interceptClick(e, { url: skill.url!, title: skill.title, section: 'ai_skills' });
-                              }}
-                            >
-                              <Button variant="default" size="sm" className="w-full gap-2">
-                                <ExternalLink className="w-4 h-4" /> Buka
-                              </Button>
-                            </a>
                           )}
                         </div>
                       )}
