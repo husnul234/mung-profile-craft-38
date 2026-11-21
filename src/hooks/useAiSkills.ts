@@ -28,6 +28,19 @@ export interface AiSkill {
   access_tier: AccessTier;
   created_at: string;
   updated_at: string;
+  // Paid skill fields
+  price: number | null;
+  original_price: number | null;
+  gallery_images: string[] | null;
+  video_url: string | null;
+  bonus_file_url: string | null;
+  tagline: string | null;
+  long_description: string | null;
+  for_whom: string[] | null;
+  what_you_get: string[] | null;
+  how_to_use: string | null;
+  total_sales: number | null;
+  is_featured: boolean | null;
   prompt_categories?: { id: string; name: string } | null;
   ai_skill_categories?: AiSkillCategory | null;
 }
@@ -131,6 +144,49 @@ export const useAllAiSkills = () => {
         .order('order_index');
       if (error) throw error;
       return data as unknown as AiSkill[];
+    },
+  });
+};
+
+/**
+ * Cek apakah user sudah membeli skill tertentu (berdasarkan orders yang sudah paid)
+ */
+export const useCheckSkillPurchase = (skillId: string | undefined, userEmail: string | undefined) => {
+  return useQuery({
+    queryKey: ['skill_purchase', skillId, userEmail],
+    enabled: !!skillId && !!userEmail,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('orders')
+        .select('id, status')
+        .eq('item_type', 'skill')
+        .eq('item_id', skillId)
+        .eq('buyer_email', userEmail!.toLowerCase().trim())
+        .eq('status', 'paid')
+        .maybeSingle();
+      if (error) return false;
+      return !!data;
+    },
+  });
+};
+
+/**
+ * Ambil semua order untuk skill tertentu (admin)
+ */
+export const useSkillOrders = (skillId?: string) => {
+  return useQuery({
+    queryKey: ['skill_orders', skillId],
+    enabled: !!skillId,
+    queryFn: async () => {
+      let q = (supabase as any)
+        .from('orders')
+        .select('*')
+        .eq('item_type', 'skill')
+        .order('created_at', { ascending: false });
+      if (skillId) q = q.eq('item_id', skillId);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data;
     },
   });
 };

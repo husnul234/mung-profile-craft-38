@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PublicLayout } from '@/components/public/PublicLayout';
-import { Link } from 'react-router-dom';
-import { Search, Eye, ArrowLeft, BookOpen, ExternalLink, ShieldCheck, Download } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Search, Eye, ArrowLeft, BookOpen, ExternalLink, ShieldCheck, Download, ShoppingCart } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ const AiSkills = () => {
   const { interceptClick } = useSocialLocker();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [tierFilter, setTierFilter] = useState('all');
 
   const { data: categories, isLoading: catLoading } = useAiSkillCategories();
   const { data: skills, isLoading } = useAiSkills(
@@ -31,6 +32,11 @@ const AiSkills = () => {
 
   const { user, profile } = useMemberAuth();
   const isApproved = !!profile?.is_approved;
+
+  // Filter by tier
+  const filteredSkills = tierFilter === 'all'
+    ? skills
+    : skills?.filter(s => s.access_tier === tierFilter);
 
   return (
     <PublicLayout>
@@ -68,6 +74,18 @@ const AiSkills = () => {
               className="pl-9"
             />
           </div>
+          <Select value={tierFilter} onValueChange={setTierFilter}>
+            <SelectTrigger className="w-full sm:w-40">
+              <SelectValue placeholder="Semua Akses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua Akses</SelectItem>
+              <SelectItem value="public">🟢 Gratis Publik</SelectItem>
+              <SelectItem value="free">🔵 Member Free</SelectItem>
+              <SelectItem value="paid">🟠 Berbayar</SelectItem>
+              <SelectItem value="premium">⭐ Premium</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger className="w-full sm:w-48">
               <SelectValue placeholder="All Categories" />
@@ -91,7 +109,13 @@ const AiSkills = () => {
           <div className="text-center py-20 text-muted-foreground">Belum ada AI Skill tersedia.</div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
-            {skills.map(skill => (
+            {(tierFilter === 'all' ? skills : skills.filter(s => s.access_tier === tierFilter)).map(skill => {
+              const tier = skill.access_tier ?? 'public';
+              const isPaidTier = tier === 'paid';
+              const hasAccess = isPaidTier ? false : canAccessTier(tier, !!user, profile?.tier, isApproved);
+              const price = Number(skill.price ?? 0);
+
+              return (
               <div key={skill.id} className="portfolio-theme font-manrope flex flex-col h-full group bg-transparent">
                 <div className="relative w-full aspect-[4/3] bg-portfolio-surface/20 rounded-xl overflow-hidden mb-5 shrink-0 border border-portfolio-surface/50 transition-colors group-hover:border-portfolio-accent/50 shadow-sm">
                   {skill.image_url ? (
@@ -99,7 +123,13 @@ const AiSkills = () => {
                   ) : (
                     <ThumbnailFallback title={skill.title} />
                   )}
-                  <MembershipBadge tier={skill.access_tier ?? 'public'} className="absolute top-2 right-2 z-10" />
+                  <MembershipBadge tier={tier} className="absolute top-2 right-2 z-10" />
+                  {/* Harga badge untuk paid skill */}
+                  {isPaidTier && price > 0 && (
+                    <div className="absolute bottom-2 left-2 bg-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded-md z-10">
+                      {'Rp ' + price.toLocaleString('id-ID')}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-col flex-1 px-1">
@@ -113,9 +143,9 @@ const AiSkills = () => {
                     {skill.title}
                   </h3>
                   
-                  {(skill.use_case || skill.description) && (
+                  {(skill.tagline || skill.use_case || skill.description) && (
                     <p className="text-portfolio-highlight/70 text-sm mb-5 line-clamp-2 leading-relaxed">
-                      {skill.use_case || skill.description}
+                      {skill.tagline || skill.use_case || skill.description}
                     </p>
                   )}
                   
@@ -128,84 +158,70 @@ const AiSkills = () => {
                       </div>
                     )}
                     <div className="flex flex-col gap-2 mt-2 w-full">
-                      {(() => {
-                        const tier = skill.access_tier ?? 'public';
-                        const hasAccess = canAccessTier(tier, !!user, profile?.tier, isApproved);
-                        
-                        if (!hasAccess) {
-                          return (
-                            <ResourceAccessButton
-                              accessTier={tier}
-                              isLoggedIn={!!user}
-                              memberTier={profile?.tier}
-                              isApproved={isApproved}
-                            />
-                          );
-                        }
-
-                        return (
-                          <div className="flex gap-2 w-full">
-                            {skill.skill_content && (
-                              <>
-                                <Link to={`/ai-skill/${skill.id}`} className="flex-1">
-                                  <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
-                                    <Eye className="w-4 h-4" /> Lihat Skill
-                                  </Button>
-                                </Link>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="px-2.5 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent shrink-0"
-                                  title="Download file .md"
-                                  onClick={(e) => {
-                                    const runDownload = () => {
-                                      const fn = downloadMarkdownSkill(skill.title, skill.skill_content || '');
-                                      toast({ title: 'Download Dimulai', description: `File ${fn} berhasil diunduh.` });
-                                    };
-                                    if (tier === 'public') {
-                                      interceptClick(e, {
-                                        title: `${skill.title} (.md)`,
-                                        section: 'ai_skills',
-                                        onUnlocked: runDownload,
-                                      });
-                                    } else {
-                                      runDownload();
-                                    }
-                                  }}
-                                >
-                                  <Download className="w-4 h-4" />
+                      {isPaidTier ? (
+                        /* Paid Skill CTA */
+                        <Link to={`/ai-skill/${skill.id}`} className="w-full">
+                          <Button size="sm" className="w-full gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold">
+                            <ShoppingCart className="w-4 h-4" />
+                            {hasAccess ? 'Lihat Skill' : `Beli — ${'Rp ' + price.toLocaleString('id-ID')}`}
+                          </Button>
+                        </Link>
+                      ) : !hasAccess ? (
+                        <ResourceAccessButton
+                          accessTier={tier}
+                          isLoggedIn={!!user}
+                          memberTier={profile?.tier}
+                          isApproved={isApproved}
+                        />
+                      ) : (
+                        <div className="flex gap-2 w-full">
+                          {skill.skill_content && (
+                            <>
+                              <Link to={`/ai-skill/${skill.id}`} className="flex-1">
+                                <Button variant="outline" size="sm" className="w-full gap-2 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent">
+                                  <Eye className="w-4 h-4" /> Lihat Skill
                                 </Button>
-                              </>
-                            )}
-                            {skill.url && (
-                              <a
-                                href={skill.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex-1"
+                              </Link>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="px-2.5 border-portfolio-surface/50 text-portfolio-highlight hover:bg-portfolio-surface hover:text-portfolio-accent shrink-0"
+                                title="Download file .md"
                                 onClick={(e) => {
+                                  const runDownload = () => {
+                                    const fn = downloadMarkdownSkill(skill.title, skill.skill_content || '');
+                                    toast({ title: 'Download Dimulai', description: `File ${fn} berhasil diunduh.` });
+                                  };
                                   if (tier === 'public') {
-                                    interceptClick(e, {
-                                      url: skill.url!,
-                                      title: skill.title,
-                                      section: 'ai_skills',
-                                    });
+                                    interceptClick(e, { title: `${skill.title} (.md)`, section: 'ai_skills', onUnlocked: runDownload });
+                                  } else {
+                                    runDownload();
                                   }
                                 }}
                               >
-                                <Button variant="default" size="sm" className="w-full gap-2">
-                                  <ExternalLink className="w-4 h-4" /> Buka
-                                </Button>
-                              </a>
-                            )}
-                          </div>
-                        );
-                      })()}
+                                <Download className="w-4 h-4" />
+                              </Button>
+                            </>
+                          )}
+                          {skill.url && (
+                            <a href={skill.url} target="_blank" rel="noopener noreferrer" className="flex-1"
+                              onClick={(e) => {
+                                if (tier === 'public') interceptClick(e, { url: skill.url!, title: skill.title, section: 'ai_skills' });
+                              }}
+                            >
+                              <Button variant="default" size="sm" className="w-full gap-2">
+                                <ExternalLink className="w-4 h-4" /> Buka
+                              </Button>
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </main>

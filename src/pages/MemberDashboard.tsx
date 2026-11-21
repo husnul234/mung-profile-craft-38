@@ -8,7 +8,7 @@ import { useAffiliateProfile } from '@/hooks/useAffiliate';
 import { useMyEnrollments } from '@/hooks/usePrivateClassEnrollments';
 import { useMemberSlots } from '@/hooks/usePrivateClassSlots';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, BookOpen, CalendarClock, Gift, MessageCircle, Package, Share2, Video } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarClock, Gift, MessageCircle, Package, Share2, Video, Bot } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from '@/components/member/TierBadge';
@@ -38,6 +38,7 @@ const MemberDashboard = () => {
   const formatDate = (iso?: string) => iso ? new Date(iso).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }) : '-';
   const formatTime = (iso?: string) => iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
   const shortcuts = [
+    { title: 'AI Skills', icon: Bot, path: '/ai-skills', desc: 'Koleksi skill & system prompt siap pakai' },
     { title: 'Materi Promosi', icon: Package, path: '/member/promo-materials', desc: 'Akses semua materi promosi' },
     { title: 'Sesi Privat', icon: CalendarClock, path: '/member/private-class', desc: 'Lihat slot dan booking sesi' },
     { title: 'Bonus', icon: Gift, path: '/member/bonus', desc: 'Cek bonus member aktif' },

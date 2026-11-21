@@ -1,9 +1,9 @@
-export type OrderItemType = 'course' | 'product' | 'bundle';
+export type OrderItemType = 'course' | 'product' | 'bundle' | 'skill';
 export type OrderStatus = 'pending' | 'paid' | 'cancelled';
 export type PaymentMethod = 'manual_transfer' | 'qris';
 
 export type DiscountType = 'percentage' | 'fixed';
-export type CouponApplicableTo = 'all' | 'course' | 'product';
+export type CouponApplicableTo = 'all' | 'course' | 'product' | 'skill';
 
 export interface Coupon {
   id: string;

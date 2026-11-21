@@ -46,6 +46,7 @@ import {
   FileText,
   Database,
   CheckCheck,
+  Bot,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -500,13 +501,15 @@ export default function AdminOrders() {
                           <img src={order.item_image_url} alt="" className="w-full h-full object-cover" />
                         ) : order.item_type === 'course' ? (
                           <GraduationCap className="w-4 h-4 text-muted-foreground/60" />
+                        ) : order.item_type === 'skill' ? (
+                          <Bot className="w-4 h-4 text-orange-400" />
                         ) : (
                           <Package className="w-4 h-4 text-muted-foreground/60" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <Badge variant="secondary" className="text-[9px] px-1 py-0 uppercase font-semibold">
-                          {order.item_type === 'course' ? 'Kursus' : 'Produk'}
+                          {order.item_type === 'course' ? 'Kursus' : order.item_type === 'skill' ? 'AI Skill' : 'Produk'}
                         </Badge>
                         <p className="text-xs font-bold text-foreground leading-snug line-clamp-2">
                           {order.item_title}
@@ -757,17 +760,29 @@ export default function AdminOrders() {
                               <img src={order.item_image_url} alt="" className="w-full h-full object-cover" />
                             ) : order.item_type === 'course' ? (
                               <GraduationCap className="w-4 h-4 text-muted-foreground/60" />
+                            ) : order.item_type === 'skill' ? (
+                              <Bot className="w-4 h-4 text-orange-400" />
                             ) : (
                               <Package className="w-4 h-4 text-muted-foreground/60" />
                             )}
                           </div>
                           <div className="min-w-0">
                             <Badge variant="secondary" className="text-[9px] px-1 py-0 uppercase font-semibold">
-                              {order.item_type === 'course' ? 'Kursus' : 'Produk'}
+                              {order.item_type === 'course' ? 'Kursus' : order.item_type === 'skill' ? 'AI Skill' : 'Produk'}
                             </Badge>
                             <p className="text-xs font-semibold text-foreground line-clamp-1 leading-snug">
                               {order.item_title}
                             </p>
+                            {order.item_type === 'skill' && (
+                              <a
+                                href={`/ai-skill/${order.item_id}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] text-orange-500 hover:underline mt-0.5 font-medium"
+                              >
+                                <ExternalLink className="w-2.5 h-2.5" /> Buka Skill
+                              </a>
+                            )}
                             {order.item_type === 'course' && isPaid && (() => {
                               const st = getOrderAccessStatus(order);
                               if (st?.state === 'enrolled') {

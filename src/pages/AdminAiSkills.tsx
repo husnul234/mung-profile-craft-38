@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2, Upload, Download, FileText, Link2, DownloadCloud } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Bot, Eye, Sparkles, X, ExternalLink, ShieldCheck, Loader2, Upload, Download, FileText, Link2, DownloadCloud, DollarSign, Image, Video, Gift, Users, Star, ShoppingCart } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAiSkillCategories } from '@/hooks/useAiSkills';
@@ -24,7 +24,7 @@ import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 import { validateFileUpload } from '@/lib/fileValidation';
 
 const SEGMENTS: AutoPromptSegment[] = ['guru', 'content_creator', 'digital_product_creator'];
-const ACCESS_TIERS: AccessTier[] = ['public', 'free', 'premium', 'vip'];
+const ACCESS_TIERS: AccessTier[] = ['public', 'free', 'premium', 'vip', 'paid'];
 
 const AdminAiSkills = () => {
   const { isAdmin, isLoading: authLoading } = useAdmin();
@@ -69,9 +69,25 @@ const AdminAiSkills = () => {
   const [isDraggingMd, setIsDraggingMd] = useState(false);
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
 
+  // Paid Skill Form State
+  const [price, setPrice] = useState('');
+  const [originalPrice, setOriginalPrice] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [longDescription, setLongDescription] = useState('');
+  const [forWhomStr, setForWhomStr] = useState('');
+  const [whatYouGetStr, setWhatYouGetStr] = useState('');
+  const [howToUse, setHowToUse] = useState('');
+  const [bonusFileUrl, setBonusFileUrl] = useState('');
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+
   const resetForm = () => {
     setTitle(''); setUseCase(''); setDescription(''); setSkillContent(''); setUrl('');
     setCategoryId(''); setSegment('none'); setTagsStr(''); setStatus('published'); setImageUrl(''); setAccessTier('public');
+    // Reset paid fields
+    setPrice(''); setOriginalPrice(''); setVideoUrl(''); setTagline(''); setLongDescription('');
+    setForWhomStr(''); setWhatYouGetStr(''); setHowToUse(''); setBonusFileUrl(''); setGalleryImages([]);
   };
 
   const applyMarkdownContent = (content: string, sourceName?: string) => {
@@ -262,6 +278,17 @@ const AdminAiSkills = () => {
     setStatus(s.status);
     setImageUrl(s.image_url ?? '');
     setAccessTier(s.access_tier ?? 'public');
+    // Paid fields
+    setPrice(s.price != null ? String(s.price) : '');
+    setOriginalPrice(s.original_price != null ? String(s.original_price) : '');
+    setVideoUrl(s.video_url ?? '');
+    setTagline(s.tagline ?? '');
+    setLongDescription(s.long_description ?? '');
+    setForWhomStr((s.for_whom ?? []).join('\n'));
+    setWhatYouGetStr((s.what_you_get ?? []).join('\n'));
+    setHowToUse(s.how_to_use ?? '');
+    setBonusFileUrl(s.bonus_file_url ?? '');
+    setGalleryImages(Array.isArray(s.gallery_images) ? s.gallery_images as string[] : []);
     setDialogOpen(true);
   };
 
@@ -283,6 +310,30 @@ const AdminAiSkills = () => {
     const { data: urlData } = supabase.storage.from('prompt-images').getPublicUrl(path);
     setImageUrl(urlData.publicUrl);
     setUploading(false);
+  };
+
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    setUploadingGallery(true);
+    const newUrls: string[] = [];
+    for (const file of files) {
+      const validation = validateFileUpload(file);
+      if (!validation.valid) {
+        toast({ title: 'File ditolak', description: `${file.name}: ${validation.error}`, variant: 'destructive' });
+        continue;
+      }
+      const ext = validation.sanitizedFilename.split('.').pop();
+      const path = `ai-skills/gallery/${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from('prompt-images').upload(path, file);
+      if (!error) {
+        const { data: urlData } = supabase.storage.from('prompt-images').getPublicUrl(path);
+        newUrls.push(urlData.publicUrl);
+      }
+    }
+    setGalleryImages(prev => [...prev, ...newUrls].slice(0, 5));
+    setUploadingGallery(false);
+    if (newUrls.length > 0) toast({ title: `${newUrls.length} gambar berhasil diupload` });
   };
 
   const handleSave = async () => {
@@ -312,6 +363,17 @@ const AdminAiSkills = () => {
       tags, status,
       image_url: imageUrl || null,
       access_tier: accessTier,
+      // Paid fields
+      price: accessTier === 'paid' && price ? Number(price) : null,
+      original_price: accessTier === 'paid' && originalPrice ? Number(originalPrice) : null,
+      video_url: videoUrl.trim() || null,
+      tagline: tagline.trim() || null,
+      long_description: longDescription.trim() || null,
+      for_whom: forWhomStr.trim() ? forWhomStr.split('\n').map(l => l.trim()).filter(Boolean) : null,
+      what_you_get: whatYouGetStr.trim() ? whatYouGetStr.split('\n').map(l => l.trim()).filter(Boolean) : null,
+      how_to_use: howToUse.trim() || null,
+      bonus_file_url: bonusFileUrl.trim() || null,
+      gallery_images: galleryImages.length > 0 ? galleryImages : null,
     };
     try {
       if (editItem) await updateMut.mutateAsync({ id: editItem.id, ...payload });
@@ -526,6 +588,43 @@ const AdminAiSkills = () => {
                         {s.access_tier} Tier
                       </Badge>
 
+                      {s.access_tier === 'paid' && (
+                        <div className="flex items-center gap-1">
+                          <Badge className="bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/30 text-[11px] font-bold">
+                            Rp {(s.price || 0).toLocaleString('id-ID')}
+                          </Badge>
+                          {s.original_price && s.original_price > (s.price || 0) && (
+                            <span className="text-[10px] text-muted-foreground line-through">
+                              Rp {s.original_price.toLocaleString('id-ID')}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {s.video_url && (
+                        <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-500 border-red-500/20 gap-1">
+                          <Video className="w-2.5 h-2.5" /> Video Demo
+                        </Badge>
+                      )}
+
+                      {Array.isArray(s.gallery_images) && (s.gallery_images as string[]).length > 0 && (
+                        <Badge variant="outline" className="text-[10px] bg-blue-500/10 text-blue-500 border-blue-500/20 gap-1">
+                          <Image className="w-2.5 h-2.5" /> {(s.gallery_images as string[]).length} Foto
+                        </Badge>
+                      )}
+
+                      {s.bonus_file_url && (
+                        <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20 gap-1">
+                          <Gift className="w-2.5 h-2.5" /> File Bonus
+                        </Badge>
+                      )}
+
+                      {typeof s.total_sales === 'number' && s.total_sales > 0 && (
+                        <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-600 border-amber-500/20 gap-1">
+                          <Star className="w-2.5 h-2.5 text-amber-500" /> {s.total_sales} Terjual
+                        </Badge>
+                      )}
+
                       {s.ai_skill_categories && (
                         <Badge variant="secondary" className="text-[11px] font-normal">
                           {s.ai_skill_categories.name}
@@ -570,6 +669,21 @@ const AdminAiSkills = () => {
                       >
                         <Eye className="w-3.5 h-3.5" /> Skill
                       </Button>
+                      {s.access_tier === 'paid' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs gap-1 text-orange-500 border-orange-500/30 hover:bg-orange-500/10"
+                          onClick={() => {
+                            const checkoutUrl = `${window.location.origin}/checkout?type=skill&id=${s.id}`;
+                            navigator.clipboard.writeText(checkoutUrl);
+                            toast({ title: 'Link Checkout Disalin', description: checkoutUrl });
+                          }}
+                          title="Salin Link Checkout Langsung"
+                        >
+                          <ShoppingCart className="w-3.5 h-3.5" /> Checkout
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant="outline"
@@ -860,6 +974,84 @@ const AdminAiSkills = () => {
                 )}
                 <Input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} />
               </div>
+
+              {/* ══════════ PAID SKILL SECTION ══════════ */}
+              {accessTier === 'paid' && (
+                <div className="space-y-4 rounded-xl border border-orange-500/30 bg-orange-500/5 p-4">
+                  <div className="flex items-center gap-2 text-orange-400 font-semibold text-sm">
+                    <DollarSign className="w-4 h-4" /> Pengaturan Skill Berbayar
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label>Harga (Rp) *</Label>
+                      <Input type="number" value={price} onChange={e => setPrice(e.target.value)} placeholder="49000" min="0" />
+                    </div>
+                    <div>
+                      <Label>Harga Coret (Rp)</Label>
+                      <Input type="number" value={originalPrice} onChange={e => setOriginalPrice(e.target.value)} placeholder="79000" min="0" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label>Tagline / Hook (1 kalimat)</Label>
+                    <Input value={tagline} onChange={e => setTagline(e.target.value)} placeholder="Skill ini cocok untuk kreator yang ingin..." />
+                  </div>
+
+                  <div>
+                    <Label>Deskripsi Lengkap (sales page)</Label>
+                    <Textarea value={longDescription} onChange={e => setLongDescription(e.target.value)} placeholder="Ceritakan manfaat skill ini secara lebih lengkap..." className="min-h-[80px] text-sm" />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <Label>Cocok untuk siapa? (1 per baris)</Label>
+                      <Textarea value={forWhomStr} onChange={e => setForWhomStr(e.target.value)} placeholder={"Guru yang ingin buat modul ajar\nKreator konten edukasi"} className="min-h-[80px] text-sm" />
+                    </div>
+                    <div>
+                      <Label>Yang kamu dapatkan (1 per baris)</Label>
+                      <Textarea value={whatYouGetStr} onChange={e => setWhatYouGetStr(e.target.value)} placeholder={"Skill sistem prompt siap pakai\nUpdate gratis"} className="min-h-[80px] text-sm" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label>Cara Pakai (opsional)</Label>
+                    <Textarea value={howToUse} onChange={e => setHowToUse(e.target.value)} placeholder="Tempel konten ini sebagai System Prompt di Claude..." className="min-h-[60px] text-sm" />
+                  </div>
+
+                  <div>
+                    <Label>Link Video Demo (YouTube/Vimeo)</Label>
+                    <Input value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." />
+                  </div>
+
+                  <div>
+                    <Label>URL File Bonus (PDF, ZIP, Notion, dll)</Label>
+                    <Input value={bonusFileUrl} onChange={e => setBonusFileUrl(e.target.value)} placeholder="https://drive.google.com/..." />
+                  </div>
+
+                  <div>
+                    <Label>Galeri Contoh Hasil (maks 5 gambar)</Label>
+                    {galleryImages.length > 0 && (
+                      <div className="flex gap-2 flex-wrap mb-2">
+                        {galleryImages.map((img, i) => (
+                          <div key={i} className="relative w-20 h-16 rounded border overflow-hidden group">
+                            <img src={img} alt={`gallery-${i}`} className="w-full h-full object-cover" />
+                            <button type="button" onClick={() => setGalleryImages(prev => prev.filter((_, idx) => idx !== i))} className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                              <X className="w-4 h-4 text-white" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {galleryImages.length < 5 && (
+                      <Input type="file" accept="image/*" multiple onChange={handleGalleryUpload} disabled={uploadingGallery} />
+                    )}
+                    {uploadingGallery && <p className="text-xs text-muted-foreground mt-1">Mengupload gambar...</p>}
+                  </div>
+                </div>
+              )}
+              {/* ══════════ END PAID SECTION ══════════ */}
+
             </div>
             <DialogFooter className="pt-2">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Batal</Button>

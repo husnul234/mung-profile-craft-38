@@ -31,13 +31,14 @@ import {
   Tag,
   AlertCircle,
   Ticket,
+  Bot,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface CheckoutItem {
   id: string;
   title: string;
-  type: 'course' | 'product';
+  type: 'course' | 'product' | 'skill';
   description?: string | null;
   image_url?: string | null;
   price: number;
@@ -55,7 +56,7 @@ export default function Checkout() {
 
   // URL parameters
   const itemId = searchParams.get('id') || searchParams.get('course_id') || searchParams.get('product_id');
-  const itemType = (searchParams.get('type') || (searchParams.get('course_id') ? 'course' : 'product')) as 'course' | 'product';
+  const itemType = (searchParams.get('type') || (searchParams.get('course_id') ? 'course' : 'product')) as 'course' | 'product' | 'skill';
   const slugParam = searchParams.get('slug');
 
   // Affiliate code tracking (from URL or localStorage)
@@ -163,6 +164,29 @@ export default function Checkout() {
       setLoading(true);
 
       try {
+        // Try Skill (AI Skills berbayar)
+        if (itemType === 'skill' && itemId) {
+          const { data: skillData } = await (supabase as any)
+            .from('ai_skills')
+            .select('*')
+            .eq('id', itemId)
+            .maybeSingle();
+
+          if (skillData) {
+            setItem({
+              id: skillData.id,
+              title: skillData.title,
+              type: 'skill',
+              description: skillData.use_case || skillData.description,
+              image_url: skillData.image_url,
+              price: Number(skillData.price || 0),
+              original_price: skillData.original_price ? Number(skillData.original_price) : null,
+            });
+            setLoading(false);
+            return;
+          }
+        }
+
         if (itemType === 'course') {
           let query = supabase.from('lms_courses').select('*');
           if (itemId) query = query.eq('id', itemId);
@@ -491,9 +515,15 @@ export default function Checkout() {
             <div className="space-y-3 pt-2">
               {isOrderFree ? (
                 <Button asChild size="lg" className="w-full h-12 text-sm font-bold rounded-xl shadow-md bg-emerald-600 hover:bg-emerald-700 text-white gap-2">
-                  <Link to={completedOrder.item_type === 'course' ? `/member/lms/${item?.slug || completedOrder.item_id}` : '/member/dashboard'}>
-                    <GraduationCap className="w-4 h-4" />
-                    <span>Mulai Akses Materi Sekarang</span>
+                  <Link to={
+                    completedOrder.item_type === 'skill'
+                      ? `/ai-skill/${completedOrder.item_id}`
+                      : completedOrder.item_type === 'course'
+                      ? `/member/lms/${item?.slug || completedOrder.item_id}`
+                      : '/member/dashboard'
+                  }>
+                    {completedOrder.item_type === 'skill' ? <Bot className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
+                    <span>{completedOrder.item_type === 'skill' ? 'Buka AI Skill Sekarang' : 'Mulai Akses Materi Sekarang'}</span>
                   </Link>
                 </Button>
               ) : (
@@ -510,8 +540,8 @@ export default function Checkout() {
               )}
 
               <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground pt-2">
-                <Link to="/kelas" className="hover:text-foreground transition-colors">
-                  &larr; Lihat Kursus Lainnya
+                <Link to={completedOrder.item_type === 'skill' ? "/ai-skills" : "/kelas"} className="hover:text-foreground transition-colors">
+                  &larr; {completedOrder.item_type === 'skill' ? 'Lihat AI Skills Lainnya' : 'Lihat Kursus Lainnya'}
                 </Link>
                 <span>&bull;</span>
                 <Link to="/member/dashboard" className="hover:text-foreground transition-colors">
