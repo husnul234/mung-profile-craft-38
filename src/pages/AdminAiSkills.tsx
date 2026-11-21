@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAiSkillCategories } from '@/hooks/useAiSkills';
 import {
   useAllAiSkills, useCreateAiSkill, useUpdateAiSkill, useDeleteAiSkill,
+  slugifySkill,
   type AiSkill,
 } from '@/hooks/useAiSkills';
 import { SEGMENT_LABELS, type AutoPromptSegment } from '@/hooks/useAutoPromptTopics';
@@ -53,6 +54,7 @@ const AdminAiSkills = () => {
 
   // Form State
   const [title, setTitle] = useState('');
+  const [slug, setSlug] = useState('');
   const [useCase, setUseCase] = useState('');
   const [description, setDescription] = useState('');
   const [skillContent, setSkillContent] = useState('');
@@ -83,8 +85,15 @@ const AdminAiSkills = () => {
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [uploadingGallery, setUploadingGallery] = useState(false);
 
+  const handleTitleChange = (val: string) => {
+    setTitle(val);
+    if (!slug || slug === slugifySkill(title)) {
+      setSlug(slugifySkill(val));
+    }
+  };
+
   const resetForm = () => {
-    setTitle(''); setUseCase(''); setDescription(''); setSkillContent(''); setUrl('');
+    setTitle(''); setSlug(''); setUseCase(''); setDescription(''); setSkillContent(''); setUrl('');
     setCategoryId(''); setSegment('none'); setTagsStr(''); setStatus('published'); setImageUrl(''); setAccessTier('public');
     setShowSkillContent(true);
     // Reset paid fields
@@ -108,7 +117,9 @@ const AdminAiSkills = () => {
     if (!title.trim()) {
       const h1Match = content.match(/^#\s+(.+)$/m);
       if (h1Match && h1Match[1]) {
-        setTitle(h1Match[1].trim());
+        const detected = h1Match[1].trim();
+        setTitle(detected);
+        if (!slug) setSlug(slugifySkill(detected));
       } else {
         const nameMatch = content.match(/^name:\s*(.+)$/m);
         if (nameMatch && nameMatch[1]) {
@@ -118,9 +129,11 @@ const AdminAiSkills = () => {
             .map(w => w.charAt(0).toUpperCase() + w.slice(1))
             .join(' ');
           setTitle(formatted);
+          if (!slug) setSlug(slugifySkill(formatted));
         } else if (sourceName) {
           const fallback = sourceName.replace(/\.[^/.]+$/, "");
           setTitle(fallback);
+          if (!slug) setSlug(slugifySkill(fallback));
         }
       }
     }
@@ -270,6 +283,7 @@ const AdminAiSkills = () => {
   const openEdit = (s: AiSkill) => {
     setEditItem(s);
     setTitle(s.title);
+    setSlug(s.slug ?? slugifySkill(s.title));
     setUseCase(s.use_case ?? '');
     setDescription(s.description ?? '');
     setSkillContent(s.skill_content ?? '');
@@ -355,8 +369,10 @@ const AdminAiSkills = () => {
     }
 
     const tags = tagsStr.split(',').map(t => t.trim()).filter(Boolean);
+    const finalSlug = slugifySkill(slug.trim() || title.trim());
     const payload: any = {
       title: title.trim(),
+      slug: finalSlug,
       use_case: useCase.trim() || null,
       description: description.trim() || null,
       skill_content: skillContent.trim() || null,
@@ -640,6 +656,20 @@ const AdminAiSkills = () => {
                         </Badge>
                       )}
 
+                      {s.slug && (
+                        <span
+                          className="text-[10px] font-mono text-muted-foreground bg-muted/60 hover:bg-muted hover:text-foreground px-2 py-0.5 rounded cursor-pointer transition-colors"
+                          title="Klik untuk salin URL publik skill"
+                          onClick={() => {
+                            const fullUrl = `${window.location.origin}/ai-skill/${s.slug}`;
+                            navigator.clipboard.writeText(fullUrl);
+                            toast({ title: 'Link Disalin', description: fullUrl });
+                          }}
+                        >
+                          🔗 /ai-skill/{s.slug}
+                        </span>
+                      )}
+
                       {s.is_auto_generated && (
                         <Badge variant="outline" className="text-[11px] bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30 flex items-center gap-1">
                           <Sparkles className="w-3 h-3" /> AI
@@ -667,7 +697,7 @@ const AdminAiSkills = () => {
                         size="sm"
                         variant="outline"
                         className="h-8 text-xs gap-1"
-                        onClick={() => window.open(`/ai-skill/${s.id}`, '_blank')}
+                        onClick={() => window.open(`/ai-skill/${s.slug || s.id}`, '_blank')}
                         title="Buka Preview Skill"
                       >
                         <Eye className="w-3.5 h-3.5" /> Skill
@@ -747,7 +777,33 @@ const AdminAiSkills = () => {
             <div className="space-y-4 pt-2">
               <div>
                 <Label>Judul *</Label>
-                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Contoh: Rancang Modul Ajar Kurikulum Merdeka Praktis" />
+                <Input value={title} onChange={e => handleTitleChange(e.target.value)} placeholder="Contoh: Rancang Modul Ajar Kurikulum Merdeka Praktis" />
+              </div>
+              <div className="rounded-lg border bg-muted/30 p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs text-muted-foreground font-medium">URL Slug (Alamat Link Halaman)</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-5 text-[11px] px-1.5 text-primary hover:text-primary/80"
+                    onClick={() => setSlug(slugifySkill(title))}
+                  >
+                    Generate dari Judul
+                  </Button>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground font-mono select-none">/ai-skill/</span>
+                  <Input
+                    value={slug}
+                    onChange={e => setSlug(slugifySkill(e.target.value))}
+                    placeholder="judul-skill"
+                    className="h-8 font-mono text-xs bg-background"
+                  />
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  URL publik: <span className="font-mono text-foreground font-medium">pakhusnul.id/ai-skill/{slug || slugifySkill(title) || 'judul-skill'}</span>
+                </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>

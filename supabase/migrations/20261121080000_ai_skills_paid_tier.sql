@@ -41,3 +41,21 @@ CREATE INDEX IF NOT EXISTS idx_ai_skills_access_tier  ON public.ai_skills(access
 CREATE INDEX IF NOT EXISTS idx_ai_skills_price        ON public.ai_skills(price);
 CREATE INDEX IF NOT EXISTS idx_ai_skills_is_featured  ON public.ai_skills(is_featured);
 CREATE INDEX IF NOT EXISTS idx_orders_item_type_skill ON public.orders(item_id) WHERE item_type = 'skill';
+
+-- 7. Tambah kolom slug pada tabel ai_skills
+ALTER TABLE public.ai_skills ADD COLUMN IF NOT EXISTS slug TEXT;
+
+-- Auto-generate slug dari title untuk data ai_skills yang belum punya slug
+UPDATE public.ai_skills
+SET slug = lower(trim(both '-' from regexp_replace(regexp_replace(lower(title), '[^a-z0-9\s-]', '', 'g'), '[\s-]+', '-', 'g')))
+WHERE slug IS NULL OR slug = '';
+
+-- Pastikan slug unik jika terdapat nama yang sama
+UPDATE public.ai_skills a
+SET slug = a.slug || '-' || substring(a.id::text, 1, 6)
+FROM public.ai_skills b
+WHERE a.id <> b.id AND a.slug = b.slug;
+
+-- Index unik untuk slug ai_skills
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_skills_slug ON public.ai_skills(slug);
+

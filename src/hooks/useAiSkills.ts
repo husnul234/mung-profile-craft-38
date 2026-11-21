@@ -14,6 +14,7 @@ export interface AiSkill {
   category_id: string | null;
   skill_category_id: string | null;
   title: string;
+  slug?: string | null;
   description: string | null;
   skill_content: string | null;
   use_case: string | null;
@@ -43,6 +44,17 @@ export interface AiSkill {
   is_featured: boolean | null;
   prompt_categories?: { id: string; name: string } | null;
   ai_skill_categories?: AiSkillCategory | null;
+}
+
+export function slugifySkill(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
 }
 
 export const useAiSkillCategories = () => {
@@ -78,18 +90,43 @@ export const useAiSkills = (categoryId?: string, search?: string) => {
   });
 };
 
-export const useAiSkillDetail = (id: string) => {
+export const useAiSkillDetail = (idOrSlug: string | undefined) => {
   return useQuery({
-    queryKey: ['ai_skill', id],
-    enabled: !!id,
+    queryKey: ['ai_skill', idOrSlug],
+    enabled: !!idOrSlug,
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      if (!idOrSlug) return null;
+      const cleanParam = idOrSlug.trim();
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanParam);
+
+      // If it's a UUID, check ID first
+      if (isUuid) {
+        const { data: byId } = await (supabase as any)
+          .from('ai_skills')
+          .select('*, ai_skill_categories(*)')
+          .eq('id', cleanParam)
+          .maybeSingle();
+        if (byId) return byId as unknown as AiSkill;
+      }
+
+      // Check by slug (case-insensitive)
+      const { data: bySlug, error } = await (supabase as any)
         .from('ai_skills')
         .select('*, ai_skill_categories(*)')
-        .eq('id', id)
-        .single();
+        .ilike('slug', cleanParam)
+        .maybeSingle();
+
       if (error) throw error;
-      return data as unknown as AiSkill;
+      if (bySlug) return bySlug as unknown as AiSkill;
+
+      // Fallback by ID if it wasn't matched above
+      const { data: fallbackId } = await (supabase as any)
+        .from('ai_skills')
+        .select('*, ai_skill_categories(*)')
+        .eq('id', cleanParam)
+        .maybeSingle();
+
+      return (fallbackId as unknown as AiSkill) || null;
     },
   });
 };

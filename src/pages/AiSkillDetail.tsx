@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Copy, Check, Calendar, Tag, Lightbulb, ExternalLink, Download, ShoppingCart, Play, Image, ChevronLeft, ChevronRight, Lock, Star } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -27,7 +27,7 @@ function getYouTubeEmbed(url: string) {
 
 const AiSkillDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const { data: skill, isLoading } = useAiSkillDetail(id!);
+  const { data: skill, isLoading } = useAiSkillDetail(id);
   const { toast } = useToast();
   const { interceptClick } = useSocialLocker();
   const navigate = useNavigate();
@@ -37,8 +37,16 @@ const AiSkillDetail = () => {
   const { user, profile } = useMemberAuth();
   const isApproved = !!profile?.is_approved;
 
-  // Cek apakah user sudah membeli skill ini
-  const { data: hasPurchased } = useCheckSkillPurchase(id, user?.email);
+  // Auto-sync / canonicalize URL to custom slug if skill has a slug and visited via UUID or different casing
+  useEffect(() => {
+    if (skill?.slug && id && id.toLowerCase() !== skill.slug.toLowerCase()) {
+      navigate(`/ai-skill/${skill.slug}`, { replace: true });
+    }
+  }, [skill?.slug, id, navigate]);
+
+  // Cek apakah user sudah membeli skill ini (gunakan UUID skill?.id)
+  const resolvedSkillId = skill?.id || id;
+  const { data: hasPurchased } = useCheckSkillPurchase(resolvedSkillId, user?.email);
 
   const doCopyContent = async () => {
     if (!skill || !skill.skill_content) return;
