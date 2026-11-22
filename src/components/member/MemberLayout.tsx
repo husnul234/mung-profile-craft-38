@@ -4,7 +4,7 @@ import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { useAdmin } from '@/hooks/useAdmin';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video, CreditCard, Github, Bot, Shield, ShieldCheck } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video, CreditCard, Github, Bot, Shield, ShieldCheck, Settings } from 'lucide-react';
 import { SubscriptionBanner } from './SubscriptionBanner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
@@ -47,6 +47,7 @@ const groups = [
     label: 'Akun',
     items: [
       { label: 'Langganan Saya', icon: CreditCard, path: '/member/subscription' },
+      { label: 'Pengaturan Akun', icon: Settings, path: '/member/settings' },
     ],
   },
 ];
@@ -150,6 +151,15 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
                 <User className="w-3 h-3 inline mr-1" />
                 {profile?.full_name || user.email}
               </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate('/member/settings')}
+                title="Pengaturan Akun & Ganti Password"
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+              >
+                <Settings className="w-4 h-4" />
+              </Button>
               <Button variant="ghost" size="sm" onClick={logout} title="Keluar">
                 <LogOut className="w-4 h-4" />
               </Button>

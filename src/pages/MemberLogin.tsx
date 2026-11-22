@@ -159,7 +159,17 @@ const MemberLogin = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                <a
+                  href="https://wa.me/6288228511309?text=Halo%20Admin%20PakHusnul.id,%20saya%20lupa%20password%20akun%20member%20saya.%20Mohon%20bantuannya."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-primary hover:underline"
+                >
+                  Lupa password?
+                </a>
+              </div>
               <Input
                 id="password"
                 type="password"

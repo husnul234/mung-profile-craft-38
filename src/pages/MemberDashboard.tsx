@@ -8,7 +8,7 @@ import { useAffiliateProfile } from '@/hooks/useAffiliate';
 import { useMyEnrollments } from '@/hooks/usePrivateClassEnrollments';
 import { useMemberSlots } from '@/hooks/usePrivateClassSlots';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowRight, BookOpen, CalendarClock, Gift, MessageCircle, Package, Share2, Video, Bot } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarClock, Gift, MessageCircle, Package, Share2, Video, Bot, Settings } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from '@/components/member/TierBadge';
@@ -43,6 +43,7 @@ const MemberDashboard = () => {
     { title: 'Sesi Privat', icon: CalendarClock, path: '/member/private-class', desc: 'Lihat slot dan booking sesi' },
     { title: 'Bonus', icon: Gift, path: '/member/bonus', desc: 'Cek bonus member aktif' },
     { title: 'Affiliate', icon: Share2, path: '/member/affiliate', desc: 'Pantau referral dan komisi' },
+    { title: 'Pengaturan Akun', icon: Settings, path: '/member/settings', desc: 'Ganti kata sandi & kelola akun' },
   ];
 
   return (

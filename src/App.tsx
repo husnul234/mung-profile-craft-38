@@ -73,6 +73,7 @@ import AdminHtmlPageLimits from "./pages/AdminHtmlPageLimits";
 import AdminHtmlPages from "./pages/AdminHtmlPages";
 import AdminSubscriptions from "./pages/AdminSubscriptions";
 import MemberSubscription from "./pages/MemberSubscription";
+import MemberSettings from "./pages/MemberSettings";
 import GithubRepos from "./pages/GithubRepos";
 import AdminGithubRepos from "./pages/AdminGithubRepos";
 import PublicSubscription from "./pages/PublicSubscription";
@@ -185,6 +186,7 @@ const App = () => (
               <Route path="/member/pages" element={<MemberRoute><MemberHtmlPages /></MemberRoute>} />
               <Route path="/member/pages/:id/edit" element={<MemberRoute><MemberHtmlPageEditor /></MemberRoute>} />
               <Route path="/member/subscription" element={<MemberRoute><MemberSubscription /></MemberRoute>} />
+              <Route path="/member/settings" element={<MemberRoute><MemberSettings /></MemberRoute>} />
 
               {/* Public Dynamic HTML Page (Root-level slug: pakhusnul.id/:slug) */}
               <Route path="/:slug" element={<PublicHtmlPage />} />

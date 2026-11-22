@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2, Search, BookOpen, RefreshCw } from 'lucide-react';
+import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2, Search, BookOpen, RefreshCw, MessageCircle, Copy, Check, ExternalLink, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -61,6 +61,42 @@ const callEdgeFunction = async (method: string, body?: any) => {
   return res.json();
 };
 
+const generateReadablePassword = () => {
+  const adjectives = ['Hebat', 'Sukses', 'Keren', 'Maju', 'Juara', 'Cerdas', 'Kreatif', 'Pintar', 'Fokus', 'Semangat'];
+  const nouns = ['Belajar', 'Karya', 'Akses', 'Member', 'Digital', 'Projek', 'Cuan', 'Bintang', 'Kreasi'];
+  const symbols = ['!', '#', '$', '@', '*'];
+  const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+  const noun = nouns[Math.floor(Math.random() * nouns.length)];
+  const num = Math.floor(100 + Math.random() * 900);
+  const sym = symbols[Math.floor(Math.random() * symbols.length)];
+  return `${adj}${noun}${num}${sym}`;
+};
+
+const formatWhatsAppNumber = (phone: string | null | undefined): string => {
+  if (!phone) return '';
+  let cleaned = phone.replace(/[^0-9]/g, '');
+  if (cleaned.startsWith('0')) {
+    cleaned = '62' + cleaned.slice(1);
+  } else if (cleaned.startsWith('8')) {
+    cleaned = '628' + cleaned.slice(1);
+  }
+  return cleaned;
+};
+
+const getResetPasswordWaMessage = (name: string, email: string, pass: string): string => {
+  return `Halo Kak ${name || 'Member'} 👋
+
+Berikut adalah informasi akses login akun Member Area Anda di PakHusnul.id:
+
+📧 *Email:* ${email || '-'}
+🔑 *Password Baru:* ${pass}
+🌐 *Link Login:* https://pakhusnul.id/member/login
+
+Demi keamanan & privasi, silakan segera login dan ganti password ini dengan password pribadi Anda di menu *Pengaturan Akun* ya kak.
+
+Jika ada kendala saat masuk, silakan langsung balas pesan ini. Terima kasih! 🙏`;
+};
+
 const AdminMembers = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -70,9 +106,16 @@ const AdminMembers = () => {
   const [currentPage, setCurrentPage] = useState(1);
 
   // Dialogs state
-  const [resetDialog, setResetDialog] = useState<{ open: boolean; member: MemberProfile | null; loading: boolean }>({ open: false, member: null, loading: false });
+  const [resetDialog, setResetDialog] = useState<{
+    open: boolean;
+    member: MemberProfile | null;
+    loading: boolean;
+    isSuccess: boolean;
+  }>({ open: false, member: null, loading: false, isSuccess: false });
   const [newPassword, setNewPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] = useState(true);
+  const [copiedText, setCopiedText] = useState(false);
+  const [copiedPass, setCopiedPass] = useState(false);
 
   const [createDialog, setCreateDialog] = useState(false);
   const [createForm, setCreateForm] = useState({ email: '', password: '', full_name: '', whatsapp: '' });
@@ -291,19 +334,58 @@ const AdminMembers = () => {
 
 
   // Reset password
-  const handleResetPassword = (member: MemberProfile) => { setResetDialog({ open: true, member, loading: false }); setNewPassword(''); setShowPassword(false); };
-  const submitResetPassword = async () => {
+  const handleResetPassword = (member: MemberProfile) => {
+    const generated = generateReadablePassword();
+    setNewPassword(generated);
+    setShowPassword(true);
+    setCopiedText(false);
+    setCopiedPass(false);
+    setResetDialog({ open: true, member, loading: false, isSuccess: false });
+  };
+
+  const handleRegeneratePassword = () => {
+    const generated = generateReadablePassword();
+    setNewPassword(generated);
+    setCopiedPass(false);
+    setCopiedText(false);
+    toast({ title: 'Password baru di-generate!', description: generated });
+  };
+
+  const submitResetPassword = async (openWhatsAppAfter = false) => {
     if (!resetDialog.member || newPassword.length < 6) return;
     setResetDialog(p => ({ ...p, loading: true }));
     try {
       await callEdgeFunction('POST', { action: 'reset-password', user_id: resetDialog.member.user_id, new_password: newPassword });
       toast({ title: 'Password berhasil direset!' });
-      setResetDialog({ open: false, member: null, loading: false });
-      setNewPassword('');
+      setResetDialog(p => ({ ...p, loading: false, isSuccess: true }));
+
+      if (openWhatsAppAfter && resetDialog.member.whatsapp) {
+        const cleanWa = formatWhatsAppNumber(resetDialog.member.whatsapp);
+        if (cleanWa) {
+          const msg = getResetPasswordWaMessage(resetDialog.member.full_name, resetDialog.member.email, newPassword);
+          window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+      }
     } catch (err: any) {
       toast({ title: 'Gagal', description: err.message, variant: 'destructive' });
       setResetDialog(p => ({ ...p, loading: false }));
     }
+  };
+
+  const handleCopyMessage = () => {
+    if (!resetDialog.member) return;
+    const msg = getResetPasswordWaMessage(resetDialog.member.full_name, resetDialog.member.email, newPassword);
+    navigator.clipboard.writeText(msg);
+    setCopiedText(true);
+    toast({ title: 'Pesan WhatsApp tersalin ke clipboard!' });
+    setTimeout(() => setCopiedText(false), 3000);
+  };
+
+  const handleCopyPasswordOnly = () => {
+    navigator.clipboard.writeText(newPassword);
+    setCopiedPass(true);
+    toast({ title: 'Password tersalin!' });
+    setTimeout(() => setCopiedPass(false), 3000);
   };
 
   // Create member
@@ -490,24 +572,176 @@ const AdminMembers = () => {
       </div>
 
       {/* Reset Password Dialog */}
-      <Dialog open={resetDialog.open} onOpenChange={(open) => { if (!open) { setResetDialog(p => ({ ...p, open: false })); setNewPassword(''); } }}>
-        <DialogContent>
+      <Dialog open={resetDialog.open} onOpenChange={(open) => { if (!open) { setResetDialog(p => ({ ...p, open: false, isSuccess: false })); setNewPassword(''); } }}>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Reset Password</DialogTitle>
-            <DialogDescription>{resetDialog.member ? `Reset password untuk: ${resetDialog.member.full_name} (${resetDialog.member.email})` : ''}</DialogDescription>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <KeyRound className="w-5 h-5 text-primary" />
+              Reset Password Member
+            </DialogTitle>
+            <DialogDescription>
+              {resetDialog.member ? (
+                <span>
+                  Member: <strong className="text-foreground">{resetDialog.member.full_name}</strong> ({resetDialog.member.email})
+                </span>
+              ) : ''}
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label>Password Baru</Label>
-            <div className="relative">
-              <Input type={showPassword ? 'text' : 'password'} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min. 6 karakter" className="pr-10" />
-              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+
+          <div className="space-y-4 py-1">
+            {resetDialog.isSuccess && (
+              <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
+                <Check className="w-4 h-4 shrink-0" />
+                <span>Password akun berhasil diperbarui di database! Anda dapat langsung mengirimkannya ke WhatsApp member.</span>
+              </div>
+            )}
+
+            {/* Input Password Generator */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="admin-reset-pw" className="text-xs font-semibold">Password Baru (Otomatis Dibuatkan)</Label>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleRegeneratePassword}
+                    className="h-7 text-xs px-2 text-primary hover:text-primary gap-1"
+                    title="Buat password unik lain"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Acak Ulang
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleCopyPasswordOnly}
+                    className="h-7 text-xs px-2 gap-1"
+                    title="Salin password saja"
+                  >
+                    {copiedPass ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedPass ? 'Tersalin' : 'Salin PW'}
+                  </Button>
+                </div>
+              </div>
+              <div className="relative">
+                <Input
+                  id="admin-reset-pw"
+                  type={showPassword ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  placeholder="Min. 6 karakter"
+                  className="pr-10 font-mono font-medium text-sm tracking-wide"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Sistem telah membuatkan password unik yang aman & mudah dibaca. Anda juga bisa mengetik manual.
+              </p>
             </div>
+
+            {/* Preview Pesan WhatsApp */}
+            {resetDialog.member && (
+              <div className="space-y-1.5 border border-border/80 bg-muted/40 rounded-xl p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <MessageCircle className="w-4 h-4 text-emerald-500" />
+                    <span>Draf Pesan WhatsApp</span>
+                    {resetDialog.member.whatsapp ? (
+                      <Badge variant="outline" className="text-[10px] font-mono py-0 h-4">
+                        {formatWhatsAppNumber(resetDialog.member.whatsapp)}
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary" className="text-[10px] text-destructive py-0 h-4">
+                        WA belum terdaftar
+                      </Badge>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCopyMessage}
+                    className="h-7 text-xs px-2 gap-1 bg-background"
+                  >
+                    {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedText ? 'Tersalin' : 'Salin Pesan'}
+                  </Button>
+                </div>
+                <div className="bg-background/80 border border-border/60 rounded-lg p-2.5 text-xs font-mono whitespace-pre-wrap max-h-44 overflow-y-auto leading-relaxed text-muted-foreground">
+                  {getResetPasswordWaMessage(resetDialog.member.full_name, resetDialog.member.email, newPassword)}
+                </div>
+                {!resetDialog.member.whatsapp && (
+                  <p className="text-[11px] text-amber-500">
+                    * Nomor WhatsApp member belum terisi di profil. Silakan salin pesan di atas untuk dikirimkan secara manual.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => { setResetDialog(p => ({ ...p, open: false })); setNewPassword(''); }}>Batal</Button>
-            <Button variant="destructive" disabled={newPassword.length < 6 || resetDialog.loading} onClick={submitResetPassword}>{resetDialog.loading ? 'Menyimpan...' : 'Reset Password'}</Button>
+
+          <DialogFooter className="flex-col sm:flex-row gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setResetDialog(p => ({ ...p, open: false, isSuccess: false }));
+                setNewPassword('');
+              }}
+            >
+              {resetDialog.isSuccess ? 'Tutup' : 'Batal'}
+            </Button>
+
+            {/* Action buttons */}
+            {!resetDialog.isSuccess ? (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={newPassword.length < 6 || resetDialog.loading}
+                  onClick={() => submitResetPassword(false)}
+                >
+                  {resetDialog.loading ? 'Menyimpan...' : 'Reset Saja'}
+                </Button>
+                {resetDialog.member?.whatsapp && formatWhatsAppNumber(resetDialog.member.whatsapp) ? (
+                  <Button
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                    disabled={newPassword.length < 6 || resetDialog.loading}
+                    onClick={() => submitResetPassword(true)}
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    {resetDialog.loading ? 'Menyimpan...' : 'Reset & Buka WhatsApp'}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="default"
+                    disabled={newPassword.length < 6 || resetDialog.loading}
+                    onClick={() => submitResetPassword(false)}
+                  >
+                    {resetDialog.loading ? 'Menyimpan...' : 'Reset Password'}
+                  </Button>
+                )}
+              </>
+            ) : (
+              resetDialog.member?.whatsapp && formatWhatsAppNumber(resetDialog.member.whatsapp) && (
+                <Button
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                  onClick={() => {
+                    const cleanWa = formatWhatsAppNumber(resetDialog.member!.whatsapp);
+                    const msg = getResetPasswordWaMessage(resetDialog.member!.full_name, resetDialog.member!.email, newPassword);
+                    window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(msg)}`, '_blank');
+                  }}
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  Kirim via WhatsApp
+                </Button>
+              )
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
