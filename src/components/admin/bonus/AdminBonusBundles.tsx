@@ -169,13 +169,14 @@ function BundleDetail({ bundle, onBack }: { bundle: any; onBack: () => void }) {
     queryFn: async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('Not authenticated');
+      const baseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcdetvaxofphwdcsecos.supabase.co';
       const res = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+        `${baseUrl}/functions/v1/admin-manage-members`,
         {
           method: 'GET',
           headers: {
             Authorization: `Bearer ${session.access_token}`,
-            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjZGV0dmF4b2ZwaHdkY3NlY29zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzMDEwMjEsImV4cCI6MjEwNDg3NzAyMX0.0sjdNUqgkIyIILVUTSZs8hiigoFteAa6EGMfUTs-IzA',
           },
         }
       );

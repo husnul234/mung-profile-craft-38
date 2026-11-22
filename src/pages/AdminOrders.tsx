@@ -90,16 +90,27 @@ export default function AdminOrders() {
   const { data: allMembers = [] } = useQuery({
     queryKey: ['admin-members'],
     queryFn: async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) return [];
-      const res = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
-        {
-          headers: { Authorization: `Bearer ${session.access_token}` },
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) return [];
+        const baseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcdetvaxofphwdcsecos.supabase.co';
+        const res = await fetch(
+          `${baseUrl}/functions/v1/admin-manage-members`,
+          {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }
+        );
+        if (!res.ok) return [];
+        const text = await res.text();
+        if (text && (text.startsWith('[') || text.startsWith('{'))) {
+          const parsed = JSON.parse(text);
+          return Array.isArray(parsed) ? parsed : [];
         }
-      );
-      if (!res.ok) return [];
-      return res.json();
+        return [];
+      } catch (err) {
+        console.warn('Error fetching admin members:', err);
+        return [];
+      }
     },
   });
 

@@ -46,8 +46,9 @@ export async function findMemberUserIdByEmail(email: string): Promise<string | n
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.access_token) {
+      const baseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcdetvaxofphwdcsecos.supabase.co';
       const res = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+        `${baseUrl}/functions/v1/admin-manage-members`,
         {
           headers: {
             Authorization: `Bearer ${session.access_token}`,
@@ -56,11 +57,14 @@ export async function findMemberUserIdByEmail(email: string): Promise<string | n
         }
       );
       if (res.ok) {
-        const members = await res.json();
-        const found = (members || []).find(
-          (m: any) => m.email && m.email.toLowerCase().trim() === cleanEmail
-        );
-        if (found?.user_id) return found.user_id;
+        const text = await res.text();
+        if (text && (text.startsWith('[') || text.startsWith('{'))) {
+          const members = JSON.parse(text);
+          const found = (Array.isArray(members) ? members : []).find(
+            (m: any) => m.email && m.email.toLowerCase().trim() === cleanEmail
+          );
+          if (found?.user_id) return found.user_id;
+        }
       }
     }
   } catch (e) {
@@ -179,7 +183,20 @@ export function useOrders(statusFilter?: string, searchKeyword?: string) {
       }
 
       // 2. Update order status to 'paid' (and link user_id if newly found)
+      let rpcSuccess = false;
       try {
+        const { data, error: rpcError } = await (supabase as any).rpc('admin_approve_order', {
+          p_order_id: order.id,
+        });
+        if (!rpcError && data && (data.success || data === true)) {
+          rpcSuccess = true;
+          if (data.user_id) targetUserId = data.user_id;
+        }
+      } catch {
+        // RPC might not exist yet, will fallback to direct update
+      }
+
+      if (!rpcSuccess) {
         const updatePayload: Record<string, any> = {
           status: 'paid',
           paid_at: now,
@@ -189,11 +206,20 @@ export function useOrders(statusFilter?: string, searchKeyword?: string) {
           updatePayload.user_id = targetUserId;
         }
 
-        await (supabase as any)
+        const { error } = await (supabase as any)
           .from('orders')
           .update(updatePayload)
           .eq('id', order.id);
-      } catch {}
+
+        if (error) {
+          console.error('Failed to update order status in Supabase:', error);
+          throw new Error(
+            error.message.includes('permission denied') || error.code === '42501'
+              ? 'Izin database ditolak (403 Forbidden). Silakan jalankan script SQL perbaikan izin di Supabase SQL Editor.'
+              : (error.message || 'Gagal memperbarui status di Supabase')
+          );
+        }
+      }
 
       // Update in local orders
       const local = getLocalOrders().map((o) =>
@@ -210,6 +236,7 @@ export function useOrders(statusFilter?: string, searchKeyword?: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-order-notifications'] });
       queryClient.invalidateQueries({ queryKey: ['admin-lms-enrollments'] });
       queryClient.invalidateQueries({ queryKey: ['admin-members'] });
       queryClient.invalidateQueries({ queryKey: ['lms-my-enrollments'] });
@@ -224,12 +251,15 @@ export function useOrders(statusFilter?: string, searchKeyword?: string) {
   const cancelMutation = useMutation({
     mutationFn: async (orderId: string) => {
       const now = new Date().toISOString();
-      try {
-        await (supabase as any)
-          .from('orders')
-          .update({ status: 'cancelled', updated_at: now })
-          .eq('id', orderId);
-      } catch {}
+      const { error } = await (supabase as any)
+        .from('orders')
+        .update({ status: 'cancelled', updated_at: now })
+        .eq('id', orderId);
+
+      if (error) {
+        console.error('Failed to cancel order:', error);
+        throw new Error(error.message || 'Gagal membatalkan pesanan di database');
+      }
 
       const local = getLocalOrders().map((o) =>
         o.id === orderId ? { ...o, status: 'cancelled' as OrderStatus, updated_at: now } : o
@@ -238,23 +268,33 @@ export function useOrders(statusFilter?: string, searchKeyword?: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-order-notifications'] });
       toast.info('Pesanan telah dibatalkan');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Gagal membatalkan pesanan');
     },
   });
 
   // Delete Order
   const deleteMutation = useMutation({
     mutationFn: async (orderId: string) => {
-      try {
-        await (supabase as any).from('orders').delete().eq('id', orderId);
-      } catch {}
+      const { error } = await (supabase as any).from('orders').delete().eq('id', orderId);
+      if (error) {
+        console.error('Failed to delete order:', error);
+        throw new Error(error.message || 'Gagal menghapus data pesanan di database');
+      }
 
       const local = getLocalOrders().filter((o) => o.id !== orderId);
       saveLocalOrders(local);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-order-notifications'] });
       toast.success('Data pesanan berhasil dihapus');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Gagal menghapus pesanan');
     },
   });
 

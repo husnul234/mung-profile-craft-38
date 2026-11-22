@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2, Search, BookOpen } from 'lucide-react';
+import { Users, Shield, ShieldOff, KeyRound, Eye, EyeOff, Plus, Pencil, Trash2, Search, BookOpen, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -31,21 +31,32 @@ interface MemberProfile {
 }
 
 const callEdgeFunction = async (method: string, body?: any) => {
-  const { data: { session } } = await supabase.auth.getSession();
+  let { data: { session } } = await supabase.auth.getSession();
+
+  // Otomatis refresh jika sesi tidak ada atau mendekati expired (<60s)
+  if (!session || (session.expires_at && session.expires_at * 1000 < Date.now() + 60000)) {
+    const { data: refreshData } = await supabase.auth.refreshSession();
+    if (refreshData?.session) session = refreshData.session;
+  }
+
+  const baseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vcdetvaxofphwdcsecos.supabase.co';
+  const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjZGV0dmF4b2ZwaHdkY3NlY29zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzMDEwMjEsImV4cCI6MjEwNDg3NzAyMX0.0sjdNUqgkIyIILVUTSZs8hiigoFteAa6EGMfUTs-IzA';
+
   const res = await fetch(
-    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-members`,
+    `${baseUrl}/functions/v1/admin-manage-members`,
     {
       method,
       headers: {
         Authorization: `Bearer ${session?.access_token}`,
+        apikey: anonKey,
         'Content-Type': 'application/json',
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     }
   );
   if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'Request failed');
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Request failed (${res.status})`);
   }
   return res.json();
 };
@@ -75,9 +86,32 @@ const AdminMembers = () => {
   const [enrollSelected, setEnrollSelected] = useState<Set<string>>(new Set());
   const [enrollSaving, setEnrollSaving] = useState(false);
 
-  const { data: members, isLoading } = useQuery({
+  const { data: members, isLoading, error: membersError, refetch: refetchMembers } = useQuery({
     queryKey: ['admin-members'],
-    queryFn: () => callEdgeFunction('GET') as Promise<MemberProfile[]>,
+    queryFn: async (): Promise<MemberProfile[]> => {
+      try {
+        const data = await callEdgeFunction('GET');
+        if (Array.isArray(data)) return data as MemberProfile[];
+        throw new Error('Format data member tidak valid');
+      } catch (edgeErr: any) {
+        console.warn('Gagal memuat via edge function, fallback query langsung ke tabel member_profiles:', edgeErr);
+        // Fallback langsung ke public.member_profiles
+        const { data: directProfiles, error: directErr } = await supabase
+          .from('member_profiles')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (directErr || !directProfiles) {
+          throw new Error(edgeErr?.message || directErr?.message || 'Gagal memuat data member');
+        }
+
+        return directProfiles.map((p: any) => ({
+          ...p,
+          email: p.email || '-',
+        })) as MemberProfile[];
+      }
+    },
+    retry: 2,
   });
 
   const { data: allCourses } = useQuery({
@@ -327,9 +361,21 @@ const AdminMembers = () => {
               </Badge>
             )}
           </div>
-          <Button onClick={() => setCreateDialog(true)} size="sm" className="w-full sm:w-auto h-9">
-            <Plus className="w-4 h-4 mr-1" /> Tambah Member
-          </Button>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetchMembers()}
+              disabled={isLoading}
+              className="h-9 px-3"
+              title="Muat ulang data member"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            </Button>
+            <Button onClick={() => setCreateDialog(true)} size="sm" className="flex-1 sm:flex-initial h-9">
+              <Plus className="w-4 h-4 mr-1" /> Tambah Member
+            </Button>
+          </div>
         </div>
 
         <div className="relative">
@@ -341,7 +387,19 @@ const AdminMembers = () => {
             className="pl-9"
           />
         </div>
-        {isLoading ? (
+        {membersError ? (
+          <div className="border border-destructive/30 bg-destructive/5 rounded-xl p-6 text-center space-y-3">
+            <p className="text-destructive font-semibold text-sm sm:text-base">
+              Gagal memuat daftar member: {(membersError as Error).message || 'Koneksi atau sesi admin bermasalah'}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Pastikan Anda masih terautentikasi sebagai Admin, atau klik tombol muat ulang di bawah.
+            </p>
+            <Button variant="outline" size="sm" onClick={() => refetchMembers()} className="gap-2">
+              <RefreshCw className="w-4 h-4" /> Coba Muat Ulang
+            </Button>
+          </div>
+        ) : isLoading ? (
           <div className="space-y-2">{[1, 2, 3].map(i => <Skeleton key={i} className="h-12 w-full" />)}</div>
         ) : paginatedMembers.length > 0 ? (
           <>
