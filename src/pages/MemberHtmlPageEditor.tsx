@@ -15,8 +15,12 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Save, Globe, Lock, ExternalLink, Copy, ArrowLeft,
-  Smartphone, Tablet, Monitor, Eye, Code2,
+  Smartphone, Tablet, Monitor, Eye, Code2, Upload,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { MemberHtmlPage } from '@/hooks/useMemberHtmlPages';
@@ -25,11 +29,25 @@ import { isReservedSlug } from '@/lib/reservedSlugs';
 
 type Viewport = 'mobile' | 'tablet' | 'desktop';
 
+type PendingUpload = {
+  fileName: string;
+  sizeLabel: string;
+  text: string;
+};
+
+const MAX_HTML_BYTES = 10 * 1024 * 1024; // 10 MB, sesuai constraint html_size
+
 const VIEWPORT_WIDTHS: Record<Viewport, string> = {
   mobile: '375px',
   tablet: '768px',
   desktop: '100%',
 };
+
+function formatFileSize(bytes: number) {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 export default function MemberHtmlPageEditor() {
   const { id } = useParams<{ id: string }>();
@@ -46,9 +64,12 @@ export default function MemberHtmlPageEditor() {
   const [content, setContent] = useState('');
   const [isPublished, setIsPublished] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [pendingUpload, setPendingUpload] = useState<PendingUpload | null>(null);
   const [viewport, setViewport] = useState<Viewport>('desktop');
   const [dirty, setDirty] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -96,10 +117,17 @@ export default function MemberHtmlPageEditor() {
 
   const markDirty = () => setDirty(true);
 
-  const handleSave = async (opts?: { publish?: boolean; unpublish?: boolean }) => {
+  const handleSave = async (opts?: {
+    publish?: boolean;
+    unpublish?: boolean;
+    contentOverride?: string;
+    successTitle?: string;
+    successDescription?: string;
+  }) => {
     if (!page || !user) return;
     setSaving(true);
 
+    const nextContent = opts?.contentOverride ?? content;
     const newSlug = slugify(slug || title);
     if (isReservedSlug(newSlug)) {
       setSaving(false);
@@ -114,7 +142,7 @@ export default function MemberHtmlPageEditor() {
     const patch: Partial<MemberHtmlPage> = {
       title: title.trim() || 'Untitled',
       slug: newSlug,
-      html_content: content,
+      html_content: nextContent,
     };
     if (opts?.publish) patch.is_published = true;
     if (opts?.unpublish) patch.is_published = false;
@@ -131,7 +159,7 @@ export default function MemberHtmlPageEditor() {
       if (error.message.includes('duplicate')) {
         desc = 'Slug sudah dipakai, coba gunakan slug lain.';
       } else if (error.message.includes('html_size')) {
-        desc = `Ukuran konten HTML (${Math.round(content.length / 1024)} KB) melebihi batas database (512 KB) karena terdapat gambar base64 besar. Silakan jalankan script SQL peningkatan batas 10 MB di Supabase atau kompres gambar Anda.`;
+        desc = `Ukuran konten HTML (${Math.round(nextContent.length / 1024)} KB) melebihi batas database (512 KB) karena terdapat gambar base64 besar. Silakan jalankan script SQL peningkatan batas 10 MB di Supabase atau kompres gambar Anda.`;
       }
       toast({
         title: 'Gagal menyimpan',
@@ -141,13 +169,73 @@ export default function MemberHtmlPageEditor() {
       return;
     }
 
+    if (opts?.contentOverride !== undefined) setContent(opts.contentOverride);
     if (opts?.publish) setIsPublished(true);
     if (opts?.unpublish) setIsPublished(false);
     if (patch.slug) setSlug(patch.slug);
     setDirty(false);
     toast({
-      title: opts?.publish ? 'Halaman dipublish! 🎉' : opts?.unpublish ? 'Halaman di-unpublish' : 'Perubahan disimpan',
+      title: opts?.successTitle ?? (opts?.publish ? 'Halaman dipublish! 🎉' : opts?.unpublish ? 'Halaman di-unpublish' : 'Perubahan disimpan'),
+      description: opts?.successDescription,
     });
+  };
+
+  const applyHtmlUpload = async ({ fileName, sizeLabel, text }: PendingUpload) => {
+    setContent(text);
+    markDirty();
+    await handleSave({
+      contentOverride: text,
+      successTitle: 'File HTML diunggah & tersimpan ✅',
+      successDescription: `${fileName} (${sizeLabel})`,
+    });
+  };
+
+  const handleHtmlFile = async (file: File) => {
+    const isHtml = /\.html?$/i.test(file.name) || file.type === 'text/html';
+    if (!isHtml) {
+      toast({
+        title: 'Format tidak didukung',
+        description: 'Pilih file dengan ekstensi .html atau .htm.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (file.size > MAX_HTML_BYTES) {
+      toast({
+        title: 'File terlalu besar',
+        description: `Ukuran ${formatFileSize(file.size)} melebihi batas 10 MB.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const text = await file.text();
+      if (!text.trim()) {
+        toast({
+          title: 'File kosong',
+          description: `${file.name} tidak berisi kode HTML.`,
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const upload: PendingUpload = { fileName: file.name, sizeLabel: formatFileSize(file.size), text };
+      if (content.trim() && text.trim() !== content.trim()) {
+        setPendingUpload(upload);
+        return;
+      }
+      await applyHtmlUpload(upload);
+    } catch (err) {
+      toast({
+        title: 'Gagal membaca file',
+        description: err instanceof Error ? err.message : 'Terjadi kesalahan saat membaca file.',
+        variant: 'destructive',
+      });
+    } finally {
+      setUploading(false);
+    }
   };
 
   const copyLink = () => {
@@ -267,16 +355,43 @@ export default function MemberHtmlPageEditor() {
                     </div>
                   )}
                 </div>
-                <Button onClick={() => handleSave()} disabled={saving || !dirty} size="sm">
-                  <Save className="w-4 h-4 mr-1" />
-                  {saving ? 'Menyimpan...' : 'Simpan'}
-                </Button>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".html,.htm,text/html"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file) void handleHtmlFile(file);
+                    }}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={saving || uploading}
+                    title="Unggah file .html — atau seret file ke area editor"
+                  >
+                    <Upload className="w-4 h-4 mr-1" />
+                    {uploading ? 'Mengunggah...' : 'Unggah HTML'}
+                  </Button>
+                  <Button onClick={() => handleSave()} disabled={saving || !dirty} size="sm">
+                    <Save className="w-4 h-4 mr-1" />
+                    {saving ? 'Menyimpan...' : 'Simpan'}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
         {/* Editor + Preview */}
+        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Upload className="w-3.5 h-3.5" />
+          Seret file .html ke editor atau klik "Unggah HTML" — isi editor langsung tersimpan otomatis.
+        </p>
         <Tabs defaultValue="split" className="w-full">
           <TabsList>
             <TabsTrigger value="code"><Code2 className="w-4 h-4 mr-1" /> Code</TabsTrigger>
@@ -285,12 +400,12 @@ export default function MemberHtmlPageEditor() {
           </TabsList>
 
           <TabsContent value="code" className="mt-3">
-            <EditorPane content={content} onChange={(v) => { setContent(v); markDirty(); }} />
+            <EditorPane content={content} onChange={(v) => { setContent(v); markDirty(); }} onHtmlFile={handleHtmlFile} />
           </TabsContent>
 
           <TabsContent value="split" className="mt-3">
             <div className="grid md:grid-cols-2 gap-3">
-              <EditorPane content={content} onChange={(v) => { setContent(v); markDirty(); }} />
+              <EditorPane content={content} onChange={(v) => { setContent(v); markDirty(); }} onHtmlFile={handleHtmlFile} />
               <PreviewPane doc={previewDoc} viewport={viewport} setViewport={setViewport} iframeRef={iframeRef} />
             </div>
           </TabsContent>
@@ -299,14 +414,73 @@ export default function MemberHtmlPageEditor() {
             <PreviewPane doc={previewDoc} viewport={viewport} setViewport={setViewport} iframeRef={iframeRef} />
           </TabsContent>
         </Tabs>
+
+        <AlertDialog open={!!pendingUpload} onOpenChange={(open) => !open && setPendingUpload(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Ganti isi editor dengan file ini?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Editor sudah berisi kode HTML. Mengunggah <strong>{pendingUpload?.fileName}</strong>{' '}
+                ({pendingUpload?.sizeLabel}) akan mengganti isinya dan langsung menyimpan.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={saving}>Batal</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={saving}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const upload = pendingUpload;
+                  setPendingUpload(null);
+                  if (!upload) return;
+                  void (async () => {
+                    setUploading(true);
+                    try {
+                      await applyHtmlUpload(upload);
+                    } finally {
+                      setUploading(false);
+                    }
+                  })();
+                }}
+              >
+                Ganti & Simpan
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </LayoutWrapper>
   );
 }
 
-function EditorPane({ content, onChange }: { content: string; onChange: (v: string) => void }) {
+function EditorPane({
+  content, onChange, onHtmlFile,
+}: {
+  content: string;
+  onChange: (v: string) => void;
+  onHtmlFile: (file: File) => void;
+}) {
+  const [dragOver, setDragOver] = useState(false);
+
   return (
-    <div className="border rounded-lg overflow-hidden bg-background">
+    <div
+      className="relative border rounded-lg overflow-hidden bg-background"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setDragOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+        setDragOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragOver(false);
+        const file = e.dataTransfer.files?.[0];
+        if (file) onHtmlFile(file);
+      }}
+    >
       <CodeMirror
         value={content}
         height="600px"
@@ -320,6 +494,14 @@ function EditorPane({ content, onChange }: { content: string; onChange: (v: stri
           autocompletion: true,
         }}
       />
+      {dragOver && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-background/85">
+          <div className="flex flex-col items-center gap-2 text-primary">
+            <Upload className="w-8 h-8" />
+            <span className="text-sm font-medium">Lepaskan file .html untuk mengunggah</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
