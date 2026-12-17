@@ -189,6 +189,7 @@ const App = () => (
               <Route path="/member/packages/:id" element={<MemberRoute><MemberPackageDetail /></MemberRoute>} />
               <Route path="/member/private-class" element={<MemberRoute><MemberPrivateClass /></MemberRoute>} />
               <Route path="/member/lms" element={<MemberRoute><MemberLms /></MemberRoute>} />
+              <Route path="/member/lms/preview/:courseId" element={<MemberRoute><PublicCourseDetail variant="member" /></MemberRoute>} />
               <Route path="/member/lms/:courseId" element={<MemberRoute><MemberLmsLesson /></MemberRoute>} />
               <Route path="/member/lms/:courseId/:lessonId" element={<MemberRoute><MemberLmsLesson /></MemberRoute>} />
               <Route path="/member/pages" element={<MemberRoute><MemberHtmlPages /></MemberRoute>} />

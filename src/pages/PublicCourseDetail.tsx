@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { PublicLayout } from '@/components/public/PublicLayout';
+import { MemberLayout } from '@/components/member/MemberLayout';
 import {
   usePublicLmsCourse,
   useLmsModules,
@@ -47,7 +48,15 @@ function getYouTubeEmbedUrl(url: string): string | null {
   return url;
 }
 
-export default function PublicCourseDetail() {
+/**
+ * Detail/pratinjau kursus. variant 'public' = halaman jualan /kelas/:slug,
+ * variant 'member' = pratinjau etalase terkunci di dalam member area
+ * (/member/lms/preview/:courseId): silabus + demo gratis bisa diintip,
+ * materi non-demo tetap terkunci sampai bergabung.
+ */
+export default function PublicCourseDetail({ variant = 'public' }: { variant?: 'public' | 'member' } = {}) {
+  const isMemberPreview = variant === 'member';
+  const Layout = isMemberPreview ? MemberLayout : PublicLayout;
   const { courseId } = useParams<{ courseId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -69,10 +78,10 @@ export default function PublicCourseDetail() {
 
   // Auto-sync / canonicalize URL to custom slug if course has a slug and visited via UUID or different casing
   React.useEffect(() => {
-    if (course?.slug && courseId && courseId.toLowerCase() !== course.slug.toLowerCase()) {
+    if (!isMemberPreview && course?.slug && courseId && courseId.toLowerCase() !== course.slug.toLowerCase()) {
       navigate(`/kelas/${course.slug}`, { replace: true });
     }
-  }, [course?.slug, courseId, navigate]);
+  }, [course?.slug, courseId, navigate, isMemberPreview]);
 
   const isEnrolled = useMemo(() => {
     if (!resolvedCourseId || !enrolledCourseIds) return false;
@@ -159,7 +168,7 @@ export default function PublicCourseDetail() {
 
   if (loadingCourse || loadingModules || loadingLessons) {
     return (
-      <PublicLayout>
+      <Layout>
         <div className="max-w-7xl mx-auto px-4 py-12 space-y-8">
           <Skeleton className="h-6 w-48" />
           <Skeleton className="h-12 w-3/4" />
@@ -168,13 +177,13 @@ export default function PublicCourseDetail() {
             <Skeleton className="h-[420px] rounded-2xl" />
           </div>
         </div>
-      </PublicLayout>
+      </Layout>
     );
   }
 
   if (!course) {
     return (
-      <PublicLayout>
+      <Layout>
         <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto text-muted-foreground">
             <GraduationCap className="w-8 h-8" />
@@ -183,11 +192,11 @@ export default function PublicCourseDetail() {
           <p className="text-sm text-muted-foreground">
             Kelas yang Anda cari tidak tersedia atau sedang dinonaktifkan sementara.
           </p>
-          <Link to="/kelas">
-            <Button className="mt-2 rounded-xl">Kembali ke Katalog Kelas</Button>
+          <Link to={isMemberPreview ? '/member/lms' : '/kelas'}>
+            <Button className="mt-2 rounded-xl">{isMemberPreview ? 'Kembali ke Kursus Saya' : 'Kembali ke Katalog Kelas'}</Button>
           </Link>
         </div>
-      </PublicLayout>
+      </Layout>
     );
   }
 
@@ -203,13 +212,13 @@ export default function PublicCourseDetail() {
     : DEFAULT_COURSE_TARGET_AUDIENCE;
 
   return (
-    <PublicLayout>
+    <Layout>
       {/* Top Breadcrumb & Nav Bar */}
       <div className="border-b border-border/60 bg-card/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
-            <Link to="/kelas" className="hover:text-foreground flex items-center gap-1 transition-colors">
-              <ArrowLeft className="w-3.5 h-3.5" /> Semua Kelas
+            <Link to={isMemberPreview ? '/member/lms' : '/kelas'} className="hover:text-foreground flex items-center gap-1 transition-colors">
+              <ArrowLeft className="w-3.5 h-3.5" /> {isMemberPreview ? 'Kursus Saya' : 'Semua Kelas'}
             </Link>
             <span>/</span>
             <span className="text-foreground font-medium truncate max-w-[200px] sm:max-w-md">
@@ -329,7 +338,7 @@ export default function PublicCourseDetail() {
             </div>
 
             {/* Right: Sticky Enrollment Card (BWA Style) */}
-            <div className="sticky top-6 rounded-2xl border border-border/80 bg-card p-6 shadow-xl space-y-6">
+            <div className="sticky top-20 rounded-2xl border border-border/80 bg-card p-6 shadow-xl space-y-6">
               {/* Header card: lessons count & duration */}
               <div className="flex items-center justify-between border-b border-border/60 pb-4">
                 <div>
@@ -811,6 +820,6 @@ export default function PublicCourseDetail() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </PublicLayout>
+    </Layout>
   );
 }

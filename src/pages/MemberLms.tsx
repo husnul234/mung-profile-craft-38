@@ -7,9 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import {
-  GraduationCap, BookOpen, Lock, CheckCircle2, ExternalLink,
+  GraduationCap, BookOpen, Lock, CheckCircle2,
   PlayCircle, Clock, Sparkles, ArrowRight, Search, Trophy, Layers, Filter
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -21,7 +20,6 @@ const MemberLms = () => {
   const { data: allProgress, isLoading: loadingProgress } = useAllLmsProgress();
   const navigate = useNavigate();
 
-  const [lockedCourse, setLockedCourse] = useState<LmsCourse | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'in-progress' | 'completed' | 'locked'>('all');
 
@@ -123,7 +121,9 @@ const MemberLms = () => {
     if (enrolledSet.has(course.id)) {
       navigate(`/member/lms/${course.id}`);
     } else {
-      setLockedCourse(course);
+      // Etalase terkunci: intip silabus + demo gratis di dalam member area,
+      // materi berbayar tetap terkunci sampai bergabung.
+      navigate(`/member/lms/preview/${course.id}`);
     }
   };
 
@@ -388,7 +388,7 @@ const MemberLms = () => {
                         </div>
                       ) : (
                         <p className="text-[11px] text-amber-500/90 font-medium">
-                          Buka akses untuk mulai belajar
+                          Intip silabus & demo gratisnya dulu
                         </p>
                       )}
                     </div>
@@ -413,7 +413,7 @@ const MemberLms = () => {
                           <>Mulai Kursus <ArrowRight className="w-3.5 h-3.5 ml-1" /></>
                         )
                       ) : (
-                        <>Lihat Detail Akses <Lock className="w-3.5 h-3.5 ml-1" /></>
+                        <>Intip Silabus &amp; Demo <Lock className="w-3.5 h-3.5 ml-1" /></>
                       )}
                     </Button>
                   </div>
@@ -437,44 +437,6 @@ const MemberLms = () => {
         )}
       </div>
 
-      {/* Dialog Akses Terkunci */}
-      <Dialog open={!!lockedCourse} onOpenChange={(o) => !o && setLockedCourse(null)}>
-        <DialogContent className="max-w-md rounded-2xl">
-          <DialogHeader>
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-2 border border-amber-500/20">
-              <Lock className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center text-lg">Akses Kursus Terkunci</DialogTitle>
-            <DialogDescription className="text-center pt-2 text-sm leading-relaxed">
-              Kursus <strong className="text-foreground">"{lockedCourse?.title}"</strong> saat ini belum tersedia di akun Anda.
-              <br className="hidden sm:inline" /> Dapatkan akses atau upgrade langganan Anda untuk membuka semua materi dan video di kursus ini.
-            </DialogDescription>
-          </DialogHeader>
-
-          {lockedCourse?.description && (
-            <div className="bg-muted/40 p-3 rounded-xl border border-border text-xs text-muted-foreground max-h-28 overflow-y-auto">
-              {lockedCourse.description}
-            </div>
-          )}
-
-          <DialogFooter className="sm:justify-center gap-2 pt-2">
-            <Button variant="outline" onClick={() => setLockedCourse(null)} className="rounded-xl text-xs">
-              Kembali
-            </Button>
-            {lockedCourse?.sale_url ? (
-              <Button asChild className="rounded-xl text-xs font-semibold">
-                <a href={lockedCourse.sale_url} target="_blank" rel="noopener noreferrer">
-                  Dapatkan Akses Sekarang <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
-                </a>
-              </Button>
-            ) : (
-              <Button disabled className="rounded-xl text-xs">
-                Segera Hadir
-              </Button>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </MemberLayout>
   );
 };

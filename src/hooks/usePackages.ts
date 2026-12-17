@@ -262,6 +262,28 @@ export function useTogglePackageItemProgress(packageId: string | undefined) {
   });
 }
 
+
+/**
+ * Katalog paket aktif untuk etalase member (kartu terkunci).
+ * Hanya metadata publik yang memang terbaca untuk halaman jualan;
+ * isi package_items tetap hanya untuk pemilik/admin (RLS tidak dilonggarkan).
+ */
+export function useActivePackagesCatalog() {
+  return useQuery({
+    queryKey: ['active-packages-catalog'],
+    queryFn: async (): Promise<PackageProduct[]> => {
+      const { data, error } = await (supabase as any)
+        .from('packages')
+        .select('id, slug, title, description, image_url, price, original_price, has_license, is_active, order_index, created_at, updated_at')
+        .eq('is_active', true)
+        .order('order_index', { ascending: true })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []) as PackageProduct[];
+    },
+  });
+}
+
 /** Paket publik aktif berdasarkan slug (halaman jualan). */
 export function usePublicPackage(slug: string | undefined) {
   return useQuery({
