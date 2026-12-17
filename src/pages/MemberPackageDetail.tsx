@@ -4,7 +4,9 @@ import ReactMarkdown from 'react-markdown';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import {
   useMyPackageDetail, useTogglePackageItemProgress, fetchPackageSkillContent,
+  fetchPackageVariantSkillContent, youtubeVideoId,
   packageShowsProgress, slugifyPackage, type PackageItem, type PackageTemplate,
+  type PackageSkillVariant,
 } from '@/hooks/usePackages';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -227,6 +229,7 @@ const MemberPackageDetail = () => {
   const [tocOpen, setTocOpen] = useState(true);
   const [templateSearch, setTemplateSearch] = useState('');
   const [templateCategory, setTemplateCategory] = useState('');
+  const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
   const initializedPackageRef = useRef<string | null>(null);
   const readingRef = useRef<HTMLDivElement>(null);
 
@@ -258,6 +261,36 @@ const MemberPackageDetail = () => {
         toast({ title: 'Skill diunduh', description: item.title });
       } else {
         await copyText(skill.skill_content, item.title, item.id);
+      }
+    } catch (e: any) {
+      toast({
+        title: 'Gagal mengambil isi skill',
+        description: e.message?.includes('FORBIDDEN')
+          ? 'Kamu tidak punya akses ke paket ini.'
+          : 'Coba lagi sebentar lagi, atau hubungi admin.',
+        variant: 'destructive',
+      });
+    } finally {
+      setBusyItem(null);
+    }
+  };
+
+  const handleVariantSkill = async (item: PackageItem, variant: PackageSkillVariant, mode: 'download' | 'copy') => {
+    if (!variant.content && !variant.skill_id) return;
+    setBusyItem(variant.id);
+    try {
+      const skill = variant.content
+        ? { title: `${item.title} — ${variant.ai_label}`, skill_content: variant.content }
+        : await fetchPackageVariantSkillContent(variant.id);
+      if (!skill.skill_content) {
+        toast({ title: 'Isi skill masih kosong', description: 'Hubungi admin untuk melengkapinya.', variant: 'destructive' });
+        return;
+      }
+      if (mode === 'download') {
+        downloadMarkdownSkill(skill.title || item.title, skill.skill_content);
+        toast({ title: 'Skill diunduh', description: `${item.title} (${variant.ai_label})` });
+      } else {
+        await copyText(skill.skill_content, `${item.title} (${variant.ai_label})`, variant.id);
       }
     } catch (e: any) {
       toast({
@@ -361,7 +394,7 @@ const MemberPackageDetail = () => {
     );
   }
 
-  const { pkg, items, license, completedItemIds, progressAvailable, templates } = data;
+  const { pkg, items, license, completedItemIds, progressAvailable, templates, skillVariants } = data;
   // Progres hanya tampil bila admin menyalakannya dan tabel progres sudah ada.
   const showProgress = packageShowsProgress(pkg) && progressAvailable && items.length > 0;
   const completedSet = new Set(completedItemIds);
@@ -474,6 +507,12 @@ const MemberPackageDetail = () => {
     const isNext = showProgress && item.id === nextItemId;
     const isLicense = item.item_type === 'license';
     const isTemplates = item.id === TEMPLATES_ITEM_ID;
+    const videoId = !isTemplates ? youtubeVideoId(item.youtube_url) : null;
+    const variants = item.item_type === 'ai_skill'
+      ? skillVariants.filter((v) => v.item_id === item.id)
+      : [];
+    const selectedVariant =
+      variants.find((v) => v.id === selectedVariantByItem[item.id]) || variants[0];
     return (
         <div
           className={`border rounded-xl p-4 bg-card scroll-mt-20 ${
@@ -514,6 +553,85 @@ const MemberPackageDetail = () => {
                 <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
               )}
 
+              {videoId && (
+                <div className="space-y-2">
+                  <div className="relative w-full overflow-hidden rounded-xl border bg-black aspect-video">
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+                      title={`Video: ${item.title}`}
+                      className="absolute inset-0 h-full w-full"
+                      loading="lazy"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      referrerPolicy="strict-origin-when-cross-origin"
+                    />
+                  </div>
+                  <Button asChild variant="outline" size="sm" className="min-h-[40px]">
+                    <a href={item.youtube_url!} target="_blank" rel="noopener noreferrer">
+                      <PlayCircle className="w-4 h-4 mr-1" /> Buka di YouTube
+                    </a>
+                  </Button>
+                </div>
+              )}
+
+              {variants.length > 0 && selectedVariant && (
+                <div className="space-y-3 border rounded-xl p-3 bg-background/60">
+                  <p className="text-sm font-medium">Pilih versi Skill sesuai AI favoritmu</p>
+                  <div className="flex flex-wrap gap-2" role="tablist" aria-label="Varian Skill per AI">
+                    {variants.map((variant) => (
+                      <button
+                        key={variant.id}
+                        role="tab"
+                        aria-selected={variant.id === selectedVariant.id}
+                        onClick={() =>
+                          setSelectedVariantByItem((prev) => ({ ...prev, [item.id]: variant.id }))}
+                        className={`min-h-[40px] rounded-full border px-4 text-sm font-semibold transition-colors ${
+                          variant.id === selectedVariant.id
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'hover:border-primary/60'
+                        }`}
+                      >
+                        {variant.ai_label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(selectedVariant.content || selectedVariant.skill_id) && (
+                      <>
+                        <Button
+                          className="min-h-[44px]"
+                          disabled={busyItem === selectedVariant.id}
+                          onClick={() => handleVariantSkill(item, selectedVariant, 'download')}
+                        >
+                          {busyItem === selectedVariant.id
+                            ? <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                            : <Download className="w-4 h-4 mr-1" />}
+                          Unduh .md ({selectedVariant.ai_label})
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="min-h-[44px]"
+                          disabled={busyItem === selectedVariant.id}
+                          onClick={() => handleVariantSkill(item, selectedVariant, 'copy')}
+                        >
+                          {copied === selectedVariant.id
+                            ? <Check className="w-4 h-4 mr-1" />
+                            : <Copy className="w-4 h-4 mr-1" />}
+                          Salin Isi Skill
+                        </Button>
+                      </>
+                    )}
+                    {selectedVariant.download_url && (
+                      <Button asChild variant="outline" className="min-h-[44px]">
+                        <a href={selectedVariant.download_url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="w-4 h-4 mr-1" /> Unduh File Tambahan
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {item.item_type === 'text' && item.content && (
                 <GuideText content={item.content} onNavigateItem={navigateToItemSlug} />
               )}
@@ -551,7 +669,7 @@ const MemberPackageDetail = () => {
               )}
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                {item.item_type === 'ai_skill' && (item.ai_skill_id || item.content) && (
+                {item.item_type === 'ai_skill' && variants.length === 0 && (item.ai_skill_id || item.content) && (
                   <>
                     <Button className="min-h-[44px]" disabled={busy} onClick={() => handleSkill(item, 'download')}>
                       {busy
@@ -568,7 +686,8 @@ const MemberPackageDetail = () => {
                   </>
                 )}
                 {(item.item_type === 'file' || item.item_type === 'link' || item.item_type === 'video'
-                  || item.item_type === 'ai_skill' || item.item_type === 'text') && item.url && (
+                  || item.item_type === 'text'
+                  || (item.item_type === 'ai_skill' && variants.length === 0)) && item.url && (
                   <Button
                     asChild
                     variant={item.item_type === 'ai_skill' || item.item_type === 'text' ? 'outline' : 'default'}

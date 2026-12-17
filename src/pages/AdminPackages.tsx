@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import {
   useAdminPackages, useAdminPackageItems, useAdminPackageOwners, useAdminPackagePendingGrants,
-  useAdminPackageTemplates, useAdminPackageTemplateCounts,
-  slugifyPackage, formatRupiah,
+  useAdminPackageTemplates, useAdminPackageTemplateCounts, useAdminPackageSkillVariants,
+  slugifyPackage, formatRupiah, youtubeVideoId,
   type PackageProduct, type PackageItem, type PackageItemType, type PackageTemplate,
+  type PackageSkillVariant,
 } from '@/hooks/usePackages';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -50,7 +51,19 @@ const emptyTemplateForm = {
 const emptyItemForm = {
   item_type: 'ai_skill' as PackageItemType,
   ai_skill_id: '', title: '', description: '', url: '', content: '', step_label: '',
+  youtube_url: '',
 };
+
+interface VariantDraft {
+  id?: string;
+  ai_label: string;
+  skill_id: string;
+  content: string;
+  download_url: string;
+  is_active: boolean;
+}
+
+const AI_LABEL_SUGGESTIONS = ['Gemini', 'Claude', 'ChatGPT', 'Antigravity'];
 
 const AdminPackages = () => {
   const { packagesQuery, createPackage, updatePackage, deletePackage } = useAdminPackages();
@@ -113,12 +126,12 @@ const AdminPackages = () => {
   };
 
   return (
-    <AdminLayout title="Paket Produk">
+    <AdminLayout title="Paket Tools AI">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold flex items-center gap-2">
-              <Package className="w-5 h-5" /> Paket Produk
+              <Package className="w-5 h-5" /> Paket Tools AI
             </h1>
             <p className="text-sm text-muted-foreground">
               Paket berisi skill, file, video, panduan, dan lisensi. Pembeli membukanya di menu Paket Saya.
@@ -353,9 +366,19 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
   const [dialog, setDialog] = useState(false);
   const [editing, setEditing] = useState<PackageItem | null>(null);
   const [form, setForm] = useState(emptyItemForm);
+  const [variantDrafts, setVariantDrafts] = useState<VariantDraft[]>([]);
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
   const items = itemsQuery.data || [];
+  const { variantsQuery, createVariant, updateVariant, deleteVariant } =
+    useAdminPackageSkillVariants(items.map((i) => i.id));
+  const variantsMigrationMissing = !!variantsQuery.error;
+  const youtubeColumnMissing =
+    items.length > 0 && items.every((i) => !('youtube_url' in i));
 
-  const openCreate = () => { setEditing(null); setForm(emptyItemForm); setDialog(true); };
+  const openCreate = () => {
+    setEditing(null); setForm(emptyItemForm); setVariantDrafts([]); setDialog(true);
+  };
   const openEdit = (item: PackageItem) => {
     setEditing(item);
     setForm({
@@ -366,11 +389,53 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
       url: item.url || '',
       content: item.content || '',
       step_label: item.step_label || '',
+      youtube_url: item.youtube_url || '',
     });
+    setVariantDrafts(
+      (variantsQuery.data || [])
+        .filter((v) => v.item_id === item.id)
+        .map((v) => ({
+          id: v.id,
+          ai_label: v.ai_label,
+          skill_id: v.skill_id || '',
+          content: v.content || '',
+          download_url: v.download_url || '',
+          is_active: v.is_active,
+        })),
+    );
     setDialog(true);
   };
 
-  const submit = () => {
+  const submit = async () => {
+    const youtubeUrl = form.youtube_url.trim();
+    if (youtubeUrl && !youtubeVideoId(youtubeUrl)) {
+      toast({
+        title: 'Link YouTube belum benar',
+        description: 'Tempel link video YouTube (watch, youtu.be, shorts, atau embed), atau kosongkan.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const drafts = form.item_type === 'ai_skill' ? variantDrafts : [];
+    for (const draft of drafts) {
+      if (!draft.ai_label.trim()) {
+        toast({ title: 'Label AI varian wajib diisi', description: 'Misalnya Gemini, Claude, atau ChatGPT.', variant: 'destructive' });
+        return;
+      }
+      if (!draft.skill_id && !draft.content.trim() && !draft.download_url.trim()) {
+        toast({
+          title: `Varian ${draft.ai_label} masih kosong`,
+          description: 'Pilih AI Skill dari katalog, tempel isi skill, atau isi link unduhan tambahan.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (draft.download_url.trim() && !/^https?:\/\/\S+$/i.test(draft.download_url.trim())) {
+        toast({ title: `Link unduhan varian ${draft.ai_label} belum benar`, variant: 'destructive' });
+        return;
+      }
+    }
+
     const skillTitle = skills?.find((s) => s.id === form.ai_skill_id)?.title;
     const payload = {
       package_id: pkg.id,
@@ -381,12 +446,46 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
       url: form.url.trim() || null,
       content: form.content.trim() || null,
       step_label: form.step_label.trim() || null,
+      youtube_url: youtubeUrl || null,
       order_index: editing ? editing.order_index : items.length,
     };
-    if (editing) {
-      updateItem.mutate({ id: editing.id, ...payload }, { onSuccess: () => setDialog(false) });
-    } else {
-      createItem.mutate(payload, { onSuccess: () => setDialog(false) });
+
+    setSaving(true);
+    try {
+      let itemId = editing?.id;
+      if (editing) {
+        await updateItem.mutateAsync({ id: editing.id, ...payload });
+      } else {
+        const created = await createItem.mutateAsync(payload);
+        itemId = created.id;
+      }
+
+      // Sinkronkan varian Skill per AI: hapus yang dibuang, buat/perbarui sisanya.
+      if (itemId && form.item_type === 'ai_skill' && !variantsMigrationMissing) {
+        const existing = (variantsQuery.data || []).filter((v) => v.item_id === itemId);
+        const keptIds = new Set(drafts.map((d) => d.id).filter(Boolean));
+        for (const old of existing) {
+          if (!keptIds.has(old.id)) await deleteVariant.mutateAsync(old.id);
+        }
+        for (const [index, draft] of drafts.entries()) {
+          const variantPayload = {
+            item_id: itemId,
+            ai_label: draft.ai_label.trim(),
+            skill_id: draft.skill_id || null,
+            content: draft.content.trim() || null,
+            download_url: draft.download_url.trim() || null,
+            sort_order: index,
+            is_active: draft.is_active,
+          };
+          if (draft.id) await updateVariant.mutateAsync({ id: draft.id, ...variantPayload });
+          else await createVariant.mutateAsync(variantPayload);
+        }
+      }
+      setDialog(false);
+    } catch {
+      // Toast error sudah ditampilkan mutation terkait; dialog tetap terbuka.
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -407,6 +506,13 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
         <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Isi</Button>
       </div>
 
+      {(variantsMigrationMissing || youtubeColumnMissing) && (
+        <div className="border border-amber-500/50 bg-amber-500/10 rounded-xl p-4 text-sm">
+          Fitur video YouTube per materi dan varian Skill per AI belum aktif.
+          Jalankan migrasi <code>create_package_video_varian.sql</code> di SQL Editor
+          Supabase. Sementara ini isi paket tetap bisa dikelola seperti sebelumnya.
+        </div>
+      )}
       {itemsQuery.isLoading && <Skeleton className="h-32 w-full" />}
       {items.map((item, i) => (
         <div key={item.id} className="border rounded-xl p-3 flex items-center gap-3 bg-card">
@@ -423,6 +529,12 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
               {item.step_label && <Badge>{item.step_label}</Badge>}
               <Badge variant="outline">{ITEM_TYPES.find((t) => t.value === item.item_type)?.label}</Badge>
               <span className="font-medium truncate">{item.title}</span>
+              {item.youtube_url && <Badge variant="secondary">Ada Video</Badge>}
+              {(variantsQuery.data || []).some((v) => v.item_id === item.id) && (
+                <Badge variant="secondary">
+                  {(variantsQuery.data || []).filter((v) => v.item_id === item.id).length} varian AI
+                </Badge>
+              )}
             </div>
             {item.description && <p className="text-xs text-muted-foreground truncate">{item.description}</p>}
           </div>
@@ -542,11 +654,148 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
                     : 'Tulis panduan langkah demi langkah di sini...'} />
               </div>
             )}
+            <div className="space-y-1">
+              <Label>Video YouTube Pendamping (opsional)</Label>
+              <Input value={form.youtube_url}
+                onChange={(e) => setForm({ ...form, youtube_url: e.target.value })}
+                placeholder="https://www.youtube.com/watch?v=..." />
+              <p className="text-xs text-muted-foreground">
+                Bila diisi, video tampil sebagai pemutar di materi ini untuk member.
+                Kosongkan bila tidak ada video.
+                {youtubeColumnMissing ? ' Jalankan migrasi create_package_video_varian.sql dulu agar tersimpan.' : ''}
+              </p>
+            </div>
+
+            {form.item_type === 'ai_skill' && (
+              <div className="space-y-2 border rounded-xl p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold">Varian Skill per AI</p>
+                    <p className="text-xs text-muted-foreground">
+                      Skill yang sama untuk AI berbeda, mis. Gemini, Claude, ChatGPT.
+                      Member memilih versi sesuai AI favoritnya. Kosongkan bila cukup satu versi di atas.
+                    </p>
+                  </div>
+                  <Button
+                    type="button" size="sm" variant="outline" className="shrink-0"
+                    disabled={variantsMigrationMissing}
+                    onClick={() => setVariantDrafts((prev) => [...prev, {
+                      ai_label: '', skill_id: '', content: '', download_url: '', is_active: true,
+                    }])}
+                  >
+                    <Plus className="w-4 h-4 mr-1" /> Tambah Varian
+                  </Button>
+                </div>
+                {variantsMigrationMissing && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                    Jalankan migrasi create_package_video_varian.sql di Supabase untuk mengaktifkan varian.
+                  </p>
+                )}
+                <datalist id="ai-label-suggestions">
+                  {AI_LABEL_SUGGESTIONS.map((label) => <option key={label} value={label} />)}
+                </datalist>
+                {variantDrafts.map((draft, index) => (
+                  <details key={draft.id || `baru-${index}`} className="border rounded-lg p-3 space-y-3" open={!draft.id}>
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Varian {draft.ai_label.trim() || index + 1}
+                      {draft.is_active ? '' : ' (nonaktif)'}
+                    </summary>
+                    <div className="space-y-3 pt-1">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label>Label AI</Label>
+                          <Input
+                            value={draft.ai_label}
+                            list="ai-label-suggestions"
+                            placeholder="Gemini / Claude / ChatGPT"
+                            onChange={(e) => setVariantDrafts((prev) =>
+                              prev.map((d, i) => i === index ? { ...d, ai_label: e.target.value } : d))}
+                          />
+                        </div>
+                        <div className="flex items-end justify-between gap-2 pb-1">
+                          <span className="text-sm">Aktif</span>
+                          <Switch
+                            checked={draft.is_active}
+                            onCheckedChange={(v) => setVariantDrafts((prev) =>
+                              prev.map((d, i) => i === index ? { ...d, is_active: v } : d))}
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <Label>Pilih AI Skill dari Katalog (opsional)</Label>
+                        <Select
+                          value={draft.skill_id || '__none__'}
+                          onValueChange={(v) => setVariantDrafts((prev) =>
+                            prev.map((d, i) => i === index ? { ...d, skill_id: v === '__none__' ? '' : v } : d))}
+                        >
+                          <SelectTrigger><SelectValue placeholder="Tidak memakai katalog" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__">Tidak memakai katalog</SelectItem>
+                            {(skills || []).map((skill) => (
+                              <SelectItem key={skill.id} value={skill.id}>
+                                {skill.title}{skill.is_active ? '' : ' (nonaktif katalog)'}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label>Isi Skill Tempel Langsung (opsional)</Label>
+                        <Textarea
+                          value={draft.content} rows={5}
+                          placeholder="Tempel isi skill versi AI ini..."
+                          onChange={(e) => setVariantDrafts((prev) =>
+                            prev.map((d, i) => i === index ? { ...d, content: e.target.value } : d))}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Bila diisi, teks ini yang diunduh/disalin member untuk varian ini.
+                        </p>
+                      </div>
+                      <div className="space-y-1">
+                        <Label>Link Unduhan Tambahan (opsional)</Label>
+                        <Input
+                          value={draft.download_url}
+                          placeholder="https://drive.google.com/..."
+                          onChange={(e) => setVariantDrafts((prev) =>
+                            prev.map((d, i) => i === index ? { ...d, download_url: e.target.value } : d))}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline" disabled={index === 0}
+                          onClick={() => setVariantDrafts((prev) => {
+                            const next = [...prev];
+                            [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                            return next;
+                          })}>
+                          <ArrowUp className="w-4 h-4 mr-1" /> Naik
+                        </Button>
+                        <Button type="button" size="sm" variant="outline" disabled={index === variantDrafts.length - 1}
+                          onClick={() => setVariantDrafts((prev) => {
+                            const next = [...prev];
+                            [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                            return next;
+                          })}>
+                          <ArrowDown className="w-4 h-4 mr-1" /> Turun
+                        </Button>
+                        <Button type="button" size="sm" variant="outline"
+                          onClick={() => {
+                            if (confirm(`Hapus varian ${draft.ai_label || index + 1}?`)) {
+                              setVariantDrafts((prev) => prev.filter((_, i) => i !== index));
+                            }
+                          }}>
+                          <Trash2 className="w-4 h-4 mr-1 text-destructive" /> Hapus Varian
+                        </Button>
+                      </div>
+                    </div>
+                  </details>
+                ))}
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialog(false)}>Batal</Button>
-            <Button onClick={submit} disabled={createItem.isPending || updateItem.isPending}>
-              {editing ? 'Simpan' : 'Tambah'}
+            <Button onClick={submit} disabled={saving || createItem.isPending || updateItem.isPending}>
+              {saving ? 'Menyimpan...' : editing ? 'Simpan' : 'Tambah'}
             </Button>
           </DialogFooter>
         </DialogContent>

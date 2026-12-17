@@ -31,7 +31,22 @@ export interface PackageItem {
   url: string | null;
   content: string | null;
   step_label: string | null;
+  /** Opsional: kolom baru, belum ada sebelum migrasi video+varian dijalankan. */
+  youtube_url?: string | null;
   order_index: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PackageSkillVariant {
+  id: string;
+  item_id: string;
+  ai_label: string;
+  skill_id: string | null;
+  content: string | null;
+  download_url: string | null;
+  sort_order: number;
+  is_active: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -102,6 +117,30 @@ export function slugifyPackage(text: string): string {
 
 export function formatRupiah(value: number | null | undefined): string {
   return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+}
+
+/**
+ * Ambil ID video dari URL YouTube (watch / youtu.be / shorts / embed / live).
+ * Null bila bukan URL YouTube yang valid.
+ */
+export function youtubeVideoId(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url.trim());
+    const host = u.hostname.replace(/^www\.|^m\./, '');
+    let id: string | null = null;
+    if (host === 'youtu.be') id = u.pathname.split('/').filter(Boolean)[0] || null;
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      if (u.pathname === '/watch') id = u.searchParams.get('v');
+      else {
+        const parts = u.pathname.split('/').filter(Boolean);
+        if (['shorts', 'embed', 'live', 'v'].includes(parts[0])) id = parts[1] || null;
+      }
+    }
+    return id && /^[A-Za-z0-9_-]{6,20}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Paket yang dimiliki member yang sedang login. */
@@ -191,6 +230,7 @@ export function useMyPackageDetail(packageId: string | undefined) {
           license: null as LicenseKey | null,
           completedItemIds: [] as string[], progressAvailable: false,
           templates: [] as PackageTemplate[], templatesAvailable: false,
+          skillVariants: [] as PackageSkillVariant[], skillVariantsAvailable: false,
         };
       }
 
@@ -225,6 +265,20 @@ export function useMyPackageDetail(packageId: string | undefined) {
       ]);
       if (itemsRes.error) throw itemsRes.error;
 
+      // Varian Skill per AI untuk item-item paket ini. Gagal wajar bila
+      // migrasi video+varian belum dijalankan: member melihat skill utama
+      // seperti sebelumnya.
+      const itemIds = ((itemsRes.data || []) as PackageItem[]).map((i) => i.id);
+      const variantsRes = itemIds.length
+        ? await (supabase as any)
+            .from('package_item_skill_variants')
+            .select('*')
+            .in('item_id', itemIds)
+            .eq('is_active', true)
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: true })
+        : { data: [], error: null };
+
       return {
         membership: membership as PackageMember,
         pkg: membership.packages as PackageProduct,
@@ -236,6 +290,10 @@ export function useMyPackageDetail(packageId: string | undefined) {
         progressAvailable: !progressRes.error,
         templates: templatesRes.error ? [] as PackageTemplate[] : ((templatesRes.data || []) as PackageTemplate[]),
         templatesAvailable: !templatesRes.error,
+        skillVariants: variantsRes.error
+          ? [] as PackageSkillVariant[]
+          : ((variantsRes.data || []) as PackageSkillVariant[]),
+        skillVariantsAvailable: !variantsRes.error,
       };
     },
   });
@@ -246,6 +304,15 @@ export async function fetchPackageSkillContent(packageId: string, skillId: strin
   const { data, error } = await (supabase.rpc as any)('get_package_skill_content', {
     p_package_id: packageId,
     p_skill_id: skillId,
+  });
+  if (error) throw error;
+  return data as { title: string; skill_content: string };
+}
+
+/** Ambil isi skill katalog untuk satu varian lewat RPC (pemilik paket / admin). */
+export async function fetchPackageVariantSkillContent(variantId: string) {
+  const { data, error } = await (supabase.rpc as any)('get_package_variant_skill_content', {
+    p_variant_id: variantId,
   });
   if (error) throw error;
   return data as { title: string; skill_content: string };
@@ -414,8 +481,16 @@ export function useAdminPackageItems(packageId: string | null) {
 
   const createItem = useMutation({
     mutationFn: async (payload: Partial<PackageItem>) => {
-      const { error } = await (supabase as any).from('package_items').insert(payload);
+      let { data, error } = await (supabase as any).from('package_items').insert(payload).select().single();
+      if (error && error.message?.includes('youtube_url')) {
+        if (payload.youtube_url) {
+          throw new Error('Kolom video belum ada. Jalankan migrasi create_package_video_varian.sql di Supabase dulu.');
+        }
+        const { youtube_url: _ignored, ...rest } = payload;
+        ({ data, error } = await (supabase as any).from('package_items').insert(rest).select().single());
+      }
       if (error) throw error;
+      return data as PackageItem;
     },
     onSuccess: () => { invalidate(); toast({ title: 'Isi paket ditambahkan' }); },
     onError: (e: any) => toast({ title: 'Gagal menambah isi paket', description: e.message, variant: 'destructive' }),
@@ -423,7 +498,14 @@ export function useAdminPackageItems(packageId: string | null) {
 
   const updateItem = useMutation({
     mutationFn: async ({ id, ...updates }: { id: string } & Partial<PackageItem>) => {
-      const { error } = await (supabase as any).from('package_items').update(updates).eq('id', id);
+      let { error } = await (supabase as any).from('package_items').update(updates).eq('id', id);
+      if (error && error.message?.includes('youtube_url')) {
+        if (updates.youtube_url) {
+          throw new Error('Kolom video belum ada. Jalankan migrasi create_package_video_varian.sql di Supabase dulu.');
+        }
+        const { youtube_url: _ignored, ...rest } = updates;
+        ({ error } = await (supabase as any).from('package_items').update(rest).eq('id', id));
+      }
       if (error) throw error;
     },
     onSuccess: () => { invalidate(); toast({ title: 'Isi paket diperbarui' }); },
@@ -671,4 +753,64 @@ export function useAdminPackageTemplateCounts() {
       return counts;
     },
   });
+}
+
+/** CRUD varian Skill per AI untuk item-item satu paket (admin). */
+export function useAdminPackageSkillVariants(itemIds: string[]) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const key = ['admin-package-skill-variants', itemIds.join(',')];
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-package-skill-variants'] });
+  const migrationHint = (e: any) =>
+    e?.message?.includes('package_item_skill_variants')
+      ? 'Pastikan migrasi create_package_video_varian.sql sudah dijalankan di Supabase.'
+      : e?.message;
+
+  const variantsQuery = useQuery({
+    queryKey: key,
+    enabled: itemIds.length > 0,
+    queryFn: async (): Promise<PackageSkillVariant[]> => {
+      const { data, error } = await (supabase as any)
+        .from('package_item_skill_variants')
+        .select('*')
+        .in('item_id', itemIds)
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (error) throw error;
+      return (data || []) as PackageSkillVariant[];
+    },
+  });
+
+  const createVariant = useMutation({
+    mutationFn: async (payload: Partial<PackageSkillVariant>) => {
+      const { data, error } = await (supabase as any)
+        .from('package_item_skill_variants').insert(payload).select().single();
+      if (error) throw error;
+      return data as PackageSkillVariant;
+    },
+    onSuccess: invalidate,
+    onError: (e: any) => toast({ title: 'Gagal menambah varian skill', description: migrationHint(e), variant: 'destructive' }),
+  });
+
+  const updateVariant = useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<PackageSkillVariant>) => {
+      const { error } = await (supabase as any)
+        .from('package_item_skill_variants').update(updates).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+    onError: (e: any) => toast({ title: 'Gagal memperbarui varian skill', description: migrationHint(e), variant: 'destructive' }),
+  });
+
+  const deleteVariant = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any)
+        .from('package_item_skill_variants').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: invalidate,
+    onError: (e: any) => toast({ title: 'Gagal menghapus varian skill', description: migrationHint(e), variant: 'destructive' }),
+  });
+
+  return { variantsQuery, createVariant, updateVariant, deleteVariant };
 }

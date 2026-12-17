@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Briefcase, ShoppingBag, GraduationCap, BookOpen, Bot, Video, Sparkles, AppWindow,
-  FolderOpen, Users, Moon, Sun, Youtube, Facebook, Instagram, MessageCircle, AtSign, Github, ShieldCheck,
+  FolderOpen, Users, Package, Moon, Sun, Youtube, Facebook, Instagram, MessageCircle, AtSign, Github, ShieldCheck,
 } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useProfile } from '@/hooks/useProfile';
@@ -16,6 +16,7 @@ const NAV_GROUPS = [
       { label: 'Beranda', icon: Home, path: '/' },
       { label: 'Portfolio', icon: Briefcase, path: '/portfolio' },
       { label: 'Produk Digital', icon: ShoppingBag, path: '/products' },
+      { label: 'Paket Tools AI', icon: Package, path: '/products?kategori=paket' },
       { label: 'Kelas Online', icon: GraduationCap, path: '/kelas' },
     ],
   },
@@ -136,9 +137,14 @@ export function PublicSidebar() {
               </p>
               <ul className="space-y-0.5">
                 {group.items.map(item => {
-                  const active = location.pathname === item.path;
+                  const [itemPath, itemQuery] = item.path.split('?');
+                  const active = location.pathname === itemPath && (
+                    itemQuery
+                      ? location.search.includes(itemQuery)
+                      : !(itemPath === '/products' && location.search.includes('kategori=paket'))
+                  );
                   return (
-                    <li key={item.path}>
+                    <li key={item.label}>
                       <NavLink
                         to={item.path}
                         className={cn(

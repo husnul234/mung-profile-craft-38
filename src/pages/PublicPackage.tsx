@@ -15,7 +15,7 @@ const PublicPackage = () => {
     <PublicLayout>
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <Button asChild variant="ghost" size="sm" className="mb-4 -ml-2">
-          <Link to="/products"><ArrowLeft className="w-4 h-4 mr-1" /> Semua Produk</Link>
+          <Link to="/products?kategori=paket"><ArrowLeft className="w-4 h-4 mr-1" /> Semua Paket Tools AI</Link>
         </Button>
 
         {isLoading && (
@@ -50,7 +50,7 @@ const PublicPackage = () => {
             )}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge>Paket Digital</Badge>
+                <Badge>Paket Tools AI</Badge>
                 {pkg.has_license && (
                   <Badge variant="secondary"><KeyRound className="w-3.5 h-3.5 mr-1" /> Termasuk Lisensi</Badge>
                 )}
