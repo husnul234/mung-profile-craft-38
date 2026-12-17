@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import {
   useMyPackageDetail, useTogglePackageItemProgress, fetchPackageSkillContent,
@@ -48,59 +49,125 @@ const chipLabel = (item: PackageItem, index: number) => {
 };
 
 /**
- * Render teks panduan dengan rapi: baris bernomor ("1. ...") menjadi
- * checklist bernomor, baris "- ..." menjadi daftar poin, sisanya paragraf.
+ * Siapkan isi panduan untuk dirender sebagai markdown:
+ * - penanda internal "[Screenshot: ...]" disembunyikan dari member;
+ * - judul teks polos lama yang ditulis kapital (mis. "JALUR A — ...")
+ *   dinaikkan menjadi heading agar panduan lama tetap terstruktur.
+ */
+const prepareGuideMarkdown = (content: string) => {
+  const withoutScreenshotNotes = content.replace(/\[Screenshot:[\s\S]*?\]/g, '');
+  const lines = withoutScreenshotNotes.split('\n');
+
+  return lines
+    .map((raw, index) => {
+      const line = raw.trim();
+      if (!line || line.startsWith('#') || /^([-*+]|\d+[.)])\s/.test(line)) return raw;
+
+      const previous = lines[index - 1]?.trim();
+      const next = lines[index + 1]?.trim();
+      const standalone = index === 0 || !previous || !next;
+      if (!standalone || line.length > 110 || /[.!?:]$/.test(line)) return raw;
+
+      const withoutParenthetical = line.replace(/\s*\([^)]*\)\s*$/, '');
+      const letters = withoutParenthetical.replace(/[^A-Za-zÀ-ÿ]/g, '');
+      const uppercaseRatio = letters
+        ? letters.replace(/[^A-ZÀ-Þ]/g, '').length / letters.length
+        : 0;
+      const headingBeforeDash = withoutParenthetical.split(/\s+[—–-]\s+/)[0];
+      const dashHeading =
+        headingBeforeDash.split(/\s+/).length >= 2 &&
+        /^[A-ZÀ-Þ0-9\s]+$/.test(headingBeforeDash);
+
+      if (letters.length >= 4 && (uppercaseRatio >= 0.75 || dashHeading)) {
+        return `\n### ${line}\n`;
+      }
+      return raw;
+    })
+    .join('\n');
+};
+
+/**
+ * Render panduan markdown/teks polos sebagai elemen React yang aman.
+ * react-markdown tidak merender HTML mentah dari database; tautan juga
+ * dibatasi hanya http/https dan dibuka di tab baru.
  */
 const GuideText = ({ content }: { content: string }) => {
-  const blocks = useMemo(() => {
-    const result: ({ kind: 'steps' | 'bullets'; lines: string[] } | { kind: 'para'; text: string })[] = [];
-    content.split('\n').forEach((raw) => {
-      const line = raw.trim();
-      if (!line) return;
-      const numbered = line.match(/^\d+[.)]\s+(.*)$/);
-      const bullet = line.match(/^[-•]\s+(.*)$/);
-      const last = result[result.length - 1];
-      if (numbered) {
-        if (last?.kind === 'steps') last.lines.push(numbered[1]);
-        else result.push({ kind: 'steps', lines: [numbered[1]] });
-      } else if (bullet) {
-        if (last?.kind === 'bullets') last.lines.push(bullet[1]);
-        else result.push({ kind: 'bullets', lines: [bullet[1]] });
-      } else {
-        result.push({ kind: 'para', text: line });
-      }
-    });
-    return result;
-  }, [content]);
+  const markdown = useMemo(() => prepareGuideMarkdown(content), [content]);
 
   return (
-    <div className="text-sm border rounded-lg p-3 sm:p-4 bg-muted/30 space-y-3">
-      {blocks.map((block, i) => {
-        if (block.kind === 'steps') {
-          return (
-            <ol key={i} className="space-y-2.5">
-              {block.lines.map((line, j) => (
-                <li key={j} className="flex gap-2.5">
-                  <span className="shrink-0 w-6 h-6 rounded-full bg-primary/15 text-primary text-xs font-semibold flex items-center justify-center mt-0.5">
-                    {j + 1}
-                  </span>
-                  <span className="leading-relaxed">{line}</span>
-                </li>
-              ))}
+    <div className="max-w-3xl text-[15px] border rounded-lg px-4 py-4 sm:px-5 sm:py-5 bg-muted/30 break-words">
+      <ReactMarkdown
+        components={{
+          h1: ({ children }) => (
+            <h3 className="text-lg sm:text-xl font-bold leading-snug mt-1 mb-3 first:mt-0">{children}</h3>
+          ),
+          h2: ({ children }) => (
+            <h4 className="text-base sm:text-lg font-bold leading-snug mt-7 mb-2.5 first:mt-0 text-foreground">
+              {children}
+            </h4>
+          ),
+          h3: ({ children }) => (
+            <h5 className="text-[15px] sm:text-base font-semibold leading-snug mt-6 mb-2 first:mt-0 text-primary">
+              {children}
+            </h5>
+          ),
+          h4: ({ children }) => (
+            <h6 className="text-sm sm:text-[15px] font-semibold leading-snug mt-5 mb-2 first:mt-0">{children}</h6>
+          ),
+          p: ({ children }) => <p className="leading-7 my-3 first:mt-0 last:mb-0">{children}</p>,
+          strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+          em: ({ children }) => <em className="italic">{children}</em>,
+          ul: ({ children }) => (
+            <ul className="my-3 space-y-2 pl-5 list-disc marker:text-primary">{children}</ul>
+          ),
+          ol: ({ children, start }) => (
+            <ol
+              className="my-3 space-y-3 [counter-reset:guide-step] [&>li]:relative [&>li]:min-h-6 [&>li]:pl-9 [&>li]:[counter-increment:guide-step] [&>li::before]:absolute [&>li::before]:left-0 [&>li::before]:top-0.5 [&>li::before]:flex [&>li::before]:h-6 [&>li::before]:w-6 [&>li::before]:items-center [&>li::before]:justify-center [&>li::before]:rounded-full [&>li::before]:bg-primary/15 [&>li::before]:text-xs [&>li::before]:font-semibold [&>li::before]:text-primary [&>li::before]:content-[counter(guide-step)]"
+              style={{ counterReset: `guide-step ${(start ?? 1) - 1}` }}
+            >
+              {children}
             </ol>
-          );
-        }
-        if (block.kind === 'bullets') {
-          return (
-            <ul key={i} className="space-y-1.5 list-disc pl-5">
-              {block.lines.map((line, j) => (
-                <li key={j} className="leading-relaxed">{line}</li>
-              ))}
-            </ul>
-          );
-        }
-        return <p key={i} className="leading-relaxed">{block.text}</p>;
-      })}
+          ),
+          li: ({ children }) => <li className="leading-7 pl-1 [&>p]:my-1 [&>ul]:my-2 [&>ol]:my-2">{children}</li>,
+          blockquote: ({ children }) => (
+            <blockquote className="my-4 border-l-4 border-primary/60 bg-primary/5 px-4 py-2 text-muted-foreground [&>p]:my-1">
+              {children}
+            </blockquote>
+          ),
+          hr: () => <hr className="my-6 border-border" />,
+          code: ({ children, className }) => {
+            const isBlock = Boolean(className);
+            return isBlock ? (
+              <code className="font-mono text-[13px] leading-relaxed">{children}</code>
+            ) : (
+              <code className="rounded-md border border-border/70 bg-background/80 px-1.5 py-0.5 font-mono text-[13px] text-primary break-words">
+                {children}
+              </code>
+            );
+          },
+          pre: ({ children }) => (
+            <pre className="my-4 max-w-full overflow-x-auto rounded-lg border bg-background/80 p-3 text-[13px] leading-relaxed">
+              {children}
+            </pre>
+          ),
+          a: ({ href, children }) => {
+            if (!href || !/^https?:\/\//i.test(href)) return <span>{children}</span>;
+            return (
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary underline underline-offset-4 break-words hover:opacity-80"
+              >
+                {children}
+              </a>
+            );
+          },
+          img: ({ alt }) => (alt ? <span className="text-sm text-muted-foreground">{alt}</span> : null),
+        }}
+      >
+        {markdown}
+      </ReactMarkdown>
     </div>
   );
 };
