@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import {
-  useAdminPackages, useAdminPackageItems, useAdminPackageOwners,
+  useAdminPackages, useAdminPackageItems, useAdminPackageOwners, useAdminPackagePendingGrants,
   slugifyPackage, formatRupiah,
   type PackageProduct, type PackageItem, type PackageItemType,
 } from '@/hooks/usePackages';
@@ -24,7 +24,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Package, Plus, Pencil, Trash2, ArrowLeft, ArrowUp, ArrowDown,
-  Users, ListOrdered, KeyRound, ExternalLink, Copy,
+  Users, ListOrdered, KeyRound, ExternalLink, Copy, Mail, Clock, CheckCircle2,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -515,6 +515,8 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
 
 function PackageOwnersEditor({ pkg }: { pkg: PackageProduct }) {
   const { ownersQuery, grantAccess, revokeAccess } = useAdminPackageOwners(pkg.id);
+  const { pendingQuery, addPendingGrants, deletePendingGrant } = useAdminPackagePendingGrants(pkg.id);
+  const [pendingEmails, setPendingEmails] = useState('');
   const { data: members } = useAdminMembersWithEmail();
   const { toast } = useToast();
   const [search, setSearch] = useState('');
@@ -529,6 +531,28 @@ function PackageOwnersEditor({ pkg }: { pkg: PackageProduct }) {
       .slice(0, 50),
     [members, ownerUserIds, search],
   );
+
+  const pendingGrants = pendingQuery.data || [];
+
+  const addPending = () => {
+    const raw = pendingEmails.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
+    const unique = Array.from(new Set(raw));
+    const valid = unique.filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+    const invalid = unique.length - valid.length;
+    if (valid.length === 0) {
+      toast({ title: 'Tidak ada email valid', description: 'Periksa lagi format emailnya.', variant: 'destructive' });
+      return;
+    }
+    addPendingGrants.mutate(valid, {
+      onSuccess: ({ added, skipped }) => {
+        setPendingEmails('');
+        toast({
+          title: 'Akses pending ditambahkan',
+          description: `${added} email ditambah${skipped ? `, ${skipped} dilewati (sudah ada)` : ''}${invalid ? `, ${invalid} format tidak valid` : ''}.`,
+        });
+      },
+    });
+  };
 
   const grant = () => {
     const member = (members || []).find((m) => m.member_id === selectedMember);
@@ -563,6 +587,67 @@ function PackageOwnersEditor({ pkg }: { pkg: PackageProduct }) {
           <Button onClick={grant} disabled={!selectedMember || grantAccess.isPending}>
             Beri Akses
           </Button>
+        </div>
+      </div>
+
+      <div className="border rounded-xl p-4 space-y-3 bg-card">
+        <h3 className="font-medium flex items-center gap-2">
+          <Mail className="w-4 h-4" /> Beri Akses via Email (Belum Jadi Member)
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Untuk pembeli dari Lynk atau checkout yang belum punya akun. Tambahkan emailnya di sini;
+          akses terbuka otomatis saat email tersebut daftar/login lalu membuka menu Paket Saya,
+          lengkap dengan kunci lisensinya. Satu email per baris, atau pisahkan dengan koma.
+        </p>
+        <Textarea
+          placeholder={'pembeli1@email.com\npembeli2@email.com'}
+          rows={3}
+          value={pendingEmails}
+          onChange={(e) => setPendingEmails(e.target.value)}
+        />
+        <Button onClick={addPending} disabled={!pendingEmails.trim() || addPendingGrants.isPending}>
+          Tambah Akses Pending
+        </Button>
+
+        {pendingQuery.error && (
+          <p className="text-xs text-destructive">
+            Gagal memuat akses pending. Pastikan migrasi create_package_pending_grants.sql sudah dijalankan di Supabase.
+          </p>
+        )}
+        {pendingQuery.isLoading && <Skeleton className="h-16 w-full" />}
+        <div className="space-y-2">
+          {pendingGrants.map((grantRow) => (
+            <div key={grantRow.id} className="border rounded-xl p-3 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-[200px]">
+                <p className="font-medium text-sm">{grantRow.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  sumber: {grantRow.source === 'order' ? 'order checkout' : 'manual'} ·
+                  ditambah {new Date(grantRow.created_at).toLocaleDateString('id-ID')}
+                  {grantRow.claimed_at && ` · diklaim ${new Date(grantRow.claimed_at).toLocaleDateString('id-ID')}`}
+                </p>
+              </div>
+              {grantRow.claimed_at ? (
+                <Badge variant="secondary"><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Sudah Diklaim</Badge>
+              ) : (
+                <>
+                  <Badge variant="outline"><Clock className="w-3.5 h-3.5 mr-1" /> Menunggu</Badge>
+                  <Button
+                    size="sm" variant="outline"
+                    onClick={() => {
+                      if (confirm(`Hapus akses pending untuk ${grantRow.email}?`)) {
+                        deletePendingGrant.mutate(grantRow.id);
+                      }
+                    }}
+                  >
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                </>
+              )}
+            </div>
+          ))}
+          {!pendingQuery.isLoading && !pendingQuery.error && pendingGrants.length === 0 && (
+            <p className="text-xs text-muted-foreground">Belum ada akses pending untuk paket ini.</p>
+          )}
         </div>
       </div>
 

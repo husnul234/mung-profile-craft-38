@@ -371,3 +371,79 @@ export function useAdminPackageOwners(packageId: string | null) {
 
   return { ownersQuery, grantAccess, revokeAccess };
 }
+
+export interface PackagePendingGrant {
+  id: string;
+  package_id: string;
+  email: string;
+  source: 'manual' | 'order';
+  order_id: string | null;
+  note: string | null;
+  claimed_at: string | null;
+  claimed_user_id: string | null;
+  created_at: string;
+}
+
+/** Akses pending via email: untuk pembeli yang belum jadi member. */
+export function useAdminPackagePendingGrants(packageId: string | null) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['admin-package-pending-grants', packageId] });
+    qc.invalidateQueries({ queryKey: ['admin-package-owners', packageId] });
+  };
+
+  const pendingQuery = useQuery({
+    queryKey: ['admin-package-pending-grants', packageId],
+    enabled: !!packageId,
+    queryFn: async (): Promise<PackagePendingGrant[]> => {
+      const { data, error } = await (supabase as any)
+        .from('package_pending_grants')
+        .select('*')
+        .eq('package_id', packageId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []) as PackagePendingGrant[];
+    },
+  });
+
+  const addPendingGrants = useMutation({
+    mutationFn: async (emails: string[]) => {
+      const rows = emails.map((email) => ({
+        package_id: packageId,
+        email,
+        source: 'manual',
+      }));
+      const { data, error } = await (supabase as any)
+        .from('package_pending_grants')
+        .upsert(rows, { onConflict: 'package_id,email', ignoreDuplicates: true })
+        .select('id');
+      if (error) throw error;
+      const added = (data || []).length;
+      return { added, skipped: emails.length - added };
+    },
+    onSuccess: () => invalidate(),
+    onError: (e: any) => toast({
+      title: 'Gagal menambah akses pending',
+      description: e.message?.includes('package_pending_grants')
+        ? 'Pastikan migrasi create_package_pending_grants.sql sudah dijalankan di Supabase.'
+        : e.message,
+      variant: 'destructive',
+    }),
+  });
+
+  const deletePendingGrant = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any)
+        .from('package_pending_grants')
+        .delete()
+        .eq('id', id)
+        .is('claimed_at', null);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Akses pending dihapus' }); },
+    onError: (e: any) => toast({ title: 'Gagal menghapus akses pending', description: e.message, variant: 'destructive' }),
+  });
+
+  return { pendingQuery, addPendingGrants, deletePendingGrant };
+}
