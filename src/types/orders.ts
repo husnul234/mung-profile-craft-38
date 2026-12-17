@@ -3,7 +3,7 @@ export type OrderStatus = 'pending' | 'paid' | 'cancelled';
 export type PaymentMethod = 'manual_transfer' | 'qris';
 
 export type DiscountType = 'percentage' | 'fixed';
-export type CouponApplicableTo = 'all' | 'course' | 'product' | 'skill';
+export type CouponApplicableTo = 'all' | 'course' | 'product' | 'bundle' | 'skill';
 
 export interface Coupon {
   id: string;

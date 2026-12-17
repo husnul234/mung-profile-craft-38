@@ -167,7 +167,7 @@ export function validateCouponCode(
   coupons: Coupon[],
   rawCode: string,
   currentPrice: number,
-  itemType: 'course' | 'product',
+  itemType: 'course' | 'product' | 'bundle' | 'skill',
   itemId?: string
 ): CouponValidationResult {
   const cleanCode = (rawCode || '').trim().toUpperCase();
@@ -211,21 +211,32 @@ export function validateCouponCode(
     return { valid: false, message: `Minimal belanja untuk kupon ini adalah ${minRp}`, discountAmount: 0, finalPrice: currentPrice };
   }
 
+  // Target kategori: 'all' (global) berlaku untuk kursus, produk, paket, dan skill.
+  const itemLabel =
+    itemType === 'course' ? 'kursus ini'
+    : itemType === 'bundle' ? 'paket produk ini'
+    : itemType === 'skill' ? 'AI Skill ini'
+    : 'produk ini';
   if (coupon.applicable_to === 'course' && itemType !== 'course') {
-    return { valid: false, message: 'Kupon ini khusus untuk Kursus Online, tidak dapat digunakan untuk produk ini', discountAmount: 0, finalPrice: currentPrice };
+    return { valid: false, message: `Kupon ini khusus untuk Kursus Online, tidak dapat digunakan untuk ${itemLabel}`, discountAmount: 0, finalPrice: currentPrice };
   }
-
   if (coupon.applicable_to === 'product' && itemType !== 'product') {
-    return { valid: false, message: 'Kupon ini khusus untuk Produk Digital, tidak dapat digunakan untuk kelas ini', discountAmount: 0, finalPrice: currentPrice };
+    return { valid: false, message: `Kupon ini khusus untuk Produk Digital, tidak dapat digunakan untuk ${itemLabel}`, discountAmount: 0, finalPrice: currentPrice };
+  }
+  if (coupon.applicable_to === 'bundle' && itemType !== 'bundle') {
+    return { valid: false, message: `Kupon ini khusus untuk Paket Produk, tidak dapat digunakan untuk ${itemLabel}`, discountAmount: 0, finalPrice: currentPrice };
+  }
+  if (coupon.applicable_to === 'skill' && itemType !== 'skill') {
+    return { valid: false, message: `Kupon ini khusus untuk AI Skill, tidak dapat digunakan untuk ${itemLabel}`, discountAmount: 0, finalPrice: currentPrice };
   }
 
   // Check specific item restriction
-  if (coupon.specific_item_id && itemId && coupon.specific_item_id !== itemId) {
-    const targetLabel = coupon.specific_item_name ? ` "${coupon.specific_item_name}"` : (coupon.applicable_to === 'course' ? ' kursus tertentu' : ' produk tertentu');
-    return { valid: false, message: `Kupon "${coupon.code}" hanya berlaku khusus untuk${targetLabel}`, discountAmount: 0, finalPrice: currentPrice };
+  if (coupon.specific_item_id && coupon.specific_item_id !== itemId) {
+    const targetLabel = coupon.specific_item_name ? ` "${coupon.specific_item_name}"` : (coupon.applicable_to === 'course' ? ' kursus tertentu' : coupon.applicable_to === 'bundle' ? ' paket produk tertentu' : ' produk tertentu');
+    return { valid: false, message: `Kupon "${coupon.code}" hanya berlaku khusus untuk${targetLabel}, tidak untuk ${itemLabel}`, discountAmount: 0, finalPrice: currentPrice };
   }
 
-  if (coupon.specific_item_ids && coupon.specific_item_ids.length > 0 && itemId && !coupon.specific_item_ids.includes(itemId)) {
+  if (coupon.specific_item_ids && coupon.specific_item_ids.length > 0 && (!itemId || !coupon.specific_item_ids.includes(itemId))) {
     const targetLabel = coupon.specific_item_name ? ` "${coupon.specific_item_name}"` : ' item tertentu pilihan';
     return { valid: false, message: `Kupon "${coupon.code}" tidak berlaku untuk item ini (khusus${targetLabel})`, discountAmount: 0, finalPrice: currentPrice };
   }
@@ -286,18 +297,29 @@ export function useCreateCoupon() {
         end_date: payload.end_date || null,
         applicable_to: payload.applicable_to || 'all',
         specific_item_id: payload.specific_item_id || null,
+        specific_item_name: payload.specific_item_name || null,
         is_active: payload.is_active,
       };
 
+      let syncWarning: string | null = null;
       try {
-        const { data, error } = await supabase
+        let { data, error } = await supabase
           .from('coupons' as any)
           .insert(dbPayload)
           .select()
           .maybeSingle();
 
+        // Kolom specific_item_name belum ada (migrasi belum dijalankan): coba tanpa kolom itu.
+        if (error && error.message?.includes('specific_item_name')) {
+          const { specific_item_name: _ignored, ...rest } = dbPayload;
+          ({ data, error } = await supabase.from('coupons' as any).insert(rest).select().maybeSingle());
+        }
+
         if (error) {
           console.warn('Could not save coupon to Supabase, keeping in local cache:', error);
+          syncWarning = payload.applicable_to === 'bundle'
+            ? 'Kupon tersimpan di browser ini saja. Jalankan SQL update_kupon_paket_produk.sql di Supabase agar kupon paket bisa dipakai pembeli.'
+            : 'Kupon tersimpan di browser ini saja, belum tersinkron ke database.';
         } else if (data) {
           newCoupon.id = (data as any).id;
           const currentList = getStoredCoupons();
@@ -307,14 +329,15 @@ export function useCreateCoupon() {
         console.warn('Supabase insert failed, keeping in local cache:', err);
       }
 
-      return newCoupon;
+      return { ...newCoupon, syncWarning } as Coupon & { syncWarning?: string | null };
     },
     onSuccess: (newCoupon) => {
       queryClient.setQueryData<Coupon[]>(['coupons'], (old = []) => {
         return [newCoupon, ...old.filter(c => c.code.trim().toUpperCase() !== newCoupon.code.trim().toUpperCase())];
       });
       queryClient.invalidateQueries({ queryKey: ['coupons'] });
-      toast.success('Kupon baru berhasil dibuat!');
+      if ((newCoupon as any).syncWarning) toast.warning((newCoupon as any).syncWarning);
+      else toast.success('Kupon baru berhasil dibuat!');
     },
     onError: (err: any) => {
       toast.error('Gagal membuat kupon: ' + err.message);
@@ -329,32 +352,47 @@ export function useUpdateCoupon() {
     mutationFn: async (payload: Partial<Coupon> & { id: string }) => {
       const updatePayload: Record<string, any> = { ...payload };
       if (updatePayload.code) updatePayload.code = updatePayload.code.trim().toUpperCase();
-      delete updatePayload.specific_item_name;
       delete updatePayload.specific_item_ids;
+      delete updatePayload.id;
+      delete updatePayload.created_at;
+      delete updatePayload.used_count;
 
+      let syncWarning: string | null = null;
       try {
-        const { error } = await supabase
+        let { error } = await supabase
           .from('coupons' as any)
           .update(updatePayload)
           .eq('id', payload.id);
 
-        if (error) console.warn('Supabase update failed:', error);
+        if (error && error.message?.includes('specific_item_name')) {
+          const { specific_item_name: _ignored, ...rest } = updatePayload;
+          ({ error } = await supabase.from('coupons' as any).update(rest).eq('id', payload.id));
+        }
+
+        if (error) {
+          console.warn('Supabase update failed:', error);
+          syncWarning = payload.applicable_to === 'bundle'
+            ? 'Perubahan tersimpan di browser ini saja. Jalankan SQL update_kupon_paket_produk.sql di Supabase agar kupon paket bisa dipakai pembeli.'
+            : 'Perubahan tersimpan di browser ini saja, belum tersinkron ke database.';
+        }
       } catch (e) {
         console.warn('Update error', e);
+        syncWarning = 'Perubahan tersimpan di browser ini saja, belum tersinkron ke database.';
       }
 
       const existing = getStoredCoupons();
       const updated = existing.map(c => (c.id === payload.id ? { ...c, ...payload, updated_at: new Date().toISOString() } : c));
       saveStoredCoupons(updated);
 
-      return payload;
+      return { ...payload, syncWarning };
     },
     onSuccess: (payload) => {
       queryClient.setQueryData<Coupon[]>(['coupons'], (old = []) => {
         return old.map(c => (c.id === payload.id ? { ...c, ...payload } : c));
       });
       queryClient.invalidateQueries({ queryKey: ['coupons'] });
-      toast.success('Kupon berhasil diperbarui!');
+      if ((payload as any).syncWarning) toast.warning((payload as any).syncWarning);
+      else toast.success('Kupon berhasil diperbarui!');
     },
     onError: (err: any) => {
       toast.error('Gagal memperbarui kupon: ' + err.message);

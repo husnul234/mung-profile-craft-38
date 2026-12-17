@@ -8,6 +8,7 @@ import {
 } from '@/hooks/useCoupons';
 import { useLmsCourses } from '@/hooks/useLms';
 import { useProducts } from '@/hooks/useProducts';
+import { useAdminPackages } from '@/hooks/usePackages';
 import { Coupon, DiscountType, CouponApplicableTo } from '@/types/orders';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,16 +42,19 @@ import {
   Info,
   GraduationCap,
   Package,
+  Boxes,
   Calculator,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-type CouponScope = 'all' | 'all_courses' | 'all_products' | 'specific_course' | 'specific_product';
+type CouponScope = 'all' | 'all_courses' | 'all_products' | 'all_packages' | 'specific_course' | 'specific_product' | 'specific_package';
 
 export default function AdminCoupons() {
   const { data: coupons = [], isLoading } = useCoupons();
   const { data: courses = [] } = useLmsCourses();
   const { data: products = [] } = useProducts();
+  const { packagesQuery } = useAdminPackages();
+  const packages = packagesQuery.data || [];
 
   const createCoupon = useCreateCoupon();
   const updateCoupon = useUpdateCoupon();
@@ -119,6 +123,8 @@ export default function AdminCoupons() {
       initialScope = c.specific_item_id ? 'specific_course' : 'all_courses';
     } else if (c.applicable_to === 'product') {
       initialScope = c.specific_item_id ? 'specific_product' : 'all_products';
+    } else if (c.applicable_to === 'bundle') {
+      initialScope = c.specific_item_id ? 'specific_package' : 'all_packages';
     }
 
     setFormData({
@@ -171,6 +177,10 @@ export default function AdminCoupons() {
       toast.error('Pilih produk digital target untuk kupon ini');
       return;
     }
+    if (formData.scope_type === 'specific_package' && !formData.specific_item_id) {
+      toast.error('Pilih paket produk target untuk kupon ini');
+      return;
+    }
 
     let applicable_to: CouponApplicableTo = 'all';
     let specific_item_id: string | null = null;
@@ -190,6 +200,13 @@ export default function AdminCoupons() {
       specific_item_id = formData.specific_item_id || null;
       const foundProduct = products.find(p => p.id === specific_item_id);
       specific_item_name = foundProduct ? foundProduct.title : (formData.specific_item_name || null);
+    } else if (formData.scope_type === 'all_packages') {
+      applicable_to = 'bundle';
+    } else if (formData.scope_type === 'specific_package') {
+      applicable_to = 'bundle';
+      specific_item_id = formData.specific_item_id || null;
+      const foundPackage = packages.find(p => p.id === specific_item_id);
+      specific_item_name = foundPackage ? foundPackage.title : (formData.specific_item_name || null);
     }
 
     const payload = {
@@ -230,6 +247,15 @@ export default function AdminCoupons() {
   const handleToggleActive = async (c: Coupon) => {
     await updateCoupon.mutateAsync({ id: c.id, is_active: !c.is_active });
   };
+
+  const targetTitleOf = (c: Coupon) =>
+    c.specific_item_name ||
+    (c.applicable_to === 'course'
+      ? courses.find(x => x.id === c.specific_item_id)?.title
+      : c.applicable_to === 'bundle'
+        ? packages.find(x => x.id === c.specific_item_id)?.title
+        : products.find(x => x.id === c.specific_item_id)?.title) ||
+    'Item Spesifik';
 
   // Filtered coupons
   const filteredCoupons = useMemo(() => {
@@ -279,8 +305,16 @@ export default function AdminCoupons() {
         price: p?.price ? Number(p.price) : 0,
       };
     }
+    if (formData.scope_type === 'specific_package' && formData.specific_item_id) {
+      const p = packages.find(item => item.id === formData.specific_item_id);
+      return {
+        type: 'bundle' as const,
+        title: p ? p.title : formData.specific_item_name || 'Paket Terpilih',
+        price: p?.price ? Number(p.price) : 0,
+      };
+    }
     return null;
-  }, [formData.scope_type, formData.specific_item_id, formData.specific_item_name, courses, products]);
+  }, [formData.scope_type, formData.specific_item_id, formData.specific_item_name, courses, products, packages]);
 
   // Live Simulation calculation
   const simulation = useMemo(() => {
@@ -346,7 +380,7 @@ CREATE TABLE IF NOT EXISTS public.coupons (
   used_count INTEGER NOT NULL DEFAULT 0,
   start_date TIMESTAMPTZ,
   end_date TIMESTAMPTZ,
-  applicable_to TEXT NOT NULL DEFAULT 'all' CHECK (applicable_to IN ('all', 'course', 'product')),
+  applicable_to TEXT NOT NULL DEFAULT 'all' CHECK (applicable_to IN ('all', 'course', 'product', 'bundle', 'skill')),
   specific_item_id UUID,
   specific_item_name TEXT,
   is_active BOOLEAN NOT NULL DEFAULT true,
@@ -392,6 +426,11 @@ ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_amount NUMERIC DEFAU
 -- Tambahkan kolom kupon spesifik item jika tabel kupon sudah ada sebelumnya
 ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS specific_item_id UUID;
 ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS specific_item_name TEXT;
+
+-- Izinkan target Paket Produk ('bundle') pada tabel yang sudah ada
+ALTER TABLE public.coupons DROP CONSTRAINT IF EXISTS coupons_applicable_to_check;
+ALTER TABLE public.coupons ADD CONSTRAINT coupons_applicable_to_check
+  CHECK (applicable_to IN ('all', 'course', 'product', 'bundle', 'skill'));
 
 -- Sample kupon default
 INSERT INTO public.coupons (code, name, discount_type, discount_value, min_purchase_amount, is_active)
@@ -534,12 +573,7 @@ ON CONFLICT (code) DO NOTHING;`;
                   const isPercentage = c.discount_type === 'percentage';
                   const hasLimit = typeof c.max_uses === 'number' && c.max_uses > 0;
                   const isQuotaFull = hasLimit && c.used_count >= c.max_uses!;
-                  const specificTitle =
-                    c.specific_item_name ||
-                    (c.applicable_to === 'course'
-                      ? courses.find(x => x.id === c.specific_item_id)?.title
-                      : products.find(x => x.id === c.specific_item_id)?.title) ||
-                    'Item Spesifik';
+                  const specificTitle = targetTitleOf(c);
 
                   return (
                     <div key={c.id} className="p-4 space-y-3">
@@ -598,15 +632,15 @@ ON CONFLICT (code) DO NOTHING;`;
                         <div className="min-w-0 flex-1">
                           {c.specific_item_id ? (
                             <div className="space-y-0.5">
-                              <Badge className={`text-[9px] gap-1 ${c.applicable_to === 'course' ? 'bg-primary/10 text-primary border-primary/20' : 'bg-blue-500/10 text-blue-600 border-blue-500/20'}`}>
-                                {c.applicable_to === 'course' ? <GraduationCap className="w-2.5 h-2.5" /> : <Package className="w-2.5 h-2.5" />}
-                                {c.applicable_to === 'course' ? 'Khusus Kursus' : 'Khusus Produk'}
+                              <Badge className={`text-[9px] gap-1 ${c.applicable_to === 'course' ? 'bg-primary/10 text-primary border-primary/20' : c.applicable_to === 'bundle' ? 'bg-violet-500/10 text-violet-600 border-violet-500/20' : 'bg-blue-500/10 text-blue-600 border-blue-500/20'}`}>
+                                {c.applicable_to === 'course' ? <GraduationCap className="w-2.5 h-2.5" /> : c.applicable_to === 'bundle' ? <Boxes className="w-2.5 h-2.5" /> : <Package className="w-2.5 h-2.5" />}
+                                {c.applicable_to === 'course' ? 'Khusus Kursus' : c.applicable_to === 'bundle' ? 'Khusus Paket' : 'Khusus Produk'}
                               </Badge>
                               <p className="text-[11px] text-foreground truncate font-medium">{specificTitle}</p>
                             </div>
                           ) : (
                             <Badge variant="secondary" className="text-[10px]">
-                              {c.applicable_to === 'course' ? 'Semua Kursus' : c.applicable_to === 'product' ? 'Semua Produk' : 'Semua Item (Global)'}
+                              {c.applicable_to === 'course' ? 'Semua Kursus' : c.applicable_to === 'product' ? 'Semua Produk' : c.applicable_to === 'bundle' ? 'Semua Paket Produk' : 'Semua Item (Global)'}
                             </Badge>
                           )}
                         </div>
@@ -706,7 +740,9 @@ ON CONFLICT (code) DO NOTHING;`;
                             const target =
                               c.applicable_to === 'course'
                                 ? courses.find(x => x.id === c.specific_item_id)
-                                : products.find(x => x.id === c.specific_item_id);
+                                : c.applicable_to === 'bundle'
+                                  ? packages.find(x => x.id === c.specific_item_id)
+                                  : products.find(x => x.id === c.specific_item_id);
                             if (!target || typeof target.price !== 'number') return null;
                             const base = target.price;
                             let cut = isPercentage ? Math.round((base * c.discount_value) / 100) : c.discount_value;
@@ -756,6 +792,10 @@ ON CONFLICT (code) DO NOTHING;`;
                                 <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] gap-1 font-bold">
                                   <GraduationCap className="w-3 h-3" /> Khusus 1 Kursus
                                 </Badge>
+                              ) : c.applicable_to === 'bundle' ? (
+                                <Badge className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20 text-[10px] gap-1 font-bold">
+                                  <Boxes className="w-3 h-3" /> Khusus 1 Paket Produk
+                                </Badge>
                               ) : (
                                 <Badge className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-[10px] gap-1 font-bold">
                                   <Package className="w-3 h-3" /> Khusus 1 Produk
@@ -763,19 +803,9 @@ ON CONFLICT (code) DO NOTHING;`;
                               )}
                               <div
                                 className="text-[11px] font-medium text-foreground truncate"
-                                title={
-                                  c.specific_item_name ||
-                                  (c.applicable_to === 'course'
-                                    ? courses.find(x => x.id === c.specific_item_id)?.title
-                                    : products.find(x => x.id === c.specific_item_id)?.title) ||
-                                  'Item Spesifik'
-                                }
+                                title={targetTitleOf(c)}
                               >
-                                {c.specific_item_name ||
-                                  (c.applicable_to === 'course'
-                                    ? courses.find(x => x.id === c.specific_item_id)?.title
-                                    : products.find(x => x.id === c.specific_item_id)?.title) ||
-                                  'Item Spesifik'}
+                                {targetTitleOf(c)}
                               </div>
                             </div>
                           ) : c.applicable_to === 'course' ? (
@@ -785,6 +815,10 @@ ON CONFLICT (code) DO NOTHING;`;
                           ) : c.applicable_to === 'product' ? (
                             <Badge variant="outline" className="text-[10px] gap-1 font-semibold border-blue-500/30 text-blue-600 dark:text-blue-400">
                               <Package className="w-3 h-3" /> Semua Produk Digital
+                            </Badge>
+                          ) : c.applicable_to === 'bundle' ? (
+                            <Badge variant="outline" className="text-[10px] gap-1 font-semibold border-violet-500/30 text-violet-600 dark:text-violet-400">
+                              <Boxes className="w-3 h-3" /> Semua Paket Produk
                             </Badge>
                           ) : (
                             <Badge variant="secondary" className="text-[10px] font-semibold">
@@ -847,8 +881,8 @@ ON CONFLICT (code) DO NOTHING;`;
           <div className="space-y-1 min-w-0">
             <span className="font-bold text-foreground block">Fitur Auto-Apply Kupon via Link Promosi:</span>
             <p className="leading-relaxed">
-              Anda dapat membagikan link checkout langsung dengan kupon otomatis terpasang tanpa pembeli perlu mengetik manual. Cukup tambahkan parameter <code>?coupon=KODEMU</code> pada URL kelas atau produk.
-              Contoh: <code className="bg-background px-1.5 py-0.5 rounded font-mono text-primary break-all inline-block mt-1">pakhusnul.id/checkout?type=course&amp;id=...&amp;coupon=HEMAT20</code>
+              Anda dapat membagikan link checkout langsung dengan kupon otomatis terpasang tanpa pembeli perlu mengetik manual. Cukup tambahkan parameter <code>?coupon=KODEMU</code> pada URL kelas, produk, atau paket produk.
+              Contoh paket: <code className="bg-background px-1.5 py-0.5 rounded font-mono text-primary break-all inline-block mt-1">pakhusnul.id/checkout?type=bundle&amp;slug=gaspro-web-app-builder&amp;coupon=HEMAT20</code>
             </p>
           </div>
         </div>
@@ -1074,7 +1108,7 @@ ON CONFLICT (code) DO NOTHING;`;
                   <span>Berlaku Untuk (Target Kupon) *</span>
                 </Label>
                 <p className="text-[11px] text-muted-foreground">
-                  Tentukan apakah kupon ini berlaku secara global, kategori tertentu, atau khusus 1 kelas / produk saja.
+                  Tentukan apakah kupon ini berlaku secara global (kursus, produk, dan paket), kategori tertentu, atau khusus 1 kelas / produk / paket saja.
                 </p>
               </div>
 
@@ -1090,6 +1124,9 @@ ON CONFLICT (code) DO NOTHING;`;
                   } else if (nextScope === 'specific_product' && products.length > 0) {
                     defaultId = products[0].id;
                     defaultName = products[0].title;
+                  } else if (nextScope === 'specific_package' && packages.length > 0) {
+                    defaultId = packages[0].id;
+                    defaultName = packages[0].title;
                   }
                   setFormData(prev => ({
                     ...prev,
@@ -1100,11 +1137,13 @@ ON CONFLICT (code) DO NOTHING;`;
                 }}
                 className="w-full h-10 px-3 rounded-xl border border-input bg-background text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="all">Semua Produk &amp; Kursus Online (Global)</option>
+                <option value="all">Semua Kursus, Produk &amp; Paket Produk (Global)</option>
                 <option value="all_courses">Semua Kursus Online (LMS)</option>
                 <option value="all_products">Semua Produk Digital</option>
+                <option value="all_packages">Semua Paket Produk</option>
                 <option value="specific_course">Khusus 1 Kursus Tertentu Saja</option>
                 <option value="specific_product">Khusus 1 Produk Tertentu Saja</option>
+                <option value="specific_package">Khusus 1 Paket Produk Tertentu Saja</option>
               </select>
 
               {/* Dropdown jika pilih specific_course */}
@@ -1171,6 +1210,43 @@ ON CONFLICT (code) DO NOTHING;`;
                   </select>
                   <p className="text-[11px] text-muted-foreground">
                     Kupon ini hanya bisa digunakan saat pembeli meng-checkout produk digital di atas.
+                  </p>
+                </div>
+              )}
+
+
+              {/* Dropdown jika pilih specific_package */}
+              {formData.scope_type === 'specific_package' && (
+                <div className="pt-2 space-y-1.5 animate-in fade-in-50 duration-200 border-t border-border/50">
+                  <Label className="text-xs font-bold flex items-center gap-1 text-primary">
+                    <Boxes className="w-3.5 h-3.5" />
+                    <span>Pilih Paket Produk Target *</span>
+                  </Label>
+                  <select
+                    value={formData.specific_item_id}
+                    onChange={e => {
+                      const pId = e.target.value;
+                      const found = packages.find(p => p.id === pId);
+                      setFormData(prev => ({
+                        ...prev,
+                        specific_item_id: pId,
+                        specific_item_name: found ? found.title : '',
+                      }));
+                    }}
+                    className="w-full h-10 px-3 rounded-xl border border-primary/40 bg-background text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    required
+                  >
+                    <option value="">-- Pilih Paket Produk --</option>
+                    {packages.map(pkg => (
+                      <option key={pkg.id} value={pkg.id}>
+                        {pkg.title} ({formatRupiah(pkg.price)}){pkg.is_active ? '' : ' — Draft'}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-muted-foreground">
+                    {packages.length === 0
+                      ? 'Belum ada paket produk. Buat dulu di menu Paket Produk.'
+                      : 'Kupon ini hanya bisa digunakan saat pembeli meng-checkout paket produk di atas.'}
                   </p>
                 </div>
               )}

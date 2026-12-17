@@ -120,6 +120,10 @@ export default function Checkout() {
         setAppliedCoupon(result.coupon || null);
         setCouponDiscount(result.discountAmount);
         setCouponSuccess(result.message || null);
+        setCouponError(null);
+      } else {
+        // Kupon dari URL yang tidak berlaku: beri tahu pembeli, jangan diam-diam tanpa diskon.
+        setCouponError(result.message || 'Kupon tidak dapat digunakan untuk item ini');
       }
     }
   }, [searchParams, coupons, item, appliedCoupon]);
@@ -328,6 +332,26 @@ export default function Checkout() {
       return;
     }
 
+    // Validasi ulang kupon tepat sebelum order dibuat (harga dari data item terbaca,
+    // bukan dari URL), supaya diskon yang tersimpan selalu cocok dengan kuponnya.
+    let orderCouponCode: string | undefined = appliedCoupon?.code;
+    let orderDiscount = couponDiscount;
+    let orderPrice = finalPriceAfterCoupon;
+    if (appliedCoupon) {
+      const recheck = validateCouponCode(coupons, appliedCoupon.code, item.price, item.type, item.id);
+      if (!recheck.valid) {
+        setAppliedCoupon(null);
+        setCouponDiscount(0);
+        setCouponSuccess(null);
+        setCouponError(recheck.message || 'Kupon tidak lagi dapat digunakan');
+        toast.error(recheck.message || 'Kupon tidak lagi dapat digunakan');
+        return;
+      }
+      orderCouponCode = recheck.coupon?.code;
+      orderDiscount = recheck.discountAmount;
+      orderPrice = recheck.finalPrice;
+    }
+
     try {
       const order = await createOrder({
         buyer_name: formData.name,
@@ -338,9 +362,9 @@ export default function Checkout() {
         item_title: item.title,
         item_image_url: item.image_url,
         original_price: originalPrice,
-        price: finalPriceAfterCoupon,
-        coupon_code: appliedCoupon?.code,
-        discount_amount: couponDiscount,
+        price: orderPrice,
+        coupon_code: orderCouponCode,
+        discount_amount: orderDiscount,
         payment_method: 'manual_transfer',
         notes: formData.notes,
         affiliate_code: affiliateCode || undefined,
