@@ -1,0 +1,584 @@
+import React, { useMemo, useState } from 'react';
+import { AdminLayout } from '@/components/admin/AdminLayout';
+import {
+  useAdminPackages, useAdminPackageItems, useAdminPackageOwners,
+  slugifyPackage, formatRupiah,
+  type PackageProduct, type PackageItem, type PackageItemType,
+} from '@/hooks/usePackages';
+import { useAiSkills } from '@/hooks/useAiSkills';
+import { useAdminMembersWithEmail, matchMemberQuery } from '@/hooks/useAdminMembersWithEmail';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Package, Plus, Pencil, Trash2, ArrowLeft, ArrowUp, ArrowDown,
+  Users, ListOrdered, KeyRound, ExternalLink, Copy,
+} from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+const ITEM_TYPES: { value: PackageItemType; label: string }[] = [
+  { value: 'ai_skill', label: 'AI Skill' },
+  { value: 'file', label: 'File Unduhan' },
+  { value: 'link', label: 'Tautan' },
+  { value: 'video', label: 'Video' },
+  { value: 'text', label: 'Teks Panduan' },
+  { value: 'license', label: 'Slot Lisensi' },
+];
+
+const emptyPackageForm = {
+  title: '', slug: '', description: '', image_url: '',
+  price: '0', original_price: '', has_license: false, is_active: true, order_index: '0',
+};
+
+const emptyItemForm = {
+  item_type: 'ai_skill' as PackageItemType,
+  ai_skill_id: '', title: '', description: '', url: '', content: '', step_label: '',
+};
+
+const AdminPackages = () => {
+  const { packagesQuery, createPackage, updatePackage, deletePackage } = useAdminPackages();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pkgDialog, setPkgDialog] = useState(false);
+  const [editingPkg, setEditingPkg] = useState<PackageProduct | null>(null);
+  const [pkgForm, setPkgForm] = useState(emptyPackageForm);
+
+  const packages = packagesQuery.data || [];
+  const selected = packages.find((p) => p.id === selectedId) || null;
+
+  const openCreate = () => {
+    setEditingPkg(null);
+    setPkgForm(emptyPackageForm);
+    setPkgDialog(true);
+  };
+
+  const openEdit = (pkg: PackageProduct) => {
+    setEditingPkg(pkg);
+    setPkgForm({
+      title: pkg.title,
+      slug: pkg.slug,
+      description: pkg.description || '',
+      image_url: pkg.image_url || '',
+      price: String(pkg.price ?? 0),
+      original_price: pkg.original_price ? String(pkg.original_price) : '',
+      has_license: pkg.has_license,
+      is_active: pkg.is_active,
+      order_index: String(pkg.order_index ?? 0),
+    });
+    setPkgDialog(true);
+  };
+
+  const submitPackage = () => {
+    const payload = {
+      title: pkgForm.title.trim(),
+      slug: slugifyPackage(pkgForm.slug || pkgForm.title),
+      description: pkgForm.description.trim() || null,
+      image_url: pkgForm.image_url.trim() || null,
+      price: Number(pkgForm.price) || 0,
+      original_price: pkgForm.original_price ? Number(pkgForm.original_price) : null,
+      has_license: pkgForm.has_license,
+      is_active: pkgForm.is_active,
+      order_index: Number(pkgForm.order_index) || 0,
+    };
+    if (!payload.title || !payload.slug) return;
+    if (editingPkg) {
+      updatePackage.mutate({ id: editingPkg.id, ...payload }, { onSuccess: () => setPkgDialog(false) });
+    } else {
+      createPackage.mutate(payload, {
+        onSuccess: (created) => { setPkgDialog(false); setSelectedId(created.id); },
+      });
+    }
+  };
+
+  return (
+    <AdminLayout title="Paket Produk">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold flex items-center gap-2">
+              <Package className="w-5 h-5" /> Paket Produk
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Paket berisi skill, file, video, panduan, dan lisensi. Pembeli membukanya di menu Paket Saya.
+            </p>
+          </div>
+          <Button onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Buat Paket</Button>
+        </div>
+
+        {packagesQuery.isLoading && <Skeleton className="h-48 w-full" />}
+        {packagesQuery.error && (
+          <div className="border rounded-xl p-4 text-sm">
+            Gagal memuat paket. Pastikan migrasi <code>create_packages.sql</code> sudah dijalankan di Supabase.
+          </div>
+        )}
+
+        {!selected && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {packages.map((pkg) => (
+              <div key={pkg.id} className="border rounded-xl overflow-hidden bg-card">
+                {pkg.image_url
+                  ? <img src={pkg.image_url} alt={pkg.title} className="h-32 w-full object-cover" />
+                  : <div className="h-32 bg-muted flex items-center justify-center"><Package className="w-8 h-8 text-muted-foreground" /></div>}
+                <div className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="font-semibold leading-snug">{pkg.title}</h2>
+                    <Badge variant={pkg.is_active ? 'default' : 'secondary'}>
+                      {pkg.is_active ? 'Aktif' : 'Nonaktif'}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">/paket/{pkg.slug}</p>
+                  <p className="text-sm font-medium">
+                    {formatRupiah(pkg.price)}
+                    {pkg.original_price && pkg.original_price > pkg.price && (
+                      <span className="text-muted-foreground line-through ml-2">{formatRupiah(pkg.original_price)}</span>
+                    )}
+                  </p>
+                  {pkg.has_license && (
+                    <Badge variant="outline"><KeyRound className="w-3.5 h-3.5 mr-1" /> Ada Lisensi</Badge>
+                  )}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button size="sm" onClick={() => setSelectedId(pkg.id)}>Kelola Isi & Pemilik</Button>
+                    <Button size="sm" variant="outline" onClick={() => openEdit(pkg)}>
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      size="sm" variant="outline"
+                      onClick={() => {
+                        if (confirm(`Hapus paket "${pkg.title}"? Akses semua pemilik ikut terhapus.`)) {
+                          deletePackage.mutate(pkg.id);
+                        }
+                      }}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                    <Button asChild size="sm" variant="ghost">
+                      <a href={`/paket/${pkg.slug}`} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="w-4 h-4 mr-1" /> Halaman Jualan
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+            {!packagesQuery.isLoading && packages.length === 0 && (
+              <div className="border rounded-xl p-8 text-center text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
+                Belum ada paket. Klik Buat Paket untuk membuat paket pertama, misalnya GASPro Web App Builder.
+              </div>
+            )}
+          </div>
+        )}
+
+        {selected && (
+          <PackageDetail
+            pkg={selected}
+            onBack={() => setSelectedId(null)}
+            onEdit={() => openEdit(selected)}
+          />
+        )}
+      </div>
+
+      <Dialog open={pkgDialog} onOpenChange={setPkgDialog}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingPkg ? 'Edit Paket' : 'Buat Paket Baru'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label>Judul Paket</Label>
+              <Input
+                value={pkgForm.title}
+                onChange={(e) => setPkgForm({ ...pkgForm, title: e.target.value })}
+                placeholder="GASPro Web App Builder"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Slug (alamat halaman jualan)</Label>
+              <Input
+                value={pkgForm.slug}
+                onChange={(e) => setPkgForm({ ...pkgForm, slug: e.target.value })}
+                placeholder={slugifyPackage(pkgForm.title) || 'gaspro-web-app-builder'}
+              />
+              <p className="text-xs text-muted-foreground">pakhusnul.id/paket/{slugifyPackage(pkgForm.slug || pkgForm.title) || '...'}</p>
+            </div>
+            <div className="space-y-1">
+              <Label>Deskripsi</Label>
+              <Textarea
+                value={pkgForm.description}
+                onChange={(e) => setPkgForm({ ...pkgForm, description: e.target.value })}
+                placeholder="Ide aplikasi jadi website online dalam 5 langkah..."
+                rows={3}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>URL Gambar</Label>
+              <Input
+                value={pkgForm.image_url}
+                onChange={(e) => setPkgForm({ ...pkgForm, image_url: e.target.value })}
+                placeholder="https://..."
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Harga (Rp)</Label>
+                <Input type="number" value={pkgForm.price}
+                  onChange={(e) => setPkgForm({ ...pkgForm, price: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label>Harga Coret (Rp)</Label>
+                <Input type="number" value={pkgForm.original_price}
+                  onChange={(e) => setPkgForm({ ...pkgForm, original_price: e.target.value })} />
+              </div>
+            </div>
+            <div className="flex items-center justify-between border rounded-lg p-3">
+              <div>
+                <p className="text-sm font-medium">Termasuk Kunci Lisensi</p>
+                <p className="text-xs text-muted-foreground">Pembeli otomatis mendapat kunci GSP-xxxx untuk ekstensi.</p>
+              </div>
+              <Switch checked={pkgForm.has_license}
+                onCheckedChange={(v) => setPkgForm({ ...pkgForm, has_license: v })} />
+            </div>
+            <div className="flex items-center justify-between border rounded-lg p-3">
+              <div>
+                <p className="text-sm font-medium">Paket Aktif</p>
+                <p className="text-xs text-muted-foreground">Nonaktif menyembunyikan halaman jualan dan isi paket.</p>
+              </div>
+              <Switch checked={pkgForm.is_active}
+                onCheckedChange={(v) => setPkgForm({ ...pkgForm, is_active: v })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPkgDialog(false)}>Batal</Button>
+            <Button onClick={submitPackage} disabled={!pkgForm.title.trim() || createPackage.isPending || updatePackage.isPending}>
+              {editingPkg ? 'Simpan Perubahan' : 'Buat Paket'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AdminLayout>
+  );
+};
+
+function PackageDetail({ pkg, onBack, onEdit }: { pkg: PackageProduct; onBack: () => void; onEdit: () => void }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          <ArrowLeft className="w-4 h-4 mr-1" /> Semua Paket
+        </Button>
+        <h2 className="text-lg font-bold">{pkg.title}</h2>
+        <Badge variant={pkg.is_active ? 'default' : 'secondary'}>{pkg.is_active ? 'Aktif' : 'Nonaktif'}</Badge>
+        <Button size="sm" variant="outline" onClick={onEdit}><Pencil className="w-4 h-4 mr-1" /> Edit Paket</Button>
+      </div>
+
+      <Tabs defaultValue="items">
+        <TabsList>
+          <TabsTrigger value="items"><ListOrdered className="w-4 h-4 mr-1" /> Isi Paket</TabsTrigger>
+          <TabsTrigger value="owners"><Users className="w-4 h-4 mr-1" /> Pemilik Paket</TabsTrigger>
+        </TabsList>
+        <TabsContent value="items"><PackageItemsEditor pkg={pkg} /></TabsContent>
+        <TabsContent value="owners"><PackageOwnersEditor pkg={pkg} /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
+  const { itemsQuery, createItem, updateItem, deleteItem } = useAdminPackageItems(pkg.id);
+  const { data: skills } = useAiSkills();
+  const [dialog, setDialog] = useState(false);
+  const [editing, setEditing] = useState<PackageItem | null>(null);
+  const [form, setForm] = useState(emptyItemForm);
+  const items = itemsQuery.data || [];
+
+  const openCreate = () => { setEditing(null); setForm(emptyItemForm); setDialog(true); };
+  const openEdit = (item: PackageItem) => {
+    setEditing(item);
+    setForm({
+      item_type: item.item_type,
+      ai_skill_id: item.ai_skill_id || '',
+      title: item.title,
+      description: item.description || '',
+      url: item.url || '',
+      content: item.content || '',
+      step_label: item.step_label || '',
+    });
+    setDialog(true);
+  };
+
+  const submit = () => {
+    const skillTitle = skills?.find((s) => s.id === form.ai_skill_id)?.title;
+    const payload = {
+      package_id: pkg.id,
+      item_type: form.item_type,
+      ai_skill_id: form.item_type === 'ai_skill' ? (form.ai_skill_id || null) : null,
+      title: form.title.trim() || skillTitle || 'Tanpa Judul',
+      description: form.description.trim() || null,
+      url: form.url.trim() || null,
+      content: form.content.trim() || null,
+      step_label: form.step_label.trim() || null,
+      order_index: editing ? editing.order_index : items.length,
+    };
+    if (editing) {
+      updateItem.mutate({ id: editing.id, ...payload }, { onSuccess: () => setDialog(false) });
+    } else {
+      createItem.mutate(payload, { onSuccess: () => setDialog(false) });
+    }
+  };
+
+  const move = (index: number, dir: -1 | 1) => {
+    const target = items[index + dir];
+    const current = items[index];
+    if (!target || !current) return;
+    updateItem.mutate({ id: current.id, order_index: target.order_index });
+    updateItem.mutate({ id: target.id, order_index: current.order_index });
+  };
+
+  return (
+    <div className="space-y-3 pt-2">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">
+          Urutan tampil di Paket Saya mengikuti urutan di sini. Beri label langkah, mis. “Langkah 1”.
+        </p>
+        <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Isi</Button>
+      </div>
+
+      {itemsQuery.isLoading && <Skeleton className="h-32 w-full" />}
+      {items.map((item, i) => (
+        <div key={item.id} className="border rounded-xl p-3 flex items-center gap-3 bg-card">
+          <div className="flex flex-col">
+            <Button size="icon" variant="ghost" className="h-6 w-6" disabled={i === 0} onClick={() => move(i, -1)}>
+              <ArrowUp className="w-4 h-4" />
+            </Button>
+            <Button size="icon" variant="ghost" className="h-6 w-6" disabled={i === items.length - 1} onClick={() => move(i, 1)}>
+              <ArrowDown className="w-4 h-4" />
+            </Button>
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              {item.step_label && <Badge>{item.step_label}</Badge>}
+              <Badge variant="outline">{ITEM_TYPES.find((t) => t.value === item.item_type)?.label}</Badge>
+              <span className="font-medium truncate">{item.title}</span>
+            </div>
+            {item.description && <p className="text-xs text-muted-foreground truncate">{item.description}</p>}
+          </div>
+          <Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="w-4 h-4" /></Button>
+          <Button
+            size="sm" variant="outline"
+            onClick={() => { if (confirm(`Hapus "${item.title}" dari paket?`)) deleteItem.mutate(item.id); }}
+          >
+            <Trash2 className="w-4 h-4 text-destructive" />
+          </Button>
+        </div>
+      ))}
+      {!itemsQuery.isLoading && items.length === 0 && (
+        <div className="border rounded-xl p-6 text-center text-sm text-muted-foreground">
+          Paket ini belum ada isinya. Tambahkan skill pertama sebagai Langkah 1.
+        </div>
+      )}
+
+      <Dialog open={dialog} onOpenChange={setDialog}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Edit Isi Paket' : 'Tambah Isi Paket'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Tipe Isi</Label>
+                <Select
+                  value={form.item_type}
+                  onValueChange={(v) => setForm({ ...form, item_type: v as PackageItemType })}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {ITEM_TYPES.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Label Langkah</Label>
+                <Input value={form.step_label}
+                  onChange={(e) => setForm({ ...form, step_label: e.target.value })}
+                  placeholder="Langkah 1" />
+              </div>
+            </div>
+
+            {form.item_type === 'ai_skill' && (
+              <div className="space-y-1">
+                <Label>Pilih AI Skill</Label>
+                <Select value={form.ai_skill_id} onValueChange={(v) => setForm({ ...form, ai_skill_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Pilih skill..." /></SelectTrigger>
+                  <SelectContent>
+                    {(skills || []).map((s) => (
+                      <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Isi skill diambil dari menu AI Skills. Pembeli mengunduhnya sebagai file .md.
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <Label>Judul Tampil</Label>
+              <Input value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="Skill Spesifikasi Web" />
+            </div>
+            <div className="space-y-1">
+              <Label>Deskripsi Singkat</Label>
+              <Textarea value={form.description} rows={2}
+                onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            </div>
+
+            {(form.item_type === 'file' || form.item_type === 'link' || form.item_type === 'video') && (
+              <div className="space-y-1">
+                <Label>URL</Label>
+                <Input value={form.url}
+                  onChange={(e) => setForm({ ...form, url: e.target.value })}
+                  placeholder="https://..." />
+              </div>
+            )}
+
+            {(form.item_type === 'text' || form.item_type === 'license') && (
+              <div className="space-y-1">
+                <Label>{form.item_type === 'license' ? 'Petunjuk Aktivasi' : 'Isi Panduan'}</Label>
+                <Textarea value={form.content} rows={6}
+                  onChange={(e) => setForm({ ...form, content: e.target.value })}
+                  placeholder={form.item_type === 'license'
+                    ? 'Cara memasang ekstensi dan menempel kunci lisensi...'
+                    : 'Tulis panduan langkah demi langkah di sini...'} />
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialog(false)}>Batal</Button>
+            <Button onClick={submit} disabled={createItem.isPending || updateItem.isPending}>
+              {editing ? 'Simpan' : 'Tambah'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function PackageOwnersEditor({ pkg }: { pkg: PackageProduct }) {
+  const { ownersQuery, grantAccess, revokeAccess } = useAdminPackageOwners(pkg.id);
+  const { data: members } = useAdminMembersWithEmail();
+  const { toast } = useToast();
+  const [search, setSearch] = useState('');
+  const [selectedMember, setSelectedMember] = useState('');
+
+  const owners = ownersQuery.data || [];
+  const ownerUserIds = useMemo(() => new Set(owners.map((o) => o.user_id)), [owners]);
+  const candidates = useMemo(
+    () => (members || [])
+      .filter((m) => !ownerUserIds.has(m.user_id))
+      .filter((m) => !search || matchMemberQuery(m, search))
+      .slice(0, 50),
+    [members, ownerUserIds, search],
+  );
+
+  const grant = () => {
+    const member = (members || []).find((m) => m.member_id === selectedMember);
+    if (!member) return;
+    grantAccess.mutate(
+      { package_id: pkg.id, user_id: member.user_id, member_profile_id: member.member_id },
+      { onSuccess: () => { setSelectedMember(''); setSearch(''); } },
+    );
+  };
+
+  return (
+    <div className="space-y-4 pt-2">
+      <div className="border rounded-xl p-4 space-y-3 bg-card">
+        <h3 className="font-medium">Beri Akses Manual</h3>
+        <p className="text-xs text-muted-foreground">
+          Untuk pembeli dari luar checkout pakhusnul.id, misalnya Lynk. Pembeli lewat checkout
+          otomatis mendapat akses saat pembayaran lunas.
+        </p>
+        <Input placeholder="Cari nama, email, atau WhatsApp member..."
+          value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Select value={selectedMember} onValueChange={setSelectedMember}>
+            <SelectTrigger className="flex-1"><SelectValue placeholder="Pilih member..." /></SelectTrigger>
+            <SelectContent>
+              {candidates.map((m) => (
+                <SelectItem key={m.member_id} value={m.member_id}>
+                  {m.full_name || 'Tanpa nama'} — {m.email || m.whatsapp || ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button onClick={grant} disabled={!selectedMember || grantAccess.isPending}>
+            Beri Akses
+          </Button>
+        </div>
+      </div>
+
+      {ownersQuery.isLoading && <Skeleton className="h-32 w-full" />}
+      <div className="space-y-2">
+        {owners.map((owner) => (
+          <div key={owner.id} className="border rounded-xl p-3 flex flex-wrap items-center gap-3 bg-card">
+            <div className="flex-1 min-w-[180px]">
+              <p className="font-medium">{owner.full_name || 'Member'}</p>
+              <p className="text-xs text-muted-foreground">
+                {owner.whatsapp || ''} · sumber: {owner.source} ·
+                sejak {new Date(owner.granted_at).toLocaleDateString('id-ID')}
+                {owner.expires_at && ` · berakhir ${new Date(owner.expires_at).toLocaleDateString('id-ID')}`}
+              </p>
+              {owner.license_key && (
+                <p className="text-xs font-mono mt-1 flex items-center gap-2">
+                  <KeyRound className="w-3.5 h-3.5" /> {owner.license_key}
+                  <Badge variant={owner.license_status === 'active' ? 'secondary' : 'destructive'}>
+                    {owner.license_status}
+                  </Badge>
+                  <button
+                    type="button"
+                    className="text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      navigator.clipboard.writeText(owner.license_key!);
+                      toast({ title: 'Kunci lisensi disalin' });
+                    }}
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                </p>
+              )}
+            </div>
+            <Button
+              size="sm" variant="outline"
+              onClick={() => {
+                if (confirm('Cabut akses member ini? Kunci lisensinya ikut terhapus.')) {
+                  revokeAccess.mutate(owner.id);
+                }
+              }}
+            >
+              Cabut Akses
+            </Button>
+          </div>
+        ))}
+        {!ownersQuery.isLoading && owners.length === 0 && (
+          <div className="border rounded-xl p-6 text-center text-sm text-muted-foreground">
+            Belum ada pemilik paket ini.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default AdminPackages;

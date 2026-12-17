@@ -19,6 +19,7 @@ const groups = [
     label: 'Menu Utama',
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, path: '/member/dashboard' },
+      { label: 'Paket Saya', icon: Package, path: '/member/packages' },
       { label: 'Kursus Saya', icon: GraduationCap, path: '/member/lms' },
       { label: 'Materi Promosi', icon: Package, path: '/member/promo-materials' },
       { label: 'Sesi Privat', icon: GraduationCap, path: '/member/private-class' },
@@ -56,7 +57,7 @@ function MemberSidebar({ isAdmin }: { isAdmin: boolean }) {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
   const location = useLocation();
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + '/');
 
   return (
     <Sidebar collapsible="icon">

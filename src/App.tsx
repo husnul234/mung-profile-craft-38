@@ -58,6 +58,10 @@ import AdminAffiliateContests from "./pages/AdminAffiliateContests";
 import AllProducts from "./pages/AllProducts";
 import MemberBonus from "./pages/MemberBonus";
 import AdminBonuses from "./pages/AdminBonuses";
+import AdminPackages from "./pages/AdminPackages";
+import MemberPackages from "./pages/MemberPackages";
+import MemberPackageDetail from "./pages/MemberPackageDetail";
+import PublicPackage from "./pages/PublicPackage";
 import AdminPrivateClasses from "./pages/AdminPrivateClasses";
 import MemberPrivateClass from "./pages/MemberPrivateClass";
 import AdminAffiliateExternalLinks from "./pages/AdminAffiliateExternalLinks";
@@ -131,6 +135,7 @@ const App = () => (
               <Route path="/admin/gemini-api-keys" element={<AdminRoute><AdminGeminiApiKeys /></AdminRoute>} />
               <Route path="/admin/auto-prompt-topics" element={<AdminRoute><AdminAutoPromptTopics /></AdminRoute>} />
               <Route path="/admin/bonuses" element={<AdminRoute><AdminBonuses /></AdminRoute>} />
+              <Route path="/admin/packages" element={<AdminRoute><AdminPackages /></AdminRoute>} />
               <Route path="/admin/private-classes" element={<AdminRoute><AdminPrivateClasses /></AdminRoute>} />
               <Route path="/admin/private-class-schedule" element={<Navigate to="/admin/private-classes" replace />} />
               <Route path="/admin/private-class-students" element={<Navigate to="/admin/private-classes" replace />} />
@@ -161,6 +166,7 @@ const App = () => (
               <Route path="/portfolio/:slug" element={<PortfolioDetail />} />
               <Route path="/kelas" element={<PublicCourses />} />
               <Route path="/kelas/:courseId" element={<PublicCourseDetail />} />
+              <Route path="/paket/:slug" element={<PublicPackage />} />
               <Route path="/courses" element={<Navigate to="/kelas" replace />} />
               <Route path="/lms" element={<Navigate to="/kelas" replace />} />
               <Route path="/lms/login" element={<Navigate to="/member/login" replace />} />
@@ -179,6 +185,8 @@ const App = () => (
               <Route path="/member/material/:id" element={<MemberRoute><MemberMaterialDetail /></MemberRoute>} />
               <Route path="/member/affiliate" element={<MemberRoute><MemberAffiliate /></MemberRoute>} />
               <Route path="/member/bonus" element={<MemberRoute><MemberBonus /></MemberRoute>} />
+              <Route path="/member/packages" element={<MemberRoute><MemberPackages /></MemberRoute>} />
+              <Route path="/member/packages/:id" element={<MemberRoute><MemberPackageDetail /></MemberRoute>} />
               <Route path="/member/private-class" element={<MemberRoute><MemberPrivateClass /></MemberRoute>} />
               <Route path="/member/lms" element={<MemberRoute><MemberLms /></MemberRoute>} />
               <Route path="/member/lms/:courseId" element={<MemberRoute><MemberLmsLesson /></MemberRoute>} />

@@ -38,7 +38,7 @@ import { toast } from 'sonner';
 interface CheckoutItem {
   id: string;
   title: string;
-  type: 'course' | 'product' | 'skill';
+  type: 'course' | 'product' | 'skill' | 'bundle';
   description?: string | null;
   image_url?: string | null;
   price: number;
@@ -56,7 +56,7 @@ export default function Checkout() {
 
   // URL parameters
   const itemId = searchParams.get('id') || searchParams.get('course_id') || searchParams.get('product_id');
-  const itemType = (searchParams.get('type') || (searchParams.get('course_id') ? 'course' : 'product')) as 'course' | 'product' | 'skill';
+  const itemType = (searchParams.get('type') || (searchParams.get('course_id') ? 'course' : 'product')) as 'course' | 'product' | 'skill' | 'bundle';
   const slugParam = searchParams.get('slug');
 
   // Affiliate code tracking (from URL or localStorage)
@@ -181,6 +181,29 @@ export default function Checkout() {
               image_url: skillData.image_url,
               price: Number(skillData.price || 0),
               original_price: skillData.original_price ? Number(skillData.original_price) : null,
+            });
+            setLoading(false);
+            return;
+          }
+        }
+
+        // Try Bundle (Paket Produk)
+        if (itemType === 'bundle' && (itemId || slugParam)) {
+          let pkgQuery = (supabase as any).from('packages').select('*').eq('is_active', true);
+          if (itemId) pkgQuery = pkgQuery.eq('id', itemId);
+          else pkgQuery = pkgQuery.eq('slug', slugParam);
+          const { data: pkgData } = await pkgQuery.maybeSingle();
+
+          if (pkgData) {
+            setItem({
+              id: pkgData.id,
+              title: pkgData.title,
+              type: 'bundle',
+              description: pkgData.description,
+              image_url: pkgData.image_url,
+              price: Number(pkgData.price || 0),
+              original_price: pkgData.original_price ? Number(pkgData.original_price) : null,
+              slug: pkgData.slug,
             });
             setLoading(false);
             return;
@@ -518,12 +541,14 @@ export default function Checkout() {
                   <Link to={
                     completedOrder.item_type === 'skill'
                       ? `/ai-skill/${completedOrder.item_id}`
+                      : completedOrder.item_type === 'bundle'
+                      ? `/member/packages/${completedOrder.item_id}`
                       : completedOrder.item_type === 'course'
                       ? `/member/lms/${item?.slug || completedOrder.item_id}`
                       : '/member/dashboard'
                   }>
                     {completedOrder.item_type === 'skill' ? <Bot className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
-                    <span>{completedOrder.item_type === 'skill' ? 'Buka AI Skill Sekarang' : 'Mulai Akses Materi Sekarang'}</span>
+                    <span>{completedOrder.item_type === 'skill' ? 'Buka AI Skill Sekarang' : completedOrder.item_type === 'bundle' ? 'Buka Paket Saya' : 'Mulai Akses Materi Sekarang'}</span>
                   </Link>
                 </Button>
               ) : (
@@ -540,8 +565,8 @@ export default function Checkout() {
               )}
 
               <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground pt-2">
-                <Link to={completedOrder.item_type === 'skill' ? "/ai-skills" : "/kelas"} className="hover:text-foreground transition-colors">
-                  &larr; {completedOrder.item_type === 'skill' ? 'Lihat AI Skills Lainnya' : 'Lihat Kursus Lainnya'}
+                <Link to={completedOrder.item_type === 'skill' ? "/ai-skills" : completedOrder.item_type === 'bundle' ? "/products" : "/kelas"} className="hover:text-foreground transition-colors">
+                  &larr; {completedOrder.item_type === 'skill' ? 'Lihat AI Skills Lainnya' : completedOrder.item_type === 'bundle' ? 'Lihat Produk Lainnya' : 'Lihat Kursus Lainnya'}
                 </Link>
                 <span>&bull;</span>
                 <Link to="/member/dashboard" className="hover:text-foreground transition-colors">
@@ -732,7 +757,7 @@ export default function Checkout() {
 
                 <div className="space-y-1 min-w-0 flex-1">
                   <Badge variant="secondary" className="text-[10px] font-semibold py-0">
-                    {item.type === 'course' ? 'Kursus Online LMS' : 'Produk Digital'}
+                    {item.type === 'course' ? 'Kursus Online LMS' : item.type === 'bundle' ? 'Paket Digital' : item.type === 'skill' ? 'AI Skill' : 'Produk Digital'}
                   </Badge>
                   <h3 className="font-bold text-xs sm:text-sm text-foreground line-clamp-2 leading-snug">
                     {item.title}

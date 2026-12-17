@@ -322,7 +322,7 @@ export function useCreateOrder() {
       buyer_name: string;
       buyer_email: string;
       buyer_whatsapp: string;
-      item_type: 'course' | 'product' | 'skill';
+      item_type: 'course' | 'product' | 'skill' | 'bundle';
       item_id: string;
       item_title: string;
       item_image_url?: string | null;

@@ -1,0 +1,373 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+export type PackageItemType = 'ai_skill' | 'file' | 'link' | 'video' | 'text' | 'license';
+
+export interface PackageProduct {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  image_url: string | null;
+  price: number;
+  original_price: number | null;
+  has_license: boolean;
+  is_active: boolean;
+  order_index: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PackageItem {
+  id: string;
+  package_id: string;
+  item_type: PackageItemType;
+  ai_skill_id: string | null;
+  title: string;
+  description: string | null;
+  url: string | null;
+  content: string | null;
+  step_label: string | null;
+  order_index: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PackageMember {
+  id: string;
+  package_id: string;
+  user_id: string;
+  member_profile_id: string | null;
+  source: 'order' | 'manual' | 'tier';
+  order_id: string | null;
+  granted_at: string;
+  expires_at: string | null;
+  created_at: string;
+  packages?: PackageProduct | null;
+}
+
+export interface LicenseKey {
+  id: string;
+  package_member_id: string;
+  license_key: string;
+  status: 'active' | 'revoked';
+  max_devices: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MyPackage {
+  membership: PackageMember;
+  pkg: PackageProduct;
+  itemCount: number;
+}
+
+export function slugifyPackage(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+}
+
+export function formatRupiah(value: number | null | undefined): string {
+  return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+}
+
+/** Paket yang dimiliki member yang sedang login. */
+export function useMyPackages() {
+  return useQuery({
+    queryKey: ['my-packages'],
+    queryFn: async (): Promise<MyPackage[]> => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return [];
+
+      // Klaim order bundle lunas yang mungkin belum terhubung (mis. beli sebelum daftar)
+      await (supabase.rpc as any)('claim_my_paid_packages');
+
+      const { data, error } = await (supabase as any)
+        .from('package_members')
+        .select('*, packages(*)')
+        .eq('user_id', auth.user.id)
+        .order('granted_at', { ascending: false });
+      if (error) throw error;
+
+      const memberships = ((data || []) as PackageMember[]).filter(
+        (m) => m.packages && m.packages.is_active && (!m.expires_at || new Date(m.expires_at) > new Date()),
+      );
+
+      const counts = await Promise.all(
+        memberships.map(async (m) => {
+          const { count } = await (supabase as any)
+            .from('package_items')
+            .select('id', { count: 'exact', head: true })
+            .eq('package_id', m.package_id);
+          return count || 0;
+        }),
+      );
+
+      return memberships.map((m, i) => ({
+        membership: m,
+        pkg: m.packages as PackageProduct,
+        itemCount: counts[i],
+      }));
+    },
+  });
+}
+
+/** Detail satu paket milik member: paket, isi, dan kunci lisensi. */
+export function useMyPackageDetail(packageId: string | undefined) {
+  return useQuery({
+    queryKey: ['my-package', packageId],
+    enabled: !!packageId,
+    queryFn: async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error('Silakan login dulu.');
+
+      await (supabase.rpc as any)('claim_my_paid_packages');
+
+      const { data: membership, error: mErr } = await (supabase as any)
+        .from('package_members')
+        .select('*, packages(*)')
+        .eq('package_id', packageId)
+        .eq('user_id', auth.user.id)
+        .maybeSingle();
+      if (mErr) throw mErr;
+      if (!membership || !membership.packages) {
+        return { membership: null, pkg: null, items: [] as PackageItem[], license: null as LicenseKey | null };
+      }
+
+      const [itemsRes, licenseRes] = await Promise.all([
+        (supabase as any)
+          .from('package_items')
+          .select('*')
+          .eq('package_id', packageId)
+          .order('order_index', { ascending: true }),
+        (supabase as any)
+          .from('license_keys')
+          .select('*')
+          .eq('package_member_id', membership.id)
+          .maybeSingle(),
+      ]);
+      if (itemsRes.error) throw itemsRes.error;
+
+      return {
+        membership: membership as PackageMember,
+        pkg: membership.packages as PackageProduct,
+        items: (itemsRes.data || []) as PackageItem[],
+        license: (licenseRes.data || null) as LicenseKey | null,
+      };
+    },
+  });
+}
+
+/** Ambil isi skill lewat RPC (hanya pemilik paket / admin). */
+export async function fetchPackageSkillContent(packageId: string, skillId: string) {
+  const { data, error } = await (supabase.rpc as any)('get_package_skill_content', {
+    p_package_id: packageId,
+    p_skill_id: skillId,
+  });
+  if (error) throw error;
+  return data as { title: string; skill_content: string };
+}
+
+/** Paket publik aktif berdasarkan slug (halaman jualan). */
+export function usePublicPackage(slug: string | undefined) {
+  return useQuery({
+    queryKey: ['public-package', slug],
+    enabled: !!slug,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('packages')
+        .select('*')
+        .eq('slug', slug)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (error) throw error;
+      return (data || null) as PackageProduct | null;
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
+
+export function useAdminPackages() {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-packages'] });
+
+  const packagesQuery = useQuery({
+    queryKey: ['admin-packages'],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('packages')
+        .select('*')
+        .order('order_index', { ascending: true })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []) as PackageProduct[];
+    },
+  });
+
+  const createPackage = useMutation({
+    mutationFn: async (payload: Partial<PackageProduct>) => {
+      const { data, error } = await (supabase as any).from('packages').insert(payload).select().single();
+      if (error) throw error;
+      return data as PackageProduct;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Paket berhasil dibuat' }); },
+    onError: (e: any) => toast({ title: 'Gagal membuat paket', description: e.message, variant: 'destructive' }),
+  });
+
+  const updatePackage = useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<PackageProduct>) => {
+      const { error } = await (supabase as any).from('packages').update(updates).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Paket berhasil diperbarui' }); },
+    onError: (e: any) => toast({ title: 'Gagal memperbarui paket', description: e.message, variant: 'destructive' }),
+  });
+
+  const deletePackage = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any).from('packages').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Paket berhasil dihapus' }); },
+    onError: (e: any) => toast({ title: 'Gagal menghapus paket', description: e.message, variant: 'destructive' }),
+  });
+
+  return { packagesQuery, createPackage, updatePackage, deletePackage };
+}
+
+export function useAdminPackageItems(packageId: string | null) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-package-items', packageId] });
+
+  const itemsQuery = useQuery({
+    queryKey: ['admin-package-items', packageId],
+    enabled: !!packageId,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('package_items')
+        .select('*')
+        .eq('package_id', packageId)
+        .order('order_index', { ascending: true });
+      if (error) throw error;
+      return (data || []) as PackageItem[];
+    },
+  });
+
+  const createItem = useMutation({
+    mutationFn: async (payload: Partial<PackageItem>) => {
+      const { error } = await (supabase as any).from('package_items').insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Isi paket ditambahkan' }); },
+    onError: (e: any) => toast({ title: 'Gagal menambah isi paket', description: e.message, variant: 'destructive' }),
+  });
+
+  const updateItem = useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<PackageItem>) => {
+      const { error } = await (supabase as any).from('package_items').update(updates).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Isi paket diperbarui' }); },
+    onError: (e: any) => toast({ title: 'Gagal memperbarui isi paket', description: e.message, variant: 'destructive' }),
+  });
+
+  const deleteItem = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any).from('package_items').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Isi paket dihapus' }); },
+    onError: (e: any) => toast({ title: 'Gagal menghapus isi paket', description: e.message, variant: 'destructive' }),
+  });
+
+  return { itemsQuery, createItem, updateItem, deleteItem };
+}
+
+export interface PackageOwner extends PackageMember {
+  full_name?: string | null;
+  email?: string | null;
+  whatsapp?: string | null;
+  license_key?: string | null;
+  license_status?: string | null;
+}
+
+export function useAdminPackageOwners(packageId: string | null) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-package-owners', packageId] });
+
+  const ownersQuery = useQuery({
+    queryKey: ['admin-package-owners', packageId],
+    enabled: !!packageId,
+    queryFn: async (): Promise<PackageOwner[]> => {
+      const { data, error } = await (supabase as any)
+        .from('package_members')
+        .select('*')
+        .eq('package_id', packageId)
+        .order('granted_at', { ascending: false });
+      if (error) throw error;
+      const members = (data || []) as PackageMember[];
+      if (members.length === 0) return [];
+
+      const profileIds = members.map((m) => m.member_profile_id).filter(Boolean) as string[];
+      const memberIds = members.map((m) => m.id);
+      const [profilesRes, licensesRes] = await Promise.all([
+        profileIds.length
+          ? (supabase as any).from('member_profiles').select('id, full_name, whatsapp').in('id', profileIds)
+          : Promise.resolve({ data: [] }),
+        (supabase as any).from('license_keys').select('*').in('package_member_id', memberIds),
+      ]);
+
+      const profileMap = new Map<string, any>((profilesRes.data || []).map((p: any) => [p.id, p]));
+      const licenseMap = new Map<string, any>((licensesRes.data || []).map((l: any) => [l.package_member_id, l]));
+
+      return members.map((m) => ({
+        ...m,
+        full_name: m.member_profile_id ? profileMap.get(m.member_profile_id)?.full_name : null,
+        whatsapp: m.member_profile_id ? profileMap.get(m.member_profile_id)?.whatsapp : null,
+        license_key: licenseMap.get(m.id)?.license_key || null,
+        license_status: licenseMap.get(m.id)?.status || null,
+      }));
+    },
+  });
+
+  const grantAccess = useMutation({
+    mutationFn: async (payload: { package_id: string; user_id: string; member_profile_id: string }) => {
+      const { error } = await (supabase as any)
+        .from('package_members')
+        .insert({ ...payload, source: 'manual' });
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Akses paket diberikan' }); },
+    onError: (e: any) => toast({
+      title: 'Gagal memberi akses',
+      description: e.message?.includes('duplicate') || e.code === '23505'
+        ? 'Member ini sudah punya akses ke paket tersebut.'
+        : e.message,
+      variant: 'destructive',
+    }),
+  });
+
+  const revokeAccess = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any).from('package_members').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Akses paket dicabut' }); },
+    onError: (e: any) => toast({ title: 'Gagal mencabut akses', description: e.message, variant: 'destructive' }),
+  });
+
+  return { ownersQuery, grantAccess, revokeAccess };
+}

@@ -42,6 +42,7 @@ const sidebarGroups = [
       { label: 'LMS / Kursus', path: '/admin/lms', icon: GraduationCap },
       { label: 'Sesi Privat', path: '/admin/private-classes', icon: CalendarDays },
       { label: 'Materi Promosi', path: '/admin/promo-materials', icon: Package },
+      { label: 'Paket Produk', path: '/admin/packages', icon: Package },
       { label: 'Bonus Member', path: '/admin/bonuses', icon: Gift },
       { label: 'HTML Pages', path: '/admin/html-pages', icon: FileCode },
       { label: 'Batas HTML Pages', path: '/admin/html-page-limits', icon: FileCode },
