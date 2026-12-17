@@ -485,17 +485,17 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
             </div>
 
             {(form.item_type === 'file' || form.item_type === 'link' || form.item_type === 'video'
-              || form.item_type === 'ai_skill') && (
+              || form.item_type === 'ai_skill' || form.item_type === 'text') && (
               <div className="space-y-1">
-                <Label>{form.item_type === 'ai_skill'
+                <Label>{form.item_type === 'ai_skill' || form.item_type === 'text'
                   ? 'Link Unduhan Tambahan (opsional, mis. zip di Google Drive)'
                   : 'URL'}</Label>
                 <Input value={form.url}
                   onChange={(e) => setForm({ ...form, url: e.target.value })}
                   placeholder="https://drive.google.com/..." />
-                {form.item_type === 'ai_skill' && (
+                {(form.item_type === 'ai_skill' || form.item_type === 'text') && (
                   <p className="text-xs text-muted-foreground">
-                    Bila diisi, pembeli mendapat tombol Unduh File selain tombol Unduh .md.
+                    Bila diisi, pembeli mendapat tombol Unduh File Tambahan di item ini.
                   </p>
                 )}
               </div>

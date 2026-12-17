@@ -1,10 +1,10 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import {
   useMyPackageDetail, useTogglePackageItemProgress, fetchPackageSkillContent,
-  packageShowsProgress, type PackageItem,
+  packageShowsProgress, slugifyPackage, type PackageItem,
 } from '@/hooks/usePackages';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,7 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import {
   ArrowLeft, Bot, Download, Copy, ExternalLink, FileDown, Link2,
   PlayCircle, FileText, KeyRound, Lock, Loader2, Check, CheckCircle2,
-  Circle, ChevronDown, PartyPopper,
+  Circle, ChevronDown, ChevronLeft, ChevronRight, List, PanelLeftClose, PanelLeftOpen, PartyPopper,
 } from 'lucide-react';
 
 const itemIcon = (type: PackageItem['item_type']) => {
@@ -91,7 +91,7 @@ const prepareGuideMarkdown = (content: string) => {
  * react-markdown tidak merender HTML mentah dari database; tautan juga
  * dibatasi hanya http/https dan dibuka di tab baru.
  */
-const GuideText = ({ content }: { content: string }) => {
+const GuideText = ({ content, onNavigateItem }: { content: string; onNavigateItem?: (slug: string) => void }) => {
   const markdown = useMemo(() => prepareGuideMarkdown(content), [content]);
 
   return (
@@ -130,7 +130,7 @@ const GuideText = ({ content }: { content: string }) => {
           ),
           li: ({ children }) => <li className="leading-7 pl-1 [&>p]:my-1 [&>ul]:my-2 [&>ol]:my-2">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="my-4 border-l-4 border-primary/60 bg-primary/5 px-4 py-2 text-muted-foreground [&>p]:my-1">
+            <blockquote className="my-4 rounded-r-lg border-l-4 border-primary bg-primary/10 px-4 py-3 text-foreground [&>p]:my-1.5">
               {children}
             </blockquote>
           ),
@@ -151,6 +151,18 @@ const GuideText = ({ content }: { content: string }) => {
             </pre>
           ),
           a: ({ href, children }) => {
+            if (href?.startsWith('#item:')) {
+              const slug = href.slice('#item:'.length);
+              return (
+                <button
+                  type="button"
+                  onClick={() => onNavigateItem?.(slug)}
+                  className="font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+                >
+                  {children}
+                </button>
+              );
+            }
             if (!href || !/^https?:\/\//i.test(href)) return <span>{children}</span>;
             return (
               <a
@@ -172,6 +184,17 @@ const GuideText = ({ content }: { content: string }) => {
   );
 };
 
+/** Kelompok daftar isi dari label langkah; generik untuk semua paket. */
+const itemGroupName = (item: PackageItem) => {
+  const label = (item.step_label || '').trim();
+  const lower = label.toLowerCase();
+  if (/^(mulai|persiapan|pengantar|awal)\b/.test(lower)) return 'Mulai';
+  if (lower.startsWith('jalur manual')) return 'Jalur Manual';
+  if (lower.startsWith('langkah')) return 'Langkah-langkah';
+  if (lower.startsWith('bonus')) return lower.includes('ekstensi') ? 'Bonus Ekstensi' : 'Bonus';
+  return 'Isi Paket';
+};
+
 const MemberPackageDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data, isLoading, error } = useMyPackageDetail(id);
@@ -180,7 +203,10 @@ const MemberPackageDetail = () => {
   const [busyItem, setBusyItem] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [tocOpen, setTocOpen] = useState(true);
+  const initializedPackageRef = useRef<string | null>(null);
+  const readingRef = useRef<HTMLDivElement>(null);
 
   const copyText = async (text: string, label: string, key: string) => {
     try {
@@ -224,9 +250,56 @@ const MemberPackageDetail = () => {
     }
   };
 
-  const scrollToItem = (itemId: string) => {
-    itemRefs.current.get(itemId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const selectItem = (item: PackageItem, updateHash = true) => {
+    setSelectedItemId(item.id);
+    if (updateHash && typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `#item:${slugifyPackage(item.title)}`);
+    }
+    requestAnimationFrame(() => {
+      readingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
+
+  const navigateToItemSlug = (slug: string) => {
+    const target = (data?.items || []).find(
+      (item) => item.id === slug || slugifyPackage(item.title) === slug,
+    );
+    if (target) selectItem(target);
+  };
+
+  // Item awal: tautan internal #item:... bila ada, selain itu item belum
+  // selesai pertama (atau item pertama). Hanya sekali per paket agar
+  // menandai selesai tidak membuat tampilan melompat.
+  useEffect(() => {
+    if (!data?.pkg || !data.items.length || initializedPackageRef.current === data.pkg.id) return;
+    initializedPackageRef.current = data.pkg.id;
+    const hash = window.location.hash;
+    const slug = hash.startsWith('#item:') ? decodeURIComponent(hash.slice('#item:'.length)) : '';
+    const fromHash = slug
+      ? data.items.find((item) => item.id === slug || slugifyPackage(item.title) === slug)
+      : undefined;
+    if (fromHash) {
+      setSelectedItemId(fromHash.id);
+      return;
+    }
+    const progressOn = packageShowsProgress(data.pkg) && data.progressAvailable;
+    const completed = new Set(data.completedItemIds);
+    const first = progressOn
+      ? data.items.find((item) => !completed.has(item.id)) || data.items[0]
+      : data.items[0];
+    setSelectedItemId(first.id);
+  }, [data]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash;
+      if (!hash.startsWith('#item:')) return;
+      navigateToItemSlug(decodeURIComponent(hash.slice('#item:'.length)));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.items]);
 
   if (isLoading) {
     return (
@@ -270,6 +343,170 @@ const MemberPackageDetail = () => {
     ? items.find((i) => !completedSet.has(i.id))?.id
     : undefined;
   const descriptionLong = (pkg.description?.length || 0) > 180;
+  const selectedIndex = Math.max(0, items.findIndex((item) => item.id === selectedItemId));
+  const selectedItem = items[selectedIndex];
+  const itemGroups = items.reduce<Array<{ name: string; entries: Array<{ item: PackageItem; index: number }> }>>(
+    (groups, item, index) => {
+      const name = itemGroupName(item);
+      const existing = groups.find((group) => group.name === name);
+      if (existing) existing.entries.push({ item, index });
+      else groups.push({ name, entries: [{ item, index }] });
+      return groups;
+    },
+    [],
+  );
+
+  const renderItem = (item: PackageItem) => {
+    const Icon = itemIcon(item.item_type);
+    const busy = busyItem === item.id;
+    const done = showProgress && completedSet.has(item.id);
+    const isNext = showProgress && item.id === nextItemId;
+    const isLicense = item.item_type === 'license';
+    return (
+        <div
+          className={`border rounded-xl p-4 bg-card scroll-mt-20 ${
+            isLicense
+              ? 'border-primary/50 bg-primary/5'
+              : done
+                ? 'border-emerald-500/40 bg-emerald-500/5'
+                : isNext
+                  ? 'ring-1 ring-primary/60 border-primary/40'
+                  : ''
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div className={`rounded-lg p-2 shrink-0 ${
+              done ? 'bg-emerald-500/15' : isLicense ? 'bg-primary/15' : 'bg-primary/10'
+            }`}>
+              {done
+                ? <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                : <Icon className="w-5 h-5 text-primary" />}
+            </div>
+            <div className="flex-1 min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {item.step_label && <Badge>{item.step_label}</Badge>}
+                <Badge variant="outline">{itemTypeLabel(item.item_type)}</Badge>
+                {isNext && <Badge variant="secondary">Berikutnya</Badge>}
+                {done && (
+                  <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
+                    Selesai
+                  </Badge>
+                )}
+              </div>
+              <h2 className={`font-semibold leading-snug ${done ? 'text-muted-foreground' : ''}`}>
+                {item.title}
+              </h2>
+              {item.description && (
+                <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
+              )}
+
+              {item.item_type === 'text' && item.content && (
+                <GuideText content={item.content} onNavigateItem={navigateToItemSlug} />
+              )}
+
+              {isLicense && (
+                license ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <code className="border rounded-lg px-3 py-2.5 font-mono text-base font-semibold bg-background break-all">
+                        {license.license_key}
+                      </code>
+                      <Button
+                        className="min-h-[44px] shrink-0"
+                        onClick={() => copyText(license.license_key, 'Kunci lisensi', item.id)}
+                      >
+                        {copied === item.id
+                          ? <Check className="w-4 h-4 mr-1" />
+                          : <Copy className="w-4 h-4 mr-1" />}
+                        Salin Kunci
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Status: {license.status === 'active' ? 'Aktif' : 'Dicabut'} ·
+                      Maksimal {license.max_devices} perangkat. Jangan bagikan kunci ini ke orang lain.
+                    </p>
+                    {item.content && <GuideText content={item.content} onNavigateItem={navigateToItemSlug} />}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Kunci lisensimu belum terbit. Hubungi admin ya.
+                  </p>
+                )
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {item.item_type === 'ai_skill' && (item.ai_skill_id || item.content) && (
+                  <>
+                    <Button className="min-h-[44px]" disabled={busy} onClick={() => handleSkill(item, 'download')}>
+                      {busy
+                        ? <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                        : <Download className="w-4 h-4 mr-1" />}
+                      Unduh .md
+                    </Button>
+                    <Button variant="outline" className="min-h-[44px]" disabled={busy} onClick={() => handleSkill(item, 'copy')}>
+                      {copied === item.id
+                        ? <Check className="w-4 h-4 mr-1" />
+                        : <Copy className="w-4 h-4 mr-1" />}
+                      Salin Isi Skill
+                    </Button>
+                  </>
+                )}
+                {(item.item_type === 'file' || item.item_type === 'link' || item.item_type === 'video'
+                  || item.item_type === 'ai_skill' || item.item_type === 'text') && item.url && (
+                  <Button
+                    asChild
+                    variant={item.item_type === 'ai_skill' || item.item_type === 'text' ? 'outline' : 'default'}
+                    className="min-h-[44px]"
+                  >
+                    <a href={item.url} target="_blank" rel="noopener noreferrer">
+                      {item.item_type === 'video'
+                        ? <PlayCircle className="w-4 h-4 mr-1" />
+                        : item.item_type === 'file'
+                          ? <FileDown className="w-4 h-4 mr-1" />
+                          : <ExternalLink className="w-4 h-4 mr-1" />}
+                      {item.item_type === 'video' ? 'Tonton Video'
+                        : item.item_type === 'link' ? 'Buka Tautan'
+                          : item.item_type === 'ai_skill' || item.item_type === 'text' ? 'Unduh File Tambahan' : 'Unduh File'}
+                    </a>
+                  </Button>
+                )}
+                {item.item_type === 'text' && item.content && (
+                  <Button
+                    variant="outline"
+                    className="min-h-[44px]"
+                    onClick={() => copyText(item.content!, item.title, item.id)}
+                  >
+                    {copied === item.id
+                      ? <Check className="w-4 h-4 mr-1" />
+                      : <Copy className="w-4 h-4 mr-1" />}
+                    Salin Panduan
+                  </Button>
+                )}
+
+                {showProgress && (
+                  <Button
+                    variant={done ? 'secondary' : 'outline'}
+                    className={`min-h-[44px] sm:ml-auto ${
+                      done
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25'
+                        : ''
+                    }`}
+                    disabled={toggleProgress.isPending}
+                    onClick={() => toggleProgress.mutate({ itemId: item.id, completed: !done })}
+                  >
+                    {done
+                      ? <CheckCircle2 className="w-4 h-4 mr-1" />
+                      : <Circle className="w-4 h-4 mr-1" />}
+                    {done ? 'Selesai' : 'Tandai selesai'}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+    );
+  };
 
   return (
     <MemberLayout>
@@ -367,194 +604,150 @@ const MemberPackageDetail = () => {
           </div>
         )}
 
-        {/* Navigasi isi paket (sticky, bisa digeser di HP) */}
-        {items.length > 1 && (
-          <div className="sticky top-14 z-30 -mx-1 px-1 py-2 bg-background/95 backdrop-blur">
-            <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {items.map((item, index) => {
-                const done = showProgress && completedSet.has(item.id);
-                const isNext = showProgress && item.id === nextItemId;
-                return (
+        {items.length > 0 && selectedItem && (
+          <div className={`grid gap-4 items-start ${tocOpen ? 'lg:grid-cols-[300px_minmax(0,1fr)]' : ''}`}>
+            {/* Daftar isi paket (desktop): kartu di dalam konten, bukan sidebar kedua */}
+            {tocOpen ? (
+              <aside className="hidden lg:block sticky top-[72px] border rounded-xl bg-card p-3 max-h-[calc(100vh-96px)] overflow-y-auto">
+                <div className="flex items-center justify-between gap-2 px-1 pb-2">
+                  <p className="text-sm font-semibold flex items-center gap-1.5">
+                    <List className="w-4 h-4 text-primary" /> Isi Paket
+                  </p>
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => scrollToItem(item.id)}
-                    className={`shrink-0 flex items-center gap-1.5 rounded-full border px-3 min-h-[40px] text-sm whitespace-nowrap transition-colors ${
-                      done
-                        ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                        : isNext
-                          ? 'border-primary bg-primary/10 text-primary font-medium'
-                          : 'border-border bg-card text-muted-foreground hover:text-foreground'
-                    }`}
+                    onClick={() => setTocOpen(false)}
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground min-h-[36px] px-1"
+                    aria-label="Lipat daftar isi"
                   >
-                    {showProgress && (done
-                      ? <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      : <Circle className="w-4 h-4 shrink-0" />)}
-                    {chipLabel(item, index)}
+                    <PanelLeftClose className="w-4 h-4" /> Lipat
                   </button>
-                );
-              })}
+                </div>
+                <nav className="space-y-4" aria-label="Daftar isi paket">
+                  {itemGroups.map((group) => (
+                    <div key={group.name}>
+                      <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {group.name}
+                      </p>
+                      <div className="space-y-1">
+                        {group.entries.map(({ item, index }) => {
+                          const Icon = itemIcon(item.item_type);
+                          const done = showProgress && completedSet.has(item.id);
+                          const active = item.id === selectedItem.id;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => selectItem(item)}
+                              aria-current={active ? 'true' : undefined}
+                              className={`w-full flex items-start gap-2 rounded-lg px-2.5 py-2 text-left text-sm leading-snug transition-colors min-h-[44px] ${
+                                active
+                                  ? 'bg-primary text-primary-foreground font-medium'
+                                  : done
+                                    ? 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                                    : 'hover:bg-muted/60'
+                              }`}
+                            >
+                              {showProgress ? (
+                                done
+                                  ? <CheckCircle2 className={`w-4 h-4 mt-0.5 shrink-0 ${active ? '' : 'text-emerald-500'}`} />
+                                  : <Circle className="w-4 h-4 mt-0.5 shrink-0 opacity-70" />
+                              ) : (
+                                <Icon className="w-4 h-4 mt-0.5 shrink-0 opacity-80" />
+                              )}
+                              <span className="min-w-0">
+                                <span className="block">{item.title}</span>
+                                {item.step_label && (
+                                  <span className={`block text-[11px] mt-0.5 ${active ? 'opacity-80' : 'text-muted-foreground'}`}>
+                                    {chipLabel(item, index)}
+                                  </span>
+                                )}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </nav>
+              </aside>
+            ) : (
+              <div className="hidden lg:block">
+                <Button variant="outline" size="sm" className="min-h-[40px]" onClick={() => setTocOpen(true)}>
+                  <PanelLeftOpen className="w-4 h-4 mr-1" /> Daftar Isi
+                </Button>
+              </div>
+            )}
+
+            <div ref={readingRef} className="min-w-0 scroll-mt-20 space-y-3">
+              {/* Pemilih item (mobile) */}
+              <div className="lg:hidden">
+                <label htmlFor="package-item-picker" className="block text-xs font-medium text-muted-foreground mb-1.5">
+                  Isi paket — {selectedIndex + 1} dari {items.length}
+                </label>
+                <select
+                  id="package-item-picker"
+                  value={selectedItem.id}
+                  onChange={(event) => {
+                    const target = items.find((item) => item.id === event.target.value);
+                    if (target) selectItem(target);
+                  }}
+                  className="w-full min-h-[48px] rounded-lg border bg-card px-3 text-sm font-medium"
+                >
+                  {itemGroups.map((group) => (
+                    <optgroup key={group.name} label={group.name}>
+                      {group.entries.map(({ item }) => (
+                        <option key={item.id} value={item.id}>
+                          {showProgress && completedSet.has(item.id) ? '✓ ' : ''}{item.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+
+              {renderItem(selectedItem)}
+
+              {/* Navigasi sebelum / selesai / berikutnya */}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  className="min-h-[44px]"
+                  disabled={selectedIndex === 0}
+                  onClick={() => selectItem(items[selectedIndex - 1])}
+                >
+                  <ChevronLeft className="w-4 h-4 mr-1" /> Sebelumnya
+                </Button>
+                {showProgress && (
+                  <Button
+                    variant={completedSet.has(selectedItem.id) ? 'secondary' : 'outline'}
+                    className={`min-h-[44px] ${
+                      completedSet.has(selectedItem.id)
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25'
+                        : ''
+                    }`}
+                    disabled={toggleProgress.isPending}
+                    onClick={() => toggleProgress.mutate({
+                      itemId: selectedItem.id,
+                      completed: !completedSet.has(selectedItem.id),
+                    })}
+                  >
+                    {completedSet.has(selectedItem.id)
+                      ? <CheckCircle2 className="w-4 h-4 mr-1" />
+                      : <Circle className="w-4 h-4 mr-1" />}
+                    {completedSet.has(selectedItem.id) ? 'Selesai' : 'Tandai Selesai'}
+                  </Button>
+                )}
+                <Button
+                  className="min-h-[44px] ml-auto"
+                  disabled={selectedIndex >= items.length - 1}
+                  onClick={() => selectItem(items[selectedIndex + 1])}
+                >
+                  Berikutnya <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
             </div>
           </div>
         )}
-
-        <div className="space-y-3">
-          {items.map((item) => {
-            const Icon = itemIcon(item.item_type);
-            const busy = busyItem === item.id;
-            const done = showProgress && completedSet.has(item.id);
-            const isNext = showProgress && item.id === nextItemId;
-            const isLicense = item.item_type === 'license';
-            return (
-              <div
-                key={item.id}
-                ref={(el) => {
-                  if (el) itemRefs.current.set(item.id, el);
-                  else itemRefs.current.delete(item.id);
-                }}
-                className={`border rounded-xl p-4 bg-card scroll-mt-36 ${
-                  isLicense
-                    ? 'border-primary/50 bg-primary/5'
-                    : done
-                      ? 'border-emerald-500/40 bg-emerald-500/5'
-                      : isNext
-                        ? 'ring-1 ring-primary/60 border-primary/40'
-                        : ''
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <div className={`rounded-lg p-2 shrink-0 ${
-                    done ? 'bg-emerald-500/15' : isLicense ? 'bg-primary/15' : 'bg-primary/10'
-                  }`}>
-                    {done
-                      ? <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                      : <Icon className="w-5 h-5 text-primary" />}
-                  </div>
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {item.step_label && <Badge>{item.step_label}</Badge>}
-                      <Badge variant="outline">{itemTypeLabel(item.item_type)}</Badge>
-                      {isNext && <Badge variant="secondary">Berikutnya</Badge>}
-                      {done && (
-                        <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
-                          Selesai
-                        </Badge>
-                      )}
-                    </div>
-                    <h2 className={`font-semibold leading-snug ${done ? 'text-muted-foreground' : ''}`}>
-                      {item.title}
-                    </h2>
-                    {item.description && (
-                      <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
-                    )}
-
-                    {item.item_type === 'text' && item.content && (
-                      <GuideText content={item.content} />
-                    )}
-
-                    {isLicense && (
-                      license ? (
-                        <div className="space-y-2">
-                          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                            <code className="border rounded-lg px-3 py-2.5 font-mono text-base font-semibold bg-background break-all">
-                              {license.license_key}
-                            </code>
-                            <Button
-                              className="min-h-[44px] shrink-0"
-                              onClick={() => copyText(license.license_key, 'Kunci lisensi', item.id)}
-                            >
-                              {copied === item.id
-                                ? <Check className="w-4 h-4 mr-1" />
-                                : <Copy className="w-4 h-4 mr-1" />}
-                              Salin Kunci
-                            </Button>
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            Status: {license.status === 'active' ? 'Aktif' : 'Dicabut'} ·
-                            Maksimal {license.max_devices} perangkat. Jangan bagikan kunci ini ke orang lain.
-                          </p>
-                          {item.content && <GuideText content={item.content} />}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          Kunci lisensimu belum terbit. Hubungi admin ya.
-                        </p>
-                      )
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {item.item_type === 'ai_skill' && (item.ai_skill_id || item.content) && (
-                        <>
-                          <Button className="min-h-[44px]" disabled={busy} onClick={() => handleSkill(item, 'download')}>
-                            {busy
-                              ? <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                              : <Download className="w-4 h-4 mr-1" />}
-                            Unduh .md
-                          </Button>
-                          <Button variant="outline" className="min-h-[44px]" disabled={busy} onClick={() => handleSkill(item, 'copy')}>
-                            {copied === item.id
-                              ? <Check className="w-4 h-4 mr-1" />
-                              : <Copy className="w-4 h-4 mr-1" />}
-                            Salin Isi Skill
-                          </Button>
-                        </>
-                      )}
-                      {(item.item_type === 'file' || item.item_type === 'link' || item.item_type === 'video'
-                        || item.item_type === 'ai_skill') && item.url && (
-                        <Button
-                          asChild
-                          variant={item.item_type === 'ai_skill' ? 'outline' : 'default'}
-                          className="min-h-[44px]"
-                        >
-                          <a href={item.url} target="_blank" rel="noopener noreferrer">
-                            {item.item_type === 'video'
-                              ? <PlayCircle className="w-4 h-4 mr-1" />
-                              : item.item_type === 'file'
-                                ? <FileDown className="w-4 h-4 mr-1" />
-                                : <ExternalLink className="w-4 h-4 mr-1" />}
-                            {item.item_type === 'video' ? 'Tonton Video'
-                              : item.item_type === 'link' ? 'Buka Tautan'
-                                : item.item_type === 'ai_skill' ? 'Unduh File Tambahan' : 'Unduh File'}
-                          </a>
-                        </Button>
-                      )}
-                      {item.item_type === 'text' && item.content && (
-                        <Button
-                          variant="outline"
-                          className="min-h-[44px]"
-                          onClick={() => copyText(item.content!, item.title, item.id)}
-                        >
-                          {copied === item.id
-                            ? <Check className="w-4 h-4 mr-1" />
-                            : <Copy className="w-4 h-4 mr-1" />}
-                          Salin Panduan
-                        </Button>
-                      )}
-
-                      {showProgress && (
-                        <Button
-                          variant={done ? 'secondary' : 'outline'}
-                          className={`min-h-[44px] sm:ml-auto ${
-                            done
-                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25'
-                              : ''
-                          }`}
-                          disabled={toggleProgress.isPending}
-                          onClick={() => toggleProgress.mutate({ itemId: item.id, completed: !done })}
-                        >
-                          {done
-                            ? <CheckCircle2 className="w-4 h-4 mr-1" />
-                            : <Circle className="w-4 h-4 mr-1" />}
-                          {done ? 'Selesai' : 'Tandai selesai'}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
 
         {pkg.has_license && license && !items.some((i) => i.item_type === 'license') && (
           <div className="border border-primary/50 bg-primary/5 rounded-xl p-4 space-y-2">
