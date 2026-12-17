@@ -5,7 +5,8 @@ import {
   slugifyPackage, formatRupiah,
   type PackageProduct, type PackageItem, type PackageItemType,
 } from '@/hooks/usePackages';
-import { useAiSkills } from '@/hooks/useAiSkills';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { useAdminMembersWithEmail, matchMemberQuery } from '@/hooks/useAdminMembersWithEmail';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -294,7 +295,19 @@ function PackageDetail({ pkg, onBack, onEdit }: { pkg: PackageProduct; onBack: (
 
 function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
   const { itemsQuery, createItem, updateItem, deleteItem } = useAdminPackageItems(pkg.id);
-  const { data: skills } = useAiSkills();
+  // Picker admin: tampilkan semua skill termasuk draft/nonaktif katalog,
+  // karena skill khusus paket memang sengaja tidak dipublikasikan.
+  const { data: skills } = useQuery({
+    queryKey: ['admin_package_skill_options'],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('ai_skills')
+        .select('id, title, is_active, status')
+        .order('title');
+      if (error) throw error;
+      return data as { id: string; title: string; is_active: boolean; status: string }[];
+    },
+  });
   const [dialog, setDialog] = useState(false);
   const [editing, setEditing] = useState<PackageItem | null>(null);
   const [form, setForm] = useState(emptyItemForm);
@@ -422,12 +435,15 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
                   <SelectTrigger><SelectValue placeholder="Pilih skill..." /></SelectTrigger>
                   <SelectContent>
                     {(skills || []).map((s) => (
-                      <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.title}{s.is_active ? '' : ' (nonaktif katalog)'}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
                   Isi skill diambil dari menu AI Skills. Pembeli mengunduhnya sebagai file .md.
+                  Skill khusus paket boleh tetap nonaktif di katalog agar isinya tidak terbaca publik.
                 </p>
               </div>
             )}
@@ -444,12 +460,33 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
                 onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </div>
 
-            {(form.item_type === 'file' || form.item_type === 'link' || form.item_type === 'video') && (
+            {(form.item_type === 'file' || form.item_type === 'link' || form.item_type === 'video'
+              || form.item_type === 'ai_skill') && (
               <div className="space-y-1">
-                <Label>URL</Label>
+                <Label>{form.item_type === 'ai_skill'
+                  ? 'Link Unduhan Tambahan (opsional, mis. zip di Google Drive)'
+                  : 'URL'}</Label>
                 <Input value={form.url}
                   onChange={(e) => setForm({ ...form, url: e.target.value })}
-                  placeholder="https://..." />
+                  placeholder="https://drive.google.com/..." />
+                {form.item_type === 'ai_skill' && (
+                  <p className="text-xs text-muted-foreground">
+                    Bila diisi, pembeli mendapat tombol Unduh File selain tombol Unduh .md.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {form.item_type === 'ai_skill' && (
+              <div className="space-y-1">
+                <Label>Isi Skill Tempel Langsung (opsional, teks / markdown)</Label>
+                <Textarea value={form.content} rows={8}
+                  onChange={(e) => setForm({ ...form, content: e.target.value })}
+                  placeholder="Tempel isi file .md skill di sini bila tidak memakai menu AI Skills..." />
+                <p className="text-xs text-muted-foreground">
+                  Bila diisi, teks ini yang diunduh/disalin pembeli, menggantikan isi dari AI Skills.
+                  Kosongkan bila memakai pilihan AI Skill di atas.
+                </p>
               </div>
             )}
 

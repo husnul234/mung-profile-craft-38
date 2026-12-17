@@ -57,10 +57,13 @@ const MemberPackageDetail = () => {
   };
 
   const handleSkill = async (item: PackageItem, mode: 'download' | 'copy') => {
-    if (!id || !item.ai_skill_id) return;
+    if (!id || (!item.ai_skill_id && !item.content)) return;
     setBusyItem(item.id);
     try {
-      const skill = await fetchPackageSkillContent(id, item.ai_skill_id);
+      // Isi tempel langsung di item menang atas isi dari menu AI Skills.
+      const skill = item.content
+        ? { title: item.title, skill_content: item.content }
+        : await fetchPackageSkillContent(id, item.ai_skill_id!);
       if (!skill.skill_content) {
         toast({ title: 'Isi skill masih kosong', description: 'Hubungi admin untuk melengkapinya.', variant: 'destructive' });
         return;
@@ -206,7 +209,7 @@ const MemberPackageDetail = () => {
                     )}
 
                     <div className="flex flex-wrap gap-2 pt-1">
-                      {item.item_type === 'ai_skill' && item.ai_skill_id && (
+                      {item.item_type === 'ai_skill' && (item.ai_skill_id || item.content) && (
                         <>
                           <Button size="sm" disabled={busy} onClick={() => handleSkill(item, 'download')}>
                             {busy
@@ -222,7 +225,8 @@ const MemberPackageDetail = () => {
                           </Button>
                         </>
                       )}
-                      {(item.item_type === 'file' || item.item_type === 'link' || item.item_type === 'video') && item.url && (
+                      {(item.item_type === 'file' || item.item_type === 'link' || item.item_type === 'video'
+                        || item.item_type === 'ai_skill') && item.url && (
                         <Button asChild size="sm">
                           <a href={item.url} target="_blank" rel="noopener noreferrer">
                             {item.item_type === 'video'
@@ -231,7 +235,7 @@ const MemberPackageDetail = () => {
                                 ? <FileDown className="w-4 h-4 mr-1" />
                                 : <ExternalLink className="w-4 h-4 mr-1" />}
                             {item.item_type === 'video' ? 'Tonton Video'
-                              : item.item_type === 'file' ? 'Unduh File' : 'Buka Tautan'}
+                              : item.item_type === 'link' ? 'Buka Tautan' : 'Unduh File'}
                           </a>
                         </Button>
                       )}
