@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import {
   useAdminPackages, useAdminPackageItems, useAdminPackageOwners, useAdminPackagePendingGrants,
+  useAdminPackageTemplates, useAdminPackageTemplateCounts,
   slugifyPackage, formatRupiah,
-  type PackageProduct, type PackageItem, type PackageItemType,
+  type PackageProduct, type PackageItem, type PackageItemType, type PackageTemplate,
 } from '@/hooks/usePackages';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,7 +25,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Package, Plus, Pencil, Trash2, ArrowLeft, ArrowUp, ArrowDown,
-  Users, ListOrdered, KeyRound, ExternalLink, Copy, Mail, Clock, CheckCircle2,
+  Users, ListOrdered, KeyRound, ExternalLink, Copy, Mail, Clock, CheckCircle2, FolderGit2, Eye,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -42,6 +43,10 @@ const emptyPackageForm = {
   price: '0', original_price: '', has_license: false, show_progress: true, is_active: true, order_index: '0',
 };
 
+const emptyTemplateForm = {
+  title: '', description: '', category: '', download_url: '', preview_url: '', version: '', is_active: true,
+};
+
 const emptyItemForm = {
   item_type: 'ai_skill' as PackageItemType,
   ai_skill_id: '', title: '', description: '', url: '', content: '', step_label: '',
@@ -49,6 +54,7 @@ const emptyItemForm = {
 
 const AdminPackages = () => {
   const { packagesQuery, createPackage, updatePackage, deletePackage } = useAdminPackages();
+  const templateCounts = useAdminPackageTemplateCounts().data || {};
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pkgDialog, setPkgDialog] = useState(false);
   const [editingPkg, setEditingPkg] = useState<PackageProduct | null>(null);
@@ -157,9 +163,19 @@ const AdminPackages = () => {
                       <span className="text-muted-foreground line-through ml-2">{formatRupiah(pkg.original_price)}</span>
                     )}
                   </p>
-                  {pkg.has_license && (
-                    <Badge variant="outline"><KeyRound className="w-3.5 h-3.5 mr-1" /> Ada Lisensi</Badge>
-                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {pkg.has_license && (
+                      <Badge variant="outline"><KeyRound className="w-3.5 h-3.5 mr-1" /> Ada Lisensi</Badge>
+                    )}
+                    {templateCounts[pkg.id] && (
+                      <Badge variant="outline">
+                        <FolderGit2 className="w-3.5 h-3.5 mr-1" />
+                        {templateCounts[pkg.id].active} template aktif
+                        {templateCounts[pkg.id].total > templateCounts[pkg.id].active
+                          ? ` dari ${templateCounts[pkg.id].total}` : ''}
+                      </Badge>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Button size="sm" onClick={() => setSelectedId(pkg.id)}>Kelola Isi & Pemilik</Button>
                     <Button size="sm" variant="outline" onClick={() => openEdit(pkg)}>
@@ -308,9 +324,11 @@ function PackageDetail({ pkg, onBack, onEdit }: { pkg: PackageProduct; onBack: (
       <Tabs defaultValue="items">
         <TabsList>
           <TabsTrigger value="items"><ListOrdered className="w-4 h-4 mr-1" /> Isi Paket</TabsTrigger>
+          <TabsTrigger value="templates"><FolderGit2 className="w-4 h-4 mr-1" /> Template & Source Code</TabsTrigger>
           <TabsTrigger value="owners"><Users className="w-4 h-4 mr-1" /> Pemilik Paket</TabsTrigger>
         </TabsList>
         <TabsContent value="items"><PackageItemsEditor pkg={pkg} /></TabsContent>
+        <TabsContent value="templates"><PackageTemplatesEditor pkg={pkg} /></TabsContent>
         <TabsContent value="owners"><PackageOwnersEditor pkg={pkg} /></TabsContent>
       </Tabs>
     </div>
@@ -536,6 +554,226 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
     </div>
   );
 }
+
+function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
+  const { templatesQuery, createTemplate, updateTemplate, deleteTemplate } =
+    useAdminPackageTemplates(pkg.id);
+  const { toast } = useToast();
+  const [dialog, setDialog] = useState(false);
+  const [editing, setEditing] = useState<PackageTemplate | null>(null);
+  const [form, setForm] = useState(emptyTemplateForm);
+  const templates = templatesQuery.data || [];
+  const activeCount = templates.filter((t) => t.is_active).length;
+
+  const openCreate = () => { setEditing(null); setForm(emptyTemplateForm); setDialog(true); };
+  const openEdit = (tpl: PackageTemplate) => {
+    setEditing(tpl);
+    setForm({
+      title: tpl.title,
+      description: tpl.description || '',
+      category: tpl.category || '',
+      download_url: tpl.download_url,
+      preview_url: tpl.preview_url || '',
+      version: tpl.version || '',
+      is_active: tpl.is_active,
+    });
+    setDialog(true);
+  };
+
+  const validUrl = (value: string) => /^https?:\/\/\S+$/i.test(value.trim());
+
+  const submit = () => {
+    if (!form.title.trim()) {
+      toast({ title: 'Judul template wajib diisi', variant: 'destructive' });
+      return;
+    }
+    if (!validUrl(form.download_url)) {
+      toast({
+        title: 'Link unduhan belum benar',
+        description: 'Tempel link lengkap diawali https://, misalnya link Google Drive atau GitHub.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (form.preview_url.trim() && !validUrl(form.preview_url)) {
+      toast({ title: 'Link preview belum benar', description: 'Kosongkan saja bila tidak ada demo.', variant: 'destructive' });
+      return;
+    }
+    const payload = {
+      package_id: pkg.id,
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      category: form.category.trim() || null,
+      download_url: form.download_url.trim(),
+      preview_url: form.preview_url.trim() || null,
+      version: form.version.trim() || null,
+      is_active: form.is_active,
+      sort_order: editing ? editing.sort_order : templates.length,
+    };
+    if (editing) {
+      updateTemplate.mutate({ id: editing.id, ...payload }, { onSuccess: () => setDialog(false) });
+    } else {
+      createTemplate.mutate(payload, { onSuccess: () => setDialog(false) });
+    }
+  };
+
+  const move = (index: number, dir: -1 | 1) => {
+    const target = templates[index + dir];
+    const current = templates[index];
+    if (!target || !current) return;
+    updateTemplate.mutate({ id: current.id, sort_order: target.sort_order });
+    updateTemplate.mutate({ id: target.id, sort_order: current.sort_order });
+  };
+
+  return (
+    <div className="space-y-3 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          Bonus template/source code siap pakai untuk pemilik paket ini
+          {templates.length > 0 ? ` — ${activeCount} aktif dari ${templates.length} template` : ''}.
+          Template tampil di kelompok Bonus Template Paket Saya, di luar progres langkah utama.
+        </p>
+        <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Template</Button>
+      </div>
+
+      {templatesQuery.error && (
+        <div className="border border-amber-500/50 bg-amber-500/10 rounded-xl p-4 text-sm">
+          Fitur template bonus belum aktif. Jalankan migrasi{' '}
+          <code>create_package_templates.sql</code> di SQL Editor Supabase, lalu muat ulang
+          halaman ini. Sementara ini Paket Saya member tetap tampil tanpa bagian template.
+        </div>
+      )}
+      {templatesQuery.isLoading && <Skeleton className="h-32 w-full" />}
+
+      {templates.map((tpl, i) => (
+        <div key={tpl.id} className="border rounded-xl p-3 flex items-center gap-3 bg-card">
+          <div className="flex flex-col">
+            <Button size="icon" variant="ghost" className="h-6 w-6" disabled={i === 0} onClick={() => move(i, -1)}>
+              <ArrowUp className="w-4 h-4" />
+            </Button>
+            <Button size="icon" variant="ghost" className="h-6 w-6" disabled={i === templates.length - 1} onClick={() => move(i, 1)}>
+              <ArrowDown className="w-4 h-4" />
+            </Button>
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <FolderGit2 className="w-4 h-4 text-primary shrink-0" />
+              <span className="font-medium">{tpl.title}</span>
+              {tpl.category && <Badge variant="outline">{tpl.category}</Badge>}
+              {tpl.version && <Badge variant="secondary">{tpl.version}</Badge>}
+              <Badge variant={tpl.is_active ? 'default' : 'secondary'}>
+                {tpl.is_active ? 'Aktif' : 'Nonaktif'}
+              </Badge>
+            </div>
+            {tpl.description && <p className="text-xs text-muted-foreground mt-1">{tpl.description}</p>}
+            <div className="flex flex-wrap gap-3 mt-1 text-xs">
+              <a href={tpl.download_url} target="_blank" rel="noopener noreferrer"
+                className="text-primary underline underline-offset-2 break-all">Link unduhan</a>
+              {tpl.preview_url && (
+                <a href={tpl.preview_url} target="_blank" rel="noopener noreferrer"
+                  className="text-primary underline underline-offset-2">Preview/demo</a>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Switch
+              checked={tpl.is_active}
+              aria-label={tpl.is_active ? 'Nonaktifkan template' : 'Aktifkan template'}
+              onCheckedChange={(v) => updateTemplate.mutate({ id: tpl.id, is_active: v })}
+            />
+            <Button size="sm" variant="outline" onClick={() => openEdit(tpl)}><Pencil className="w-4 h-4" /></Button>
+            <Button
+              size="sm" variant="outline"
+              onClick={() => {
+                if (confirm(`Hapus template "${tpl.title}"? Member tidak bisa lagi mengunduhnya dari paket ini.`)) {
+                  deleteTemplate.mutate(tpl.id);
+                }
+              }}
+            >
+              <Trash2 className="w-4 h-4 text-destructive" />
+            </Button>
+          </div>
+        </div>
+      ))}
+
+      {!templatesQuery.isLoading && !templatesQuery.error && templates.length === 0 && (
+        <div className="border rounded-xl p-6 text-center text-sm text-muted-foreground">
+          Belum ada template bonus untuk paket ini. Klik Tambah Template untuk menaruh
+          source code siap pakai pertama, misalnya aplikasi kasir.
+        </div>
+      )}
+
+      <Dialog open={dialog} onOpenChange={setDialog}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Edit Template' : 'Tambah Template / Source Code'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label>Judul Template</Label>
+              <Input value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="Source Code Kasir Kopi & Angkringan" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Kategori</Label>
+                <Input value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  placeholder="Kasir / Stok / Presensi" />
+              </div>
+              <div className="space-y-1">
+                <Label>Versi (opsional)</Label>
+                <Input value={form.version}
+                  onChange={(e) => setForm({ ...form, version: e.target.value })}
+                  placeholder="v1.0" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Deskripsi Singkat</Label>
+              <Textarea value={form.description} rows={3}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Isi template, fitur utama, dan cara memakainya secara ringkas..." />
+            </div>
+            <div className="space-y-1">
+              <Label>Link Unduhan</Label>
+              <Input value={form.download_url}
+                onChange={(e) => setForm({ ...form, download_url: e.target.value })}
+                placeholder="https://drive.google.com/... atau https://github.com/..." />
+              <p className="text-xs text-muted-foreground">
+                Link file zip/source code di Google Drive, GitHub, atau hosting file lain.
+                Hanya pemilik paket yang bisa melihat link ini.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <Label>Link Preview / Demo (opsional)</Label>
+              <Input value={form.preview_url}
+                onChange={(e) => setForm({ ...form, preview_url: e.target.value })}
+                placeholder="https://contoh-aplikasi.pages.dev" />
+            </div>
+            <div className="flex items-center justify-between border rounded-lg p-3">
+              <div>
+                <p className="text-sm font-medium">Template Aktif</p>
+                <p className="text-xs text-muted-foreground">
+                  Nonaktif menyembunyikan template dari Paket Saya tanpa menghapusnya.
+                </p>
+              </div>
+              <Switch checked={form.is_active}
+                onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialog(false)}>Batal</Button>
+            <Button onClick={submit} disabled={createTemplate.isPending || updateTemplate.isPending}>
+              {editing ? 'Simpan' : 'Tambah Template'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 
 function PackageOwnersEditor({ pkg }: { pkg: PackageProduct }) {
   const { ownersQuery, grantAccess, revokeAccess } = useAdminPackageOwners(pkg.id);

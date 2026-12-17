@@ -36,6 +36,21 @@ export interface PackageItem {
   updated_at: string;
 }
 
+export interface PackageTemplate {
+  id: string;
+  package_id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  download_url: string;
+  preview_url: string | null;
+  version: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PackageMember {
   id: string;
   package_id: string;
@@ -175,10 +190,11 @@ export function useMyPackageDetail(packageId: string | undefined) {
           membership: null, pkg: null, items: [] as PackageItem[],
           license: null as LicenseKey | null,
           completedItemIds: [] as string[], progressAvailable: false,
+          templates: [] as PackageTemplate[], templatesAvailable: false,
         };
       }
 
-      const [itemsRes, licenseRes, progressRes] = await Promise.all([
+      const [itemsRes, licenseRes, progressRes, templatesRes] = await Promise.all([
         (supabase as any)
           .from('package_items')
           .select('*')
@@ -196,6 +212,16 @@ export function useMyPackageDetail(packageId: string | undefined) {
           .select('package_item_id')
           .eq('user_id', auth.user.id)
           .eq('package_id', packageId),
+        // Bonus template & source code. Gagal wajar bila migrasi
+        // create_package_templates belum dijalankan: bagian template
+        // disembunyikan, halaman paket tetap tampil seperti sebelumnya.
+        (supabase as any)
+          .from('package_templates')
+          .select('*')
+          .eq('package_id', packageId)
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: true }),
       ]);
       if (itemsRes.error) throw itemsRes.error;
 
@@ -208,6 +234,8 @@ export function useMyPackageDetail(packageId: string | undefined) {
           ? [] as string[]
           : ((progressRes.data || []) as { package_item_id: string }[]).map((r) => r.package_item_id),
         progressAvailable: !progressRes.error,
+        templates: templatesRes.error ? [] as PackageTemplate[] : ((templatesRes.data || []) as PackageTemplate[]),
+        templatesAvailable: !templatesRes.error,
       };
     },
   });
@@ -565,4 +593,82 @@ export function useAdminPackagePendingGrants(packageId: string | null) {
   });
 
   return { pendingQuery, addPendingGrants, deletePendingGrant };
+}
+
+/** CRUD bonus template & source code per paket (admin). */
+export function useAdminPackageTemplates(packageId: string | null) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['admin-package-templates', packageId] });
+    qc.invalidateQueries({ queryKey: ['admin-package-template-counts'] });
+  };
+  const migrationHint = (e: any) =>
+    e?.message?.includes('package_templates')
+      ? 'Pastikan migrasi create_package_templates.sql sudah dijalankan di Supabase.'
+      : e?.message;
+
+  const templatesQuery = useQuery({
+    queryKey: ['admin-package-templates', packageId],
+    enabled: !!packageId,
+    queryFn: async (): Promise<PackageTemplate[]> => {
+      const { data, error } = await (supabase as any)
+        .from('package_templates')
+        .select('*')
+        .eq('package_id', packageId)
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (error) throw error;
+      return (data || []) as PackageTemplate[];
+    },
+  });
+
+  const createTemplate = useMutation({
+    mutationFn: async (payload: Partial<PackageTemplate>) => {
+      const { error } = await (supabase as any).from('package_templates').insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Template ditambahkan' }); },
+    onError: (e: any) => toast({ title: 'Gagal menambah template', description: migrationHint(e), variant: 'destructive' }),
+  });
+
+  const updateTemplate = useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<PackageTemplate>) => {
+      const { error } = await (supabase as any).from('package_templates').update(updates).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Template diperbarui' }); },
+    onError: (e: any) => toast({ title: 'Gagal memperbarui template', description: migrationHint(e), variant: 'destructive' }),
+  });
+
+  const deleteTemplate = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any).from('package_templates').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Template dihapus' }); },
+    onError: (e: any) => toast({ title: 'Gagal menghapus template', description: migrationHint(e), variant: 'destructive' }),
+  });
+
+  return { templatesQuery, createTemplate, updateTemplate, deleteTemplate };
+}
+
+/** Jumlah template per paket untuk daftar admin; kosong bila migrasi belum jalan. */
+export function useAdminPackageTemplateCounts() {
+  return useQuery({
+    queryKey: ['admin-package-template-counts'],
+    queryFn: async (): Promise<Record<string, { total: number; active: number }>> => {
+      const { data, error } = await (supabase as any)
+        .from('package_templates')
+        .select('package_id, is_active');
+      if (error) return {};
+      const counts: Record<string, { total: number; active: number }> = {};
+      ((data || []) as { package_id: string; is_active: boolean }[]).forEach((row) => {
+        if (!counts[row.package_id]) counts[row.package_id] = { total: 0, active: 0 };
+        counts[row.package_id].total += 1;
+        if (row.is_active) counts[row.package_id].active += 1;
+      });
+      return counts;
+    },
+  });
 }

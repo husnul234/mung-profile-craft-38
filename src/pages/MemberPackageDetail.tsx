@@ -4,7 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import {
   useMyPackageDetail, useTogglePackageItemProgress, fetchPackageSkillContent,
-  packageShowsProgress, slugifyPackage, type PackageItem,
+  packageShowsProgress, slugifyPackage, type PackageItem, type PackageTemplate,
 } from '@/hooks/usePackages';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,6 +15,7 @@ import {
   ArrowLeft, Bot, Download, Copy, ExternalLink, FileDown, Link2,
   PlayCircle, FileText, KeyRound, Lock, Loader2, Check, CheckCircle2,
   Circle, ChevronDown, ChevronLeft, ChevronRight, List, PanelLeftClose, PanelLeftOpen, PartyPopper,
+  FolderGit2, Search,
 } from 'lucide-react';
 
 const itemIcon = (type: PackageItem['item_type']) => {
@@ -191,9 +192,28 @@ const itemGroupName = (item: PackageItem) => {
   if (/^(mulai|persiapan|pengantar|awal)\b/.test(lower)) return 'Mulai';
   if (lower.startsWith('jalur manual')) return 'Jalur Manual';
   if (lower.startsWith('langkah')) return 'Langkah-langkah';
+  if (lower.startsWith('bonus template')) return 'Bonus Template';
   if (lower.startsWith('bonus')) return lower.includes('ekstensi') ? 'Bonus Ekstensi' : 'Bonus';
   return 'Isi Paket';
 };
+
+const TEMPLATES_ITEM_ID = '__package_templates__';
+
+/** Item semu daftar isi untuk bonus template; bukan package_items dan di luar progres. */
+const templatesVirtualItem = (packageId: string, count: number): PackageItem => ({
+  id: TEMPLATES_ITEM_ID,
+  package_id: packageId,
+  item_type: 'file',
+  ai_skill_id: null,
+  title: 'Template & Source Code Siap Pakai',
+  description: `${count} template bonus siap diunduh. Bonus ini di luar progres langkah utama, jadi tidak perlu ditandai selesai.`,
+  url: null,
+  content: null,
+  step_label: 'Bonus Template',
+  order_index: Number.MAX_SAFE_INTEGER,
+  created_at: '',
+  updated_at: '',
+});
 
 const MemberPackageDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -205,6 +225,8 @@ const MemberPackageDetail = () => {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [tocOpen, setTocOpen] = useState(true);
+  const [templateSearch, setTemplateSearch] = useState('');
+  const [templateCategory, setTemplateCategory] = useState('');
   const initializedPackageRef = useRef<string | null>(null);
   const readingRef = useRef<HTMLDivElement>(null);
 
@@ -261,7 +283,11 @@ const MemberPackageDetail = () => {
   };
 
   const navigateToItemSlug = (slug: string) => {
-    const target = (data?.items || []).find(
+    const pool = [...(data?.items || [])];
+    if ((data?.templates || []).length > 0 && data?.pkg) {
+      pool.push(templatesVirtualItem(data.pkg.id, data.templates.length));
+    }
+    const target = pool.find(
       (item) => item.id === slug || slugifyPackage(item.title) === slug,
     );
     if (target) selectItem(target);
@@ -271,12 +297,15 @@ const MemberPackageDetail = () => {
   // selesai pertama (atau item pertama). Hanya sekali per paket agar
   // menandai selesai tidak membuat tampilan melompat.
   useEffect(() => {
-    if (!data?.pkg || !data.items.length || initializedPackageRef.current === data.pkg.id) return;
+    if (!data?.pkg || (!data.items.length && !data.templates.length) || initializedPackageRef.current === data.pkg.id) return;
     initializedPackageRef.current = data.pkg.id;
     const hash = window.location.hash;
     const slug = hash.startsWith('#item:') ? decodeURIComponent(hash.slice('#item:'.length)) : '';
+    const pool = data.templates.length
+      ? [...data.items, templatesVirtualItem(data.pkg.id, data.templates.length)]
+      : data.items;
     const fromHash = slug
-      ? data.items.find((item) => item.id === slug || slugifyPackage(item.title) === slug)
+      ? pool.find((item) => item.id === slug || slugifyPackage(item.title) === slug)
       : undefined;
     if (fromHash) {
       setSelectedItemId(fromHash.id);
@@ -285,8 +314,8 @@ const MemberPackageDetail = () => {
     const progressOn = packageShowsProgress(data.pkg) && data.progressAvailable;
     const completed = new Set(data.completedItemIds);
     const first = progressOn
-      ? data.items.find((item) => !completed.has(item.id)) || data.items[0]
-      : data.items[0];
+      ? data.items.find((item) => !completed.has(item.id)) || pool[0]
+      : pool[0];
     setSelectedItemId(first.id);
   }, [data]);
 
@@ -332,7 +361,7 @@ const MemberPackageDetail = () => {
     );
   }
 
-  const { pkg, items, license, completedItemIds, progressAvailable } = data;
+  const { pkg, items, license, completedItemIds, progressAvailable, templates } = data;
   // Progres hanya tampil bila admin menyalakannya dan tabel progres sudah ada.
   const showProgress = packageShowsProgress(pkg) && progressAvailable && items.length > 0;
   const completedSet = new Set(completedItemIds);
@@ -343,9 +372,14 @@ const MemberPackageDetail = () => {
     ? items.find((i) => !completedSet.has(i.id))?.id
     : undefined;
   const descriptionLong = (pkg.description?.length || 0) > 180;
-  const selectedIndex = Math.max(0, items.findIndex((item) => item.id === selectedItemId));
-  const selectedItem = items[selectedIndex];
-  const itemGroups = items.reduce<Array<{ name: string; entries: Array<{ item: PackageItem; index: number }> }>>(
+  // Bonus template tampil sebagai item terakhir daftar isi, hanya bila ada
+  // template aktif. Paket tanpa template tampil persis seperti sebelumnya.
+  const displayItems = templates.length
+    ? [...items, templatesVirtualItem(pkg.id, templates.length)]
+    : items;
+  const selectedIndex = Math.max(0, displayItems.findIndex((item) => item.id === selectedItemId));
+  const selectedItem = displayItems[selectedIndex];
+  const itemGroups = displayItems.reduce<Array<{ name: string; entries: Array<{ item: PackageItem; index: number }> }>>(
     (groups, item, index) => {
       const name = itemGroupName(item);
       const existing = groups.find((group) => group.name === name);
@@ -356,12 +390,90 @@ const MemberPackageDetail = () => {
     [],
   );
 
+  const renderTemplates = () => {
+    const categories = Array.from(
+      new Set(templates.map((t) => t.category).filter(Boolean) as string[]),
+    ).sort((a, b) => a.localeCompare(b));
+    const query = templateSearch.trim().toLowerCase();
+    const visible = templates.filter((tpl) => {
+      if (templateCategory && tpl.category !== templateCategory) return false;
+      if (!query) return true;
+      return [tpl.title, tpl.description || '', tpl.category || '']
+        .join(' ').toLowerCase().includes(query);
+    });
+    return (
+      <div className="space-y-3">
+        {(templates.length > 3 || categories.length > 1) && (
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={templateSearch}
+                onChange={(e) => setTemplateSearch(e.target.value)}
+                placeholder="Cari template..."
+                aria-label="Cari template"
+                className="w-full min-h-[44px] rounded-lg border bg-background pl-9 pr-3 text-sm"
+              />
+            </div>
+            {categories.length > 1 && (
+              <select
+                value={templateCategory}
+                onChange={(e) => setTemplateCategory(e.target.value)}
+                aria-label="Filter kategori template"
+                className="min-h-[44px] rounded-lg border bg-background px-3 text-sm font-medium"
+              >
+                <option value="">Semua kategori</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {visible.map((tpl: PackageTemplate) => (
+            <div key={tpl.id} className="border rounded-xl p-4 bg-background/60 flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {tpl.category && <Badge variant="outline">{tpl.category}</Badge>}
+                {tpl.version && <Badge variant="secondary">{tpl.version}</Badge>}
+              </div>
+              <h3 className="font-semibold leading-snug">{tpl.title}</h3>
+              {tpl.description && (
+                <p className="text-sm text-muted-foreground leading-relaxed flex-1">{tpl.description}</p>
+              )}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button asChild className="min-h-[44px]">
+                  <a href={tpl.download_url} target="_blank" rel="noopener noreferrer">
+                    <Download className="w-4 h-4 mr-1" /> Unduh
+                  </a>
+                </Button>
+                {tpl.preview_url && (
+                  <Button asChild variant="outline" className="min-h-[44px]">
+                    <a href={tpl.preview_url} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="w-4 h-4 mr-1" /> Preview
+                    </a>
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        {visible.length === 0 && (
+          <p className="text-sm text-muted-foreground border rounded-lg p-4">
+            Tidak ada template yang cocok dengan pencarian/kategori itu.
+          </p>
+        )}
+      </div>
+    );
+  };
+
   const renderItem = (item: PackageItem) => {
     const Icon = itemIcon(item.item_type);
     const busy = busyItem === item.id;
     const done = showProgress && completedSet.has(item.id);
     const isNext = showProgress && item.id === nextItemId;
     const isLicense = item.item_type === 'license';
+    const isTemplates = item.id === TEMPLATES_ITEM_ID;
     return (
         <div
           className={`border rounded-xl p-4 bg-card scroll-mt-20 ${
@@ -380,12 +492,14 @@ const MemberPackageDetail = () => {
             }`}>
               {done
                 ? <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                : <Icon className="w-5 h-5 text-primary" />}
+                : isTemplates
+                  ? <FolderGit2 className="w-5 h-5 text-primary" />
+                  : <Icon className="w-5 h-5 text-primary" />}
             </div>
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 {item.step_label && <Badge>{item.step_label}</Badge>}
-                <Badge variant="outline">{itemTypeLabel(item.item_type)}</Badge>
+                <Badge variant="outline">{isTemplates ? 'Bonus' : itemTypeLabel(item.item_type)}</Badge>
                 {isNext && <Badge variant="secondary">Berikutnya</Badge>}
                 {done && (
                   <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
@@ -403,6 +517,8 @@ const MemberPackageDetail = () => {
               {item.item_type === 'text' && item.content && (
                 <GuideText content={item.content} onNavigateItem={navigateToItemSlug} />
               )}
+
+              {isTemplates && renderTemplates()}
 
               {isLicense && (
                 license ? (
@@ -483,7 +599,7 @@ const MemberPackageDetail = () => {
                   </Button>
                 )}
 
-                {showProgress && (
+                {showProgress && !isTemplates && (
                   <Button
                     variant={done ? 'secondary' : 'outline'}
                     className={`min-h-[44px] sm:ml-auto ${
@@ -598,13 +714,13 @@ const MemberPackageDetail = () => {
           </div>
         )}
 
-        {items.length === 0 && (
+        {displayItems.length === 0 && (
           <div className="border rounded-xl p-6 text-sm text-muted-foreground">
             Isi paket ini sedang disiapkan admin. Cek lagi nanti ya.
           </div>
         )}
 
-        {items.length > 0 && selectedItem && (
+        {displayItems.length > 0 && selectedItem && (
           <div className={`grid gap-4 items-start ${tocOpen ? 'lg:grid-cols-[300px_minmax(0,1fr)]' : ''}`}>
             {/* Daftar isi paket (desktop): kartu di dalam konten, bukan sidebar kedua */}
             {tocOpen ? (
@@ -647,7 +763,9 @@ const MemberPackageDetail = () => {
                                     : 'hover:bg-muted/60'
                               }`}
                             >
-                              {showProgress ? (
+                              {item.id === TEMPLATES_ITEM_ID ? (
+                                <FolderGit2 className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
+                              ) : showProgress ? (
                                 done
                                   ? <CheckCircle2 className={`w-4 h-4 mt-0.5 shrink-0 ${active ? '' : 'text-emerald-500'}`} />
                                   : <Circle className="w-4 h-4 mt-0.5 shrink-0 opacity-70" />
@@ -682,13 +800,13 @@ const MemberPackageDetail = () => {
               {/* Pemilih item (mobile) */}
               <div className="lg:hidden">
                 <label htmlFor="package-item-picker" className="block text-xs font-medium text-muted-foreground mb-1.5">
-                  Isi paket — {selectedIndex + 1} dari {items.length}
+                  Isi paket — {selectedIndex + 1} dari {displayItems.length}
                 </label>
                 <select
                   id="package-item-picker"
                   value={selectedItem.id}
                   onChange={(event) => {
-                    const target = items.find((item) => item.id === event.target.value);
+                    const target = displayItems.find((item) => item.id === event.target.value);
                     if (target) selectItem(target);
                   }}
                   className="w-full min-h-[48px] rounded-lg border bg-card px-3 text-sm font-medium"
@@ -713,11 +831,11 @@ const MemberPackageDetail = () => {
                   variant="outline"
                   className="min-h-[44px]"
                   disabled={selectedIndex === 0}
-                  onClick={() => selectItem(items[selectedIndex - 1])}
+                  onClick={() => selectItem(displayItems[selectedIndex - 1])}
                 >
                   <ChevronLeft className="w-4 h-4 mr-1" /> Sebelumnya
                 </Button>
-                {showProgress && (
+                {showProgress && selectedItem.id !== TEMPLATES_ITEM_ID && (
                   <Button
                     variant={completedSet.has(selectedItem.id) ? 'secondary' : 'outline'}
                     className={`min-h-[44px] ${
@@ -739,8 +857,8 @@ const MemberPackageDetail = () => {
                 )}
                 <Button
                   className="min-h-[44px] ml-auto"
-                  disabled={selectedIndex >= items.length - 1}
-                  onClick={() => selectItem(items[selectedIndex + 1])}
+                  disabled={selectedIndex >= displayItems.length - 1}
+                  onClick={() => selectItem(displayItems[selectedIndex + 1])}
                 >
                   Berikutnya <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
