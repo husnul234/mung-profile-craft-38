@@ -13,6 +13,8 @@ export interface PackageProduct {
   price: number;
   original_price: number | null;
   has_license: boolean;
+  /** Opsional: kolom baru, belum ada sebelum migrasi create_package_progress dijalankan. */
+  show_progress?: boolean | null;
   is_active: boolean;
   order_index: number;
   created_at: string;
@@ -61,6 +63,15 @@ export interface MyPackage {
   membership: PackageMember;
   pkg: PackageProduct;
   itemCount: number;
+  /** Jumlah isi yang sudah ditandai selesai oleh member ini. */
+  completedCount: number;
+  /** False bila tabel progres belum ada (migrasi belum dijalankan). */
+  progressAvailable: boolean;
+}
+
+/** Progres tampil kecuali admin mematikannya; kolom belum ada = tampil. */
+export function packageShowsProgress(pkg: PackageProduct | null | undefined): boolean {
+  return pkg?.show_progress !== false;
 }
 
 export function slugifyPackage(text: string): string {
@@ -110,10 +121,32 @@ export function useMyPackages() {
         }),
       );
 
+      // Progres selesai per paket. Bila tabelnya belum ada (migrasi
+      // create_package_progress belum dijalankan), halaman tetap tampil
+      // tanpa bar progres.
+      let progressAvailable = true;
+      const completedByPackage = new Map<string, number>();
+      if (memberships.length > 0) {
+        const { data: progressRows, error: progressError } = await (supabase as any)
+          .from('package_item_progress')
+          .select('package_id')
+          .eq('user_id', auth.user.id)
+          .in('package_id', memberships.map((m) => m.package_id));
+        if (progressError) {
+          progressAvailable = false;
+        } else {
+          (progressRows || []).forEach((row: { package_id: string }) => {
+            completedByPackage.set(row.package_id, (completedByPackage.get(row.package_id) || 0) + 1);
+          });
+        }
+      }
+
       return memberships.map((m, i) => ({
         membership: m,
         pkg: m.packages as PackageProduct,
         itemCount: counts[i],
+        completedCount: Math.min(completedByPackage.get(m.package_id) || 0, counts[i]),
+        progressAvailable,
       }));
     },
   });
@@ -138,10 +171,14 @@ export function useMyPackageDetail(packageId: string | undefined) {
         .maybeSingle();
       if (mErr) throw mErr;
       if (!membership || !membership.packages) {
-        return { membership: null, pkg: null, items: [] as PackageItem[], license: null as LicenseKey | null };
+        return {
+          membership: null, pkg: null, items: [] as PackageItem[],
+          license: null as LicenseKey | null,
+          completedItemIds: [] as string[], progressAvailable: false,
+        };
       }
 
-      const [itemsRes, licenseRes] = await Promise.all([
+      const [itemsRes, licenseRes, progressRes] = await Promise.all([
         (supabase as any)
           .from('package_items')
           .select('*')
@@ -152,6 +189,13 @@ export function useMyPackageDetail(packageId: string | undefined) {
           .select('*')
           .eq('package_member_id', membership.id)
           .maybeSingle(),
+        // Gagal wajar bila migrasi progres belum dijalankan: halaman tetap
+        // tampil, hanya tanpa penanda selesai.
+        (supabase as any)
+          .from('package_item_progress')
+          .select('package_item_id')
+          .eq('user_id', auth.user.id)
+          .eq('package_id', packageId),
       ]);
       if (itemsRes.error) throw itemsRes.error;
 
@@ -160,6 +204,10 @@ export function useMyPackageDetail(packageId: string | undefined) {
         pkg: membership.packages as PackageProduct,
         items: (itemsRes.data || []) as PackageItem[],
         license: (licenseRes.data || null) as LicenseKey | null,
+        completedItemIds: progressRes.error
+          ? [] as string[]
+          : ((progressRes.data || []) as { package_item_id: string }[]).map((r) => r.package_item_id),
+        progressAvailable: !progressRes.error,
       };
     },
   });
@@ -173,6 +221,45 @@ export async function fetchPackageSkillContent(packageId: string, skillId: strin
   });
   if (error) throw error;
   return data as { title: string; skill_content: string };
+}
+
+/** Tandai / batalkan tanda selesai satu isi paket (progres member). */
+export function useTogglePackageItemProgress(packageId: string | undefined) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ itemId, completed }: { itemId: string; completed: boolean }) => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user || !packageId) throw new Error('Silakan login dulu.');
+      if (completed) {
+        const { error } = await (supabase as any)
+          .from('package_item_progress')
+          .upsert(
+            { user_id: auth.user.id, package_id: packageId, package_item_id: itemId },
+            { onConflict: 'user_id,package_item_id', ignoreDuplicates: true },
+          );
+        if (error) throw error;
+      } else {
+        const { error } = await (supabase as any)
+          .from('package_item_progress')
+          .delete()
+          .eq('user_id', auth.user.id)
+          .eq('package_item_id', itemId);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['my-package', packageId] });
+      qc.invalidateQueries({ queryKey: ['my-packages'] });
+    },
+    onError: (e: any) => toast({
+      title: 'Progres belum tersimpan',
+      description: e.message?.includes('package_item_progress')
+        ? 'Fitur progres sedang disiapkan admin. Coba lagi nanti ya.'
+        : 'Coba lagi sebentar lagi ya.',
+      variant: 'destructive',
+    }),
+  });
 }
 
 /** Paket publik aktif berdasarkan slug (halaman jualan). */
@@ -217,7 +304,13 @@ export function useAdminPackages() {
 
   const createPackage = useMutation({
     mutationFn: async (payload: Partial<PackageProduct>) => {
-      const { data, error } = await (supabase as any).from('packages').insert(payload).select().single();
+      let { data, error } = await (supabase as any).from('packages').insert(payload).select().single();
+      // Kolom show_progress belum ada (migrasi progres belum dijalankan):
+      // simpan tanpa kolom itu supaya admin tetap bisa bekerja.
+      if (error && error.message?.includes('show_progress')) {
+        const { show_progress: _ignored, ...rest } = payload;
+        ({ data, error } = await (supabase as any).from('packages').insert(rest).select().single());
+      }
       if (error) throw error;
       return data as PackageProduct;
     },
@@ -227,7 +320,11 @@ export function useAdminPackages() {
 
   const updatePackage = useMutation({
     mutationFn: async ({ id, ...updates }: { id: string } & Partial<PackageProduct>) => {
-      const { error } = await (supabase as any).from('packages').update(updates).eq('id', id);
+      let { error } = await (supabase as any).from('packages').update(updates).eq('id', id);
+      if (error && error.message?.includes('show_progress')) {
+        const { show_progress: _ignored, ...rest } = updates;
+        ({ error } = await (supabase as any).from('packages').update(rest).eq('id', id));
+      }
       if (error) throw error;
     },
     onSuccess: () => { invalidate(); toast({ title: 'Paket berhasil diperbarui' }); },

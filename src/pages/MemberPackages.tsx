@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { MemberLayout } from '@/components/member/MemberLayout';
-import { useMyPackages } from '@/hooks/usePackages';
+import { useMyPackages, packageShowsProgress } from '@/hooks/usePackages';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -54,7 +54,17 @@ const MemberPackages = () => {
         )}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(data || []).map(({ membership, pkg, itemCount }) => (
+          {(data || []).map(({ membership, pkg, itemCount, completedCount, progressAvailable }) => {
+            const showProgress = packageShowsProgress(pkg) && progressAvailable && itemCount > 0;
+            const percent = itemCount ? Math.round((completedCount / itemCount) * 100) : 0;
+            const ctaLabel = !showProgress
+              ? 'Lihat Paket'
+              : completedCount === 0
+                ? 'Mulai'
+                : completedCount >= itemCount
+                  ? 'Lihat Paket'
+                  : 'Lanjutkan';
+            return (
             <div key={membership.id} className="border rounded-xl overflow-hidden bg-card flex flex-col">
               {pkg.image_url ? (
                 <img src={pkg.image_url} alt={pkg.title} className="h-36 w-full object-cover" />
@@ -71,6 +81,24 @@ const MemberPackages = () => {
                 {pkg.description && (
                   <p className="text-sm text-muted-foreground line-clamp-2">{pkg.description}</p>
                 )}
+                {showProgress && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-foreground">
+                        {completedCount >= itemCount
+                          ? 'Semua selesai'
+                          : `${completedCount} dari ${itemCount} selesai`}
+                      </span>
+                      <span className="text-muted-foreground">{percent}%</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
                 <div className="text-xs text-muted-foreground space-y-1 pt-1">
                   <p className="flex items-center gap-1">
                     <Layers className="w-3.5 h-3.5" /> {itemCount} isi paket
@@ -82,14 +110,15 @@ const MemberPackages = () => {
                     })}
                   </p>
                 </div>
-                <Button asChild className="mt-auto w-full">
+                <Button asChild className="mt-auto w-full min-h-[44px]">
                   <Link to={`/member/packages/${pkg.id}`}>
-                    Buka Paket <ArrowRight className="w-4 h-4 ml-1" />
+                    {ctaLabel} <ArrowRight className="w-4 h-4 ml-1" />
                   </Link>
                 </Button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </MemberLayout>

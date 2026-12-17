@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { MemberLayout } from '@/components/member/MemberLayout';
 import {
-  useMyPackageDetail, fetchPackageSkillContent, type PackageItem,
+  useMyPackageDetail, useTogglePackageItemProgress, fetchPackageSkillContent,
+  packageShowsProgress, type PackageItem,
 } from '@/hooks/usePackages';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -11,7 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import {
   ArrowLeft, Bot, Download, Copy, ExternalLink, FileDown, Link2,
-  PlayCircle, FileText, KeyRound, Lock, Loader2, Check,
+  PlayCircle, FileText, KeyRound, Lock, Loader2, Check, CheckCircle2,
+  Circle, ChevronDown, PartyPopper,
 } from 'lucide-react';
 
 const itemIcon = (type: PackageItem['item_type']) => {
@@ -38,12 +40,80 @@ const itemTypeLabel = (type: PackageItem['item_type']) => {
   }
 };
 
+/** Label chip navigasi: label langkah bila ada, selain itu nomor + judul pendek. */
+const chipLabel = (item: PackageItem, index: number) => {
+  if (item.step_label) return item.step_label;
+  const short = item.title.length > 28 ? `${item.title.slice(0, 28)}…` : item.title;
+  return `${index + 1}. ${short}`;
+};
+
+/**
+ * Render teks panduan dengan rapi: baris bernomor ("1. ...") menjadi
+ * checklist bernomor, baris "- ..." menjadi daftar poin, sisanya paragraf.
+ */
+const GuideText = ({ content }: { content: string }) => {
+  const blocks = useMemo(() => {
+    const result: ({ kind: 'steps' | 'bullets'; lines: string[] } | { kind: 'para'; text: string })[] = [];
+    content.split('\n').forEach((raw) => {
+      const line = raw.trim();
+      if (!line) return;
+      const numbered = line.match(/^\d+[.)]\s+(.*)$/);
+      const bullet = line.match(/^[-•]\s+(.*)$/);
+      const last = result[result.length - 1];
+      if (numbered) {
+        if (last?.kind === 'steps') last.lines.push(numbered[1]);
+        else result.push({ kind: 'steps', lines: [numbered[1]] });
+      } else if (bullet) {
+        if (last?.kind === 'bullets') last.lines.push(bullet[1]);
+        else result.push({ kind: 'bullets', lines: [bullet[1]] });
+      } else {
+        result.push({ kind: 'para', text: line });
+      }
+    });
+    return result;
+  }, [content]);
+
+  return (
+    <div className="text-sm border rounded-lg p-3 sm:p-4 bg-muted/30 space-y-3">
+      {blocks.map((block, i) => {
+        if (block.kind === 'steps') {
+          return (
+            <ol key={i} className="space-y-2.5">
+              {block.lines.map((line, j) => (
+                <li key={j} className="flex gap-2.5">
+                  <span className="shrink-0 w-6 h-6 rounded-full bg-primary/15 text-primary text-xs font-semibold flex items-center justify-center mt-0.5">
+                    {j + 1}
+                  </span>
+                  <span className="leading-relaxed">{line}</span>
+                </li>
+              ))}
+            </ol>
+          );
+        }
+        if (block.kind === 'bullets') {
+          return (
+            <ul key={i} className="space-y-1.5 list-disc pl-5">
+              {block.lines.map((line, j) => (
+                <li key={j} className="leading-relaxed">{line}</li>
+              ))}
+            </ul>
+          );
+        }
+        return <p key={i} className="leading-relaxed">{block.text}</p>;
+      })}
+    </div>
+  );
+};
+
 const MemberPackageDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data, isLoading, error } = useMyPackageDetail(id);
+  const toggleProgress = useTogglePackageItemProgress(id);
   const { toast } = useToast();
   const [busyItem, setBusyItem] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   const copyText = async (text: string, label: string, key: string) => {
     try {
@@ -87,6 +157,10 @@ const MemberPackageDetail = () => {
     }
   };
 
+  const scrollToItem = (itemId: string) => {
+    itemRefs.current.get(itemId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   if (isLoading) {
     return (
       <MemberLayout>
@@ -110,7 +184,7 @@ const MemberPackageDetail = () => {
             sedang tidak aktif. Kalau kamu merasa sudah membeli, hubungi admin dengan
             menyertakan email pembelianmu.
           </p>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="min-h-[44px]">
             <Link to="/member/packages"><ArrowLeft className="w-4 h-4 mr-1" /> Kembali ke Paket Saya</Link>
           </Button>
         </div>
@@ -118,28 +192,107 @@ const MemberPackageDetail = () => {
     );
   }
 
-  const { pkg, items, license } = data;
+  const { pkg, items, license, completedItemIds, progressAvailable } = data;
+  // Progres hanya tampil bila admin menyalakannya dan tabel progres sudah ada.
+  const showProgress = packageShowsProgress(pkg) && progressAvailable && items.length > 0;
+  const completedSet = new Set(completedItemIds);
+  const completedCount = items.filter((i) => completedSet.has(i.id)).length;
+  const percent = items.length ? Math.round((completedCount / items.length) * 100) : 0;
+  const allDone = showProgress && completedCount === items.length;
+  const nextItemId = showProgress
+    ? items.find((i) => !completedSet.has(i.id))?.id
+    : undefined;
+  const descriptionLong = (pkg.description?.length || 0) > 180;
 
   return (
     <MemberLayout>
-      <div className="space-y-6">
+      <div className="space-y-4">
         <div>
-          <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
+          <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2 min-h-[40px]">
             <Link to="/member/packages"><ArrowLeft className="w-4 h-4 mr-1" /> Paket Saya</Link>
           </Button>
-          <div className="flex flex-col sm:flex-row gap-4">
-            {pkg.image_url && (
-              <img src={pkg.image_url} alt={pkg.title} className="sm:w-56 h-36 object-cover rounded-xl border" />
-            )}
-            <div>
-              <h1 className="text-2xl font-bold">{pkg.title}</h1>
-              {pkg.description && <p className="text-sm text-muted-foreground mt-1">{pkg.description}</p>}
-              <p className="text-xs text-muted-foreground mt-2">
-                Ikuti isinya berurutan dari langkah pertama sampai terakhir.
-              </p>
+
+          {/* Header ringkas + progres */}
+          <div className="border rounded-xl bg-card p-4 sm:p-5">
+            <div className="flex flex-col sm:flex-row gap-4">
+              {pkg.image_url && (
+                <img
+                  src={pkg.image_url}
+                  alt={pkg.title}
+                  className="w-full sm:w-44 h-32 sm:h-28 object-cover rounded-lg border shrink-0"
+                />
+              )}
+              <div className="flex-1 min-w-0">
+                <h1 className="text-xl sm:text-2xl font-bold leading-snug">{pkg.title}</h1>
+                {showProgress ? (
+                  <div className="mt-3 space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">
+                        {allDone
+                          ? 'Semua isi paket selesai'
+                          : `${completedCount} dari ${items.length} selesai`}
+                      </span>
+                      <span className="text-muted-foreground">{percent}%</span>
+                    </div>
+                    <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                    {!allDone && (
+                      <p className="text-xs text-muted-foreground">
+                        Ikuti isinya berurutan, lalu tandai selesai tiap langkahnya.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground mt-2">
+                    {items.length} isi paket. Buka atau unduh yang kamu butuhkan.
+                  </p>
+                )}
+
+                {pkg.description && (
+                  <div className="mt-3">
+                    {descriptionLong ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setAboutOpen((v) => !v)}
+                          className="flex items-center gap-1 text-sm font-medium text-primary min-h-[40px]"
+                          aria-expanded={aboutOpen}
+                        >
+                          Tentang paket ini
+                          <ChevronDown className={`w-4 h-4 transition-transform ${aboutOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                        {aboutOpen && (
+                          <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                            {pkg.description}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground leading-relaxed">{pkg.description}</p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
+
+        {allDone && (
+          <div className="border border-emerald-500/40 bg-emerald-500/10 rounded-xl p-4 flex items-start gap-3">
+            <PartyPopper className="w-6 h-6 text-emerald-500 shrink-0" />
+            <div>
+              <p className="font-semibold">Mantap, paket ini tuntas.</p>
+              <p className="text-sm text-muted-foreground">
+                Semua isi paket sudah kamu selesaikan. Isinya tetap bisa dibuka dan
+                diunduh lagi kapan pun kamu butuh.
+              </p>
+            </div>
+          </div>
+        )}
 
         {items.length === 0 && (
           <div className="border rounded-xl p-6 text-sm text-muted-foreground">
@@ -147,42 +300,100 @@ const MemberPackageDetail = () => {
           </div>
         )}
 
+        {/* Navigasi isi paket (sticky, bisa digeser di HP) */}
+        {items.length > 1 && (
+          <div className="sticky top-14 z-30 -mx-1 px-1 py-2 bg-background/95 backdrop-blur">
+            <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {items.map((item, index) => {
+                const done = showProgress && completedSet.has(item.id);
+                const isNext = showProgress && item.id === nextItemId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => scrollToItem(item.id)}
+                    className={`shrink-0 flex items-center gap-1.5 rounded-full border px-3 min-h-[40px] text-sm whitespace-nowrap transition-colors ${
+                      done
+                        ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        : isNext
+                          ? 'border-primary bg-primary/10 text-primary font-medium'
+                          : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {showProgress && (done
+                      ? <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      : <Circle className="w-4 h-4 shrink-0" />)}
+                    {chipLabel(item, index)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="space-y-3">
           {items.map((item) => {
             const Icon = itemIcon(item.item_type);
             const busy = busyItem === item.id;
+            const done = showProgress && completedSet.has(item.id);
+            const isNext = showProgress && item.id === nextItemId;
+            const isLicense = item.item_type === 'license';
             return (
-              <div key={item.id} className="border rounded-xl p-4 bg-card">
+              <div
+                key={item.id}
+                ref={(el) => {
+                  if (el) itemRefs.current.set(item.id, el);
+                  else itemRefs.current.delete(item.id);
+                }}
+                className={`border rounded-xl p-4 bg-card scroll-mt-36 ${
+                  isLicense
+                    ? 'border-primary/50 bg-primary/5'
+                    : done
+                      ? 'border-emerald-500/40 bg-emerald-500/5'
+                      : isNext
+                        ? 'ring-1 ring-primary/60 border-primary/40'
+                        : ''
+                }`}
+              >
                 <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-primary/10 p-2 shrink-0">
-                    <Icon className="w-5 h-5 text-primary" />
+                  <div className={`rounded-lg p-2 shrink-0 ${
+                    done ? 'bg-emerald-500/15' : isLicense ? 'bg-primary/15' : 'bg-primary/10'
+                  }`}>
+                    {done
+                      ? <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                      : <Icon className="w-5 h-5 text-primary" />}
                   </div>
                   <div className="flex-1 min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.step_label && <Badge>{item.step_label}</Badge>}
                       <Badge variant="outline">{itemTypeLabel(item.item_type)}</Badge>
-                      <h2 className="font-semibold">{item.title}</h2>
+                      {isNext && <Badge variant="secondary">Berikutnya</Badge>}
+                      {done && (
+                        <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
+                          Selesai
+                        </Badge>
+                      )}
                     </div>
+                    <h2 className={`font-semibold leading-snug ${done ? 'text-muted-foreground' : ''}`}>
+                      {item.title}
+                    </h2>
                     {item.description && (
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>
                     )}
 
                     {item.item_type === 'text' && item.content && (
-                      <div className="text-sm whitespace-pre-wrap border rounded-lg p-3 bg-muted/30">
-                        {item.content}
-                      </div>
+                      <GuideText content={item.content} />
                     )}
 
-                    {item.item_type === 'license' && (
+                    {isLicense && (
                       license ? (
                         <div className="space-y-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <code className="border rounded-lg px-3 py-2 font-mono text-sm bg-muted/40">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <code className="border rounded-lg px-3 py-2.5 font-mono text-base font-semibold bg-background break-all">
                               {license.license_key}
                             </code>
                             <Button
-                              size="sm"
-                              variant="outline"
+                              className="min-h-[44px] shrink-0"
                               onClick={() => copyText(license.license_key, 'Kunci lisensi', item.id)}
                             >
                               {copied === item.id
@@ -195,11 +406,7 @@ const MemberPackageDetail = () => {
                             Status: {license.status === 'active' ? 'Aktif' : 'Dicabut'} ·
                             Maksimal {license.max_devices} perangkat. Jangan bagikan kunci ini ke orang lain.
                           </p>
-                          {item.content && (
-                            <div className="text-sm whitespace-pre-wrap border rounded-lg p-3 bg-muted/30">
-                              {item.content}
-                            </div>
-                          )}
+                          {item.content && <GuideText content={item.content} />}
                         </div>
                       ) : (
                         <p className="text-sm text-muted-foreground">
@@ -208,16 +415,16 @@ const MemberPackageDetail = () => {
                       )
                     )}
 
-                    <div className="flex flex-wrap gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       {item.item_type === 'ai_skill' && (item.ai_skill_id || item.content) && (
                         <>
-                          <Button size="sm" disabled={busy} onClick={() => handleSkill(item, 'download')}>
+                          <Button className="min-h-[44px]" disabled={busy} onClick={() => handleSkill(item, 'download')}>
                             {busy
                               ? <Loader2 className="w-4 h-4 mr-1 animate-spin" />
                               : <Download className="w-4 h-4 mr-1" />}
                             Unduh .md
                           </Button>
-                          <Button size="sm" variant="outline" disabled={busy} onClick={() => handleSkill(item, 'copy')}>
+                          <Button variant="outline" className="min-h-[44px]" disabled={busy} onClick={() => handleSkill(item, 'copy')}>
                             {copied === item.id
                               ? <Check className="w-4 h-4 mr-1" />
                               : <Copy className="w-4 h-4 mr-1" />}
@@ -227,7 +434,11 @@ const MemberPackageDetail = () => {
                       )}
                       {(item.item_type === 'file' || item.item_type === 'link' || item.item_type === 'video'
                         || item.item_type === 'ai_skill') && item.url && (
-                        <Button asChild size="sm">
+                        <Button
+                          asChild
+                          variant={item.item_type === 'ai_skill' ? 'outline' : 'default'}
+                          className="min-h-[44px]"
+                        >
                           <a href={item.url} target="_blank" rel="noopener noreferrer">
                             {item.item_type === 'video'
                               ? <PlayCircle className="w-4 h-4 mr-1" />
@@ -235,20 +446,39 @@ const MemberPackageDetail = () => {
                                 ? <FileDown className="w-4 h-4 mr-1" />
                                 : <ExternalLink className="w-4 h-4 mr-1" />}
                             {item.item_type === 'video' ? 'Tonton Video'
-                              : item.item_type === 'link' ? 'Buka Tautan' : 'Unduh File'}
+                              : item.item_type === 'link' ? 'Buka Tautan'
+                                : item.item_type === 'ai_skill' ? 'Unduh File Tambahan' : 'Unduh File'}
                           </a>
                         </Button>
                       )}
                       {item.item_type === 'text' && item.content && (
                         <Button
-                          size="sm"
                           variant="outline"
+                          className="min-h-[44px]"
                           onClick={() => copyText(item.content!, item.title, item.id)}
                         >
                           {copied === item.id
                             ? <Check className="w-4 h-4 mr-1" />
                             : <Copy className="w-4 h-4 mr-1" />}
                           Salin Panduan
+                        </Button>
+                      )}
+
+                      {showProgress && (
+                        <Button
+                          variant={done ? 'secondary' : 'outline'}
+                          className={`min-h-[44px] sm:ml-auto ${
+                            done
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25'
+                              : ''
+                          }`}
+                          disabled={toggleProgress.isPending}
+                          onClick={() => toggleProgress.mutate({ itemId: item.id, completed: !done })}
+                        >
+                          {done
+                            ? <CheckCircle2 className="w-4 h-4 mr-1" />
+                            : <Circle className="w-4 h-4 mr-1" />}
+                          {done ? 'Selesai' : 'Tandai selesai'}
                         </Button>
                       )}
                     </div>
@@ -260,21 +490,24 @@ const MemberPackageDetail = () => {
         </div>
 
         {pkg.has_license && license && !items.some((i) => i.item_type === 'license') && (
-          <div className="border rounded-xl p-4 bg-card space-y-2">
+          <div className="border border-primary/50 bg-primary/5 rounded-xl p-4 space-y-2">
             <h2 className="font-semibold flex items-center gap-2">
               <KeyRound className="w-5 h-5 text-primary" /> Kunci Lisensi Kamu
             </h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="border rounded-lg px-3 py-2 font-mono text-sm bg-muted/40">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <code className="border rounded-lg px-3 py-2.5 font-mono text-base font-semibold bg-background break-all">
                 {license.license_key}
               </code>
-              <Button size="sm" variant="outline" onClick={() => copyText(license.license_key, 'Kunci lisensi', 'license-fallback')}>
-                <Copy className="w-4 h-4 mr-1" /> Salin Kunci
+              <Button className="min-h-[44px] shrink-0" onClick={() => copyText(license.license_key, 'Kunci lisensi', 'license-fallback')}>
+                {copied === 'license-fallback'
+                  ? <Check className="w-4 h-4 mr-1" />
+                  : <Copy className="w-4 h-4 mr-1" />}
+                Salin Kunci
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
               Status: {license.status === 'active' ? 'Aktif' : 'Dicabut'} ·
-              Maksimal {license.max_devices} perangkat.
+              Maksimal {license.max_devices} perangkat. Jangan bagikan kunci ini ke orang lain.
             </p>
           </div>
         )}

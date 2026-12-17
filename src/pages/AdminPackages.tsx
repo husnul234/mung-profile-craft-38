@@ -39,7 +39,7 @@ const ITEM_TYPES: { value: PackageItemType; label: string }[] = [
 
 const emptyPackageForm = {
   title: '', slug: '', description: '', image_url: '',
-  price: '0', original_price: '', has_license: false, is_active: true, order_index: '0',
+  price: '0', original_price: '', has_license: false, show_progress: true, is_active: true, order_index: '0',
 };
 
 const emptyItemForm = {
@@ -55,6 +55,9 @@ const AdminPackages = () => {
   const [pkgForm, setPkgForm] = useState(emptyPackageForm);
 
   const packages = packagesQuery.data || [];
+  // Kolom show_progress belum ada = migrasi progres belum dijalankan.
+  const progressMigrationMissing =
+    packages.length > 0 && packages.every((p) => !('show_progress' in p));
   const selected = packages.find((p) => p.id === selectedId) || null;
 
   const openCreate = () => {
@@ -73,6 +76,7 @@ const AdminPackages = () => {
       price: String(pkg.price ?? 0),
       original_price: pkg.original_price ? String(pkg.original_price) : '',
       has_license: pkg.has_license,
+      show_progress: pkg.show_progress !== false,
       is_active: pkg.is_active,
       order_index: String(pkg.order_index ?? 0),
     });
@@ -88,6 +92,7 @@ const AdminPackages = () => {
       price: Number(pkgForm.price) || 0,
       original_price: pkgForm.original_price ? Number(pkgForm.original_price) : null,
       has_license: pkgForm.has_license,
+      show_progress: pkgForm.show_progress,
       is_active: pkgForm.is_active,
       order_index: Number(pkgForm.order_index) || 0,
     };
@@ -120,6 +125,14 @@ const AdminPackages = () => {
         {packagesQuery.error && (
           <div className="border rounded-xl p-4 text-sm">
             Gagal memuat paket. Pastikan migrasi <code>create_packages.sql</code> sudah dijalankan di Supabase.
+          </div>
+        )}
+        {progressMigrationMissing && (
+          <div className="border border-amber-500/50 bg-amber-500/10 rounded-xl p-4 text-sm">
+            Fitur progres Paket Saya belum aktif. Jalankan migrasi{' '}
+            <code>create_package_progress.sql</code> di SQL Editor Supabase agar
+            pembeli bisa menandai isi paket selesai dan saklar progres tersimpan.
+            Sementara ini halaman member tetap tampil tanpa progres.
           </div>
         )}
 
@@ -247,6 +260,17 @@ const AdminPackages = () => {
               </div>
               <Switch checked={pkgForm.has_license}
                 onCheckedChange={(v) => setPkgForm({ ...pkgForm, has_license: v })} />
+            </div>
+            <div className="flex items-center justify-between border rounded-lg p-3">
+              <div>
+                <p className="text-sm font-medium">Tampilkan Progres di Paket Saya</p>
+                <p className="text-xs text-muted-foreground">
+                  Pembeli bisa menandai isi paket selesai dan melihat bar progres.
+                  Matikan untuk paket yang sifatnya murni rak unduhan.
+                </p>
+              </div>
+              <Switch checked={pkgForm.show_progress}
+                onCheckedChange={(v) => setPkgForm({ ...pkgForm, show_progress: v })} />
             </div>
             <div className="flex items-center justify-between border rounded-lg p-3">
               <div>
