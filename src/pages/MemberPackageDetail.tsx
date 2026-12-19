@@ -179,7 +179,25 @@ const GuideText = ({ content, onNavigateItem }: { content: string; onNavigateIte
               </a>
             );
           },
-          img: ({ alt }) => (alt ? <span className="text-sm text-muted-foreground">{alt}</span> : null),
+          img: ({ src, alt }) => {
+            const url = typeof src === 'string' ? src.trim() : '';
+            if (!url || !(/^\/(?!\/)/.test(url) || /^https:\/\//i.test(url))) {
+              return alt ? <span className="text-sm text-muted-foreground">{alt}</span> : null;
+            }
+            return (
+              <span className="block my-4">
+                <img
+                  src={url}
+                  alt={alt || ''}
+                  loading="lazy"
+                  className="w-full h-auto rounded-xl border border-border"
+                />
+                {alt ? (
+                  <span className="block mt-1.5 text-xs text-muted-foreground text-center">{alt}</span>
+                ) : null}
+              </span>
+            );
+          },
         }}
       >
         {markdown}
@@ -192,6 +210,7 @@ const GuideText = ({ content, onNavigateItem }: { content: string; onNavigateIte
 const itemGroupName = (item: PackageItem) => {
   const label = (item.step_label || '').trim();
   const lower = label.toLowerCase();
+  if (lower.startsWith('studi kasus')) return 'Studi Kasus';
   if (/^(mulai|persiapan|pengantar|awal)\b/.test(lower)) return 'Mulai';
   if (lower.startsWith('jalur manual')) return 'Jalur Manual';
   if (lower.startsWith('langkah')) return 'Langkah-langkah';
