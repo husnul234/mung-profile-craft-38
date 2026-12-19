@@ -12,6 +12,7 @@ import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import {
   ArrowLeft, Bot, Download, Copy, ExternalLink, FileDown, Link2,
@@ -229,6 +230,7 @@ const MemberPackageDetail = () => {
   const [tocOpen, setTocOpen] = useState(true);
   const [templateSearch, setTemplateSearch] = useState('');
   const [templateCategory, setTemplateCategory] = useState('');
+  const [detailTemplate, setDetailTemplate] = useState<PackageTemplate | null>(null);
   const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
   const initializedPackageRef = useRef<string | null>(null);
   const readingRef = useRef<HTMLDivElement>(null);
@@ -463,34 +465,89 @@ const MemberPackageDetail = () => {
             )}
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 items-stretch">
           {visible.map((tpl: PackageTemplate) => (
-            <div key={tpl.id} className="border rounded-xl p-4 bg-background/60 flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {tpl.category && <Badge variant="outline">{tpl.category}</Badge>}
-                {tpl.version && <Badge variant="secondary">{tpl.version}</Badge>}
+            <div key={tpl.id} className="border rounded-xl overflow-hidden bg-background/60 flex flex-col h-full">
+              <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-muted">
+                {tpl.thumbnail_url ? (
+                  <img src={tpl.thumbnail_url} alt={tpl.title} loading="lazy"
+                    className="absolute inset-0 h-full w-full object-cover" />
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/25 via-primary/10 to-accent/20 p-4 text-center">
+                    <FolderGit2 className="w-10 h-10 text-primary" />
+                    <span className="text-sm font-semibold leading-snug line-clamp-2">{tpl.title}</span>
+                  </div>
+                )}
               </div>
-              <h3 className="font-semibold leading-snug">{tpl.title}</h3>
-              {tpl.description && (
-                <p className="text-sm text-muted-foreground leading-relaxed flex-1">{tpl.description}</p>
-              )}
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Button asChild className="min-h-[44px]">
-                  <a href={tpl.download_url} target="_blank" rel="noopener noreferrer">
-                    <Download className="w-4 h-4 mr-1" /> Unduh
-                  </a>
-                </Button>
-                {tpl.preview_url && (
-                  <Button asChild variant="outline" className="min-h-[44px]">
-                    <a href={tpl.preview_url} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="w-4 h-4 mr-1" /> Preview
+              <div className="flex flex-1 flex-col gap-2 p-4">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {tpl.category && <Badge variant="outline">{tpl.category}</Badge>}
+                  {tpl.version && <Badge variant="secondary">{tpl.version}</Badge>}
+                </div>
+                <h3 className="font-semibold leading-snug line-clamp-2 min-h-[2.5em]">{tpl.title}</h3>
+                {tpl.description ? (
+                  <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">{tpl.description}</p>
+                ) : (
+                  <p className="text-sm text-muted-foreground leading-relaxed">Template siap pakai untuk pemilik paket ini.</p>
+                )}
+                {tpl.description && tpl.description.length > 140 && (
+                  <button type="button" onClick={() => setDetailTemplate(tpl)}
+                    className="self-start text-sm font-medium text-primary underline underline-offset-2">
+                    Lihat detail
+                  </button>
+                )}
+                <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                  <Button asChild className="min-h-[44px]">
+                    <a href={tpl.download_url} target="_blank" rel="noopener noreferrer">
+                      <Download className="w-4 h-4 mr-1" /> Unduh
                     </a>
                   </Button>
-                )}
+                  {tpl.preview_url && (
+                    <Button asChild variant="outline" className="min-h-[44px]">
+                      <a href={tpl.preview_url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="w-4 h-4 mr-1" /> Preview
+                      </a>
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           ))}
         </div>
+        <Dialog open={!!detailTemplate} onOpenChange={(o) => !o && setDetailTemplate(null)}>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{detailTemplate?.title}</DialogTitle>
+            </DialogHeader>
+            {detailTemplate?.thumbnail_url && (
+              <img src={detailTemplate.thumbnail_url} alt={detailTemplate.title}
+                className="w-full aspect-video object-cover rounded-lg" />
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {detailTemplate?.category && <Badge variant="outline">{detailTemplate.category}</Badge>}
+              {detailTemplate?.version && <Badge variant="secondary">{detailTemplate.version}</Badge>}
+            </div>
+            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+              {detailTemplate?.description}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {detailTemplate && (
+                <Button asChild className="min-h-[44px]">
+                  <a href={detailTemplate.download_url} target="_blank" rel="noopener noreferrer">
+                    <Download className="w-4 h-4 mr-1" /> Unduh
+                  </a>
+                </Button>
+              )}
+              {detailTemplate?.preview_url && (
+                <Button asChild variant="outline" className="min-h-[44px]">
+                  <a href={detailTemplate.preview_url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="w-4 h-4 mr-1" /> Preview
+                  </a>
+                </Button>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
         {visible.length === 0 && (
           <p className="text-sm text-muted-foreground border rounded-lg p-4">
             Tidak ada template yang cocok dengan pencarian/kategori itu.

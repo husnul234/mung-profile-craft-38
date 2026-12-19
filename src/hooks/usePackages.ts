@@ -59,6 +59,7 @@ export interface PackageTemplate {
   category: string | null;
   download_url: string;
   preview_url: string | null;
+  thumbnail_url?: string | null;
   version: string | null;
   sort_order: number;
   is_active: boolean;
@@ -708,6 +709,13 @@ export function useAdminPackageTemplates(packageId: string | null) {
   const createTemplate = useMutation({
     mutationFn: async (payload: Partial<PackageTemplate>) => {
       const { error } = await (supabase as any).from('package_templates').insert(payload);
+      if (error && /thumbnail_url/.test(error.message || '')) {
+        const { thumbnail_url: _drop, ...rest } = payload;
+        const retry = await (supabase as any).from('package_templates').insert(rest);
+        if (retry.error) throw retry.error;
+        toast({ title: 'Template tersimpan tanpa thumbnail', description: 'Jalankan add_package_template_thumbnail.sql di Supabase agar thumbnail bisa disimpan.' });
+        return;
+      }
       if (error) throw error;
     },
     onSuccess: () => { invalidate(); toast({ title: 'Template ditambahkan' }); },
@@ -717,6 +725,15 @@ export function useAdminPackageTemplates(packageId: string | null) {
   const updateTemplate = useMutation({
     mutationFn: async ({ id, ...updates }: { id: string } & Partial<PackageTemplate>) => {
       const { error } = await (supabase as any).from('package_templates').update(updates).eq('id', id);
+      if (error && /thumbnail_url/.test(error.message || '')) {
+        const { thumbnail_url: _drop, ...rest } = updates;
+        if (Object.keys(rest).length) {
+          const retry = await (supabase as any).from('package_templates').update(rest).eq('id', id);
+          if (retry.error) throw retry.error;
+        }
+        toast({ title: 'Tersimpan tanpa thumbnail', description: 'Jalankan add_package_template_thumbnail.sql di Supabase agar thumbnail bisa disimpan.' });
+        return;
+      }
       if (error) throw error;
     },
     onSuccess: () => { invalidate(); toast({ title: 'Template diperbarui' }); },

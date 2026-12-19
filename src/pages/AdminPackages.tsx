@@ -26,7 +26,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Package, Plus, Pencil, Trash2, ArrowLeft, ArrowUp, ArrowDown,
-  Users, ListOrdered, KeyRound, ExternalLink, Copy, Mail, Clock, CheckCircle2, FolderGit2, Eye,
+  Users, ListOrdered, KeyRound, ExternalLink, Copy, Mail, Clock, CheckCircle2, FolderGit2, Eye, ImagePlus, Loader2, X,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -45,7 +45,7 @@ const emptyPackageForm = {
 };
 
 const emptyTemplateForm = {
-  title: '', description: '', category: '', download_url: '', preview_url: '', version: '', is_active: true,
+  title: '', description: '', category: '', download_url: '', preview_url: '', thumbnail_url: '', version: '', is_active: true,
 };
 
 const emptyItemForm = {
@@ -811,6 +811,7 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
   const [dialog, setDialog] = useState(false);
   const [editing, setEditing] = useState<PackageTemplate | null>(null);
   const [form, setForm] = useState(emptyTemplateForm);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
   const templates = templatesQuery.data || [];
   const activeCount = templates.filter((t) => t.is_active).length;
 
@@ -823,10 +824,34 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
       category: tpl.category || '',
       download_url: tpl.download_url,
       preview_url: tpl.preview_url || '',
+      thumbnail_url: tpl.thumbnail_url || '',
       version: tpl.version || '',
       is_active: tpl.is_active,
     });
     setDialog(true);
+  };
+
+  const uploadThumbnail = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast({ title: 'File harus berupa gambar', description: 'Pakai JPG, PNG, atau WebP. Ukuran ideal 1280x720.', variant: 'destructive' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: 'Gambar terlalu besar', description: 'Ukuran maksimal 5MB. Ideal 1280x720.', variant: 'destructive' });
+      return;
+    }
+    setUploadingThumb(true);
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const filePath = `package-template-thumbnails/${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from('lms-media').upload(filePath, file);
+      if (error) throw error;
+      const { data: { publicUrl } } = supabase.storage.from('lms-media').getPublicUrl(filePath);
+      setForm((f) => ({ ...f, thumbnail_url: publicUrl }));
+      toast({ title: 'Thumbnail terunggah' });
+    } catch (e: any) {
+      toast({ title: 'Gagal mengunggah thumbnail', description: e.message, variant: 'destructive' });
+    } finally { setUploadingThumb(false); }
   };
 
   const validUrl = (value: string) => /^https?:\/\/\S+$/i.test(value.trim());
@@ -844,6 +869,10 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
       });
       return;
     }
+    if (form.thumbnail_url.trim() && !validUrl(form.thumbnail_url)) {
+      toast({ title: 'URL thumbnail belum benar', description: 'Unggah gambar atau tempel URL gambar lengkap diawali https://.', variant: 'destructive' });
+      return;
+    }
     if (form.preview_url.trim() && !validUrl(form.preview_url)) {
       toast({ title: 'Link preview belum benar', description: 'Kosongkan saja bila tidak ada demo.', variant: 'destructive' });
       return;
@@ -855,6 +884,7 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
       category: form.category.trim() || null,
       download_url: form.download_url.trim(),
       preview_url: form.preview_url.trim() || null,
+      thumbnail_url: form.thumbnail_url.trim() || null,
       version: form.version.trim() || null,
       is_active: form.is_active,
       sort_order: editing ? editing.sort_order : templates.length,
@@ -904,6 +934,13 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
               <ArrowDown className="w-4 h-4" />
             </Button>
           </div>
+          {tpl.thumbnail_url ? (
+            <img src={tpl.thumbnail_url} alt="" className="w-24 aspect-video object-cover rounded-lg shrink-0 hidden sm:block" />
+          ) : (
+            <div className="w-24 aspect-video rounded-lg shrink-0 hidden sm:flex items-center justify-center bg-gradient-to-br from-primary/25 to-accent/20">
+              <FolderGit2 className="w-6 h-6 text-primary" />
+            </div>
+          )}
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <FolderGit2 className="w-4 h-4 text-primary shrink-0" />
@@ -914,7 +951,7 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
                 {tpl.is_active ? 'Aktif' : 'Nonaktif'}
               </Badge>
             </div>
-            {tpl.description && <p className="text-xs text-muted-foreground mt-1">{tpl.description}</p>}
+            {tpl.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{tpl.description}</p>}
             <div className="flex flex-wrap gap-3 mt-1 text-xs">
               <a href={tpl.download_url} target="_blank" rel="noopener noreferrer"
                 className="text-primary underline underline-offset-2 break-all">Link unduhan</a>
@@ -983,6 +1020,35 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
               <Textarea value={form.description} rows={3}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 placeholder="Isi template, fitur utama, dan cara memakainya secara ringkas..." />
+            </div>
+            <div className="space-y-2">
+              <Label>Thumbnail (opsional, ideal 1280x720)</Label>
+              {form.thumbnail_url && (
+                <div className="relative">
+                  <img src={form.thumbnail_url} alt="Pratinjau thumbnail"
+                    className="w-full aspect-video object-cover rounded-lg border" />
+                  <Button type="button" size="icon" variant="secondary"
+                    className="absolute top-2 right-2 h-8 w-8"
+                    aria-label="Hapus thumbnail"
+                    onClick={() => setForm({ ...form, thumbnail_url: '' })}>
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium hover:bg-accent">
+                  {uploadingThumb ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
+                  {uploadingThumb ? 'Mengunggah...' : form.thumbnail_url ? 'Ganti Gambar' : 'Unggah Gambar'}
+                  <input type="file" accept="image/*" className="hidden" disabled={uploadingThumb}
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadThumbnail(f); e.target.value = ''; }} />
+                </label>
+                <Input value={form.thumbnail_url}
+                  onChange={(e) => setForm({ ...form, thumbnail_url: e.target.value })}
+                  placeholder="atau tempel URL gambar https://..." />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Tampil 16:9 di kartu member. Tanpa thumbnail, kartu memakai placeholder rapi.
+              </p>
             </div>
             <div className="space-y-1">
               <Label>Link Unduhan</Label>
