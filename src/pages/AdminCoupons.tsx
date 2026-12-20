@@ -943,6 +943,21 @@ ON CONFLICT (code) DO NOTHING;`;
               </p>
             </div>
 
+            {/* Voucher Member */}
+            <div className="flex items-center justify-between p-3 rounded-xl border border-2 border-violet-500/50 bg-violet-500/10">
+              <div className="space-y-0.5">
+                <Label className="text-xs font-bold">Tampilkan sebagai Voucher Member</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Member yang sudah login melihat popup voucher ini di halaman paket/produk targetnya dan bisa langsung memakainya. Tamu tidak melihat kodenya. Butuh SQL add_coupon_show_to_members.sql sudah dijalankan.
+                </p>
+              </div>
+              <Switch
+                checked={formData.show_to_members}
+                onCheckedChange={v => setFormData({ ...formData, show_to_members: v })}
+              />
+            </div>
+
+
             {/* Tipe Diskon & Nilai */}
             <div className="p-4 rounded-2xl bg-muted/30 border border-border space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1307,20 +1322,6 @@ ON CONFLICT (code) DO NOTHING;`;
               <Switch
                 checked={formData.is_active}
                 onCheckedChange={v => setFormData({ ...formData, is_active: v })}
-              />
-            </div>
-
-            {/* Voucher Member */}
-            <div className="flex items-center justify-between p-3 rounded-xl border border-violet-500/30 bg-violet-500/5">
-              <div className="space-y-0.5">
-                <Label className="text-xs font-bold">Tampilkan sebagai Voucher Member</Label>
-                <p className="text-[11px] text-muted-foreground">
-                  Member yang sudah login melihat popup voucher ini di halaman paket/produk targetnya dan bisa langsung memakainya. Tamu tidak melihat kodenya. Butuh SQL add_coupon_show_to_members.sql sudah dijalankan.
-                </p>
-              </div>
-              <Switch
-                checked={formData.show_to_members}
-                onCheckedChange={v => setFormData({ ...formData, show_to_members: v })}
               />
             </div>
 
