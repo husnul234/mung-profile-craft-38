@@ -92,6 +92,7 @@ export default function AdminCoupons() {
     specific_item_id: '',
     specific_item_name: '',
     is_active: true,
+    show_to_members: false,
   });
 
   const handleOpenCreate = () => {
@@ -112,6 +113,7 @@ export default function AdminCoupons() {
       specific_item_id: '',
       specific_item_name: '',
       is_active: true,
+      show_to_members: false,
     });
     setDialogOpen(true);
   };
@@ -143,6 +145,7 @@ export default function AdminCoupons() {
       specific_item_id: c.specific_item_id || '',
       specific_item_name: c.specific_item_name || '',
       is_active: c.is_active,
+      show_to_members: c.show_to_members === true,
     });
     setDialogOpen(true);
   };
@@ -226,6 +229,7 @@ export default function AdminCoupons() {
       specific_item_id,
       specific_item_name,
       is_active: formData.is_active,
+      show_to_members: formData.show_to_members,
     };
 
     if (editingCoupon) {
@@ -718,7 +722,7 @@ ON CONFLICT (code) DO NOTHING;`;
 
                         {/* Nama */}
                         <td className="px-4 py-3">
-                          <div className="font-bold text-foreground text-sm">{c.name}</div>
+                          <div className="font-bold text-foreground text-sm">{c.name}{c.show_to_members && <Badge className="ml-2 text-[9px] bg-violet-600 hover:bg-violet-600">Voucher Member</Badge>}</div>
                           <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
                             {isPercentage ? <Percent className="w-3 h-3 text-primary" /> : <Banknote className="w-3 h-3 text-emerald-500" />}
                             {isPercentage ? 'Persentase Diskon' : 'Potongan Nominal Tetap'}
@@ -1303,6 +1307,20 @@ ON CONFLICT (code) DO NOTHING;`;
               <Switch
                 checked={formData.is_active}
                 onCheckedChange={v => setFormData({ ...formData, is_active: v })}
+              />
+            </div>
+
+            {/* Voucher Member */}
+            <div className="flex items-center justify-between p-3 rounded-xl border border-violet-500/30 bg-violet-500/5">
+              <div className="space-y-0.5">
+                <Label className="text-xs font-bold">Tampilkan sebagai Voucher Member</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Member yang sudah login melihat popup voucher ini di halaman paket/produk targetnya dan bisa langsung memakainya. Tamu tidak melihat kodenya. Butuh SQL add_coupon_show_to_members.sql sudah dijalankan.
+                </p>
+              </div>
+              <Switch
+                checked={formData.show_to_members}
+                onCheckedChange={v => setFormData({ ...formData, show_to_members: v })}
               />
             </div>
 

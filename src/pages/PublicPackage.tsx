@@ -1,15 +1,101 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { usePublicPackage, formatRupiah } from '@/hooks/usePackages';
+import { useCoupons, validateCouponCode } from '@/hooks/useCoupons';
+import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Package, ShoppingCart, KeyRound, ArrowLeft } from 'lucide-react';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from '@/components/ui/dialog';
+import { Package, ShoppingCart, KeyRound, ArrowLeft, TicketPercent, Copy, Check } from 'lucide-react';
+import { toast } from 'sonner';
 
 const PublicPackage = () => {
   const { slug } = useParams<{ slug: string }>();
   const { data: pkg, isLoading, error } = usePublicPackage(slug);
+  const { data: coupons = [] } = useCoupons();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setIsLoggedIn(!!data.session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) =>
+      setIsLoggedIn(!!session));
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Voucher khusus member: kupon aktif bertanda show_to_members yang valid untuk paket ini.
+  // Tamu tidak pernah melihat kodenya. Sebelum SQL migrasi jalan, tidak ada kupon bertanda.
+  const memberVoucher = useMemo(() => {
+    if (!isLoggedIn || !pkg) return null;
+    for (const c of coupons) {
+      if (!c.show_to_members) continue;
+      const result = validateCouponCode(coupons, c.code, pkg.price, 'bundle', pkg.id);
+      if (result.valid) return { coupon: c, finalPrice: result.finalPrice, discount: result.discountAmount };
+    }
+    return null;
+  }, [isLoggedIn, pkg, coupons]);
+
+  // Popup ala marketplace: muncul sekali per sesi browser untuk paket ini.
+  useEffect(() => {
+    if (!memberVoucher || !pkg) return;
+    const key = `voucher-popup-${pkg.id}-${memberVoucher.coupon.code}`;
+    if (!sessionStorage.getItem(key)) {
+      setPopupOpen(true);
+      sessionStorage.setItem(key, '1');
+    }
+  }, [memberVoucher, pkg]);
+
+  const checkoutWithVoucher = memberVoucher && pkg
+    ? `/checkout?type=bundle&slug=${pkg.slug}&coupon=${encodeURIComponent(memberVoucher.coupon.code)}`
+    : null;
+
+  const handleCopy = async () => {
+    if (!memberVoucher) return;
+    try {
+      await navigator.clipboard.writeText(memberVoucher.coupon.code);
+      setCopied(true);
+      toast.success(`Kode ${memberVoucher.coupon.code} disalin. Tempel di halaman checkout ya.`);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Gagal menyalin, salin manual kodenya ya.');
+    }
+  };
+
+  const voucherCard = memberVoucher && pkg && (
+    <div className="border border-violet-500/40 bg-violet-500/5 rounded-2xl p-5 space-y-3">
+      <div className="flex items-center gap-2">
+        <TicketPercent className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+        <p className="font-bold">Voucher khusus member untukmu</p>
+        <Badge className="bg-violet-600 hover:bg-violet-600 text-[10px]">Member</Badge>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {memberVoucher.coupon.name} — hemat {formatRupiah(memberVoucher.discount)}, kamu cukup bayar{' '}
+        <strong className="text-foreground">{formatRupiah(memberVoucher.finalPrice)}</strong> dari {formatRupiah(pkg.price)}.
+      </p>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex-1 flex items-center justify-between gap-2 border border-dashed border-violet-500/50 rounded-xl px-4 py-2.5 bg-background">
+          <span className="font-mono font-extrabold tracking-widest">{memberVoucher.coupon.code}</span>
+          <Button type="button" variant="ghost" size="sm" onClick={handleCopy}>
+            {copied ? <Check className="w-4 h-4 mr-1 text-emerald-500" /> : <Copy className="w-4 h-4 mr-1" />}
+            Salin Kode
+          </Button>
+        </div>
+        <Button asChild size="lg" className="bg-violet-600 hover:bg-violet-700">
+          <Link to={checkoutWithVoucher!}>
+            <ShoppingCart className="w-5 h-5 mr-2" /> Pakai Voucher Ini
+          </Link>
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Klik Pakai Voucher Ini, kode otomatis terpasang di checkout. Atau salin kodenya dan tempel manual.
+      </p>
+    </div>
+  );
 
   return (
     <PublicLayout>
@@ -77,9 +163,28 @@ const PublicPackage = () => {
                 </Link>
               </Button>
             </div>
+            {voucherCard}
           </div>
         )}
       </div>
+
+      <Dialog open={popupOpen} onOpenChange={setPopupOpen}>
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <TicketPercent className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+              Ada voucher khusus member!
+            </DialogTitle>
+            <DialogDescription>
+              Karena kamu sudah jadi member, ada harga khusus untuk paket ini.
+            </DialogDescription>
+          </DialogHeader>
+          {voucherCard}
+          <Button type="button" variant="ghost" onClick={() => setPopupOpen(false)}>
+            Nanti saja, lihat-lihat dulu
+          </Button>
+        </DialogContent>
+      </Dialog>
     </PublicLayout>
   );
 };

@@ -128,6 +128,7 @@ export function useCoupons() {
             specific_item_ids: Array.isArray(c.specific_item_ids) ? c.specific_item_ids : (c.specific_item_id ? [c.specific_item_id] : []),
             specific_item_name: c.specific_item_name || null,
             is_active: c.is_active !== false,
+            show_to_members: c.show_to_members === true,
             created_at: c.created_at,
             updated_at: c.updated_at,
           }));
@@ -299,6 +300,7 @@ export function useCreateCoupon() {
         specific_item_id: payload.specific_item_id || null,
         specific_item_name: payload.specific_item_name || null,
         is_active: payload.is_active,
+        show_to_members: payload.show_to_members === true,
       };
 
       let syncWarning: string | null = null;
@@ -309,10 +311,11 @@ export function useCreateCoupon() {
           .select()
           .maybeSingle();
 
-        // Kolom specific_item_name belum ada (migrasi belum dijalankan): coba tanpa kolom itu.
-        if (error && error.message?.includes('specific_item_name')) {
-          const { specific_item_name: _ignored, ...rest } = dbPayload;
+        // Kolom baru belum ada (migrasi belum dijalankan): coba tanpa kolom itu.
+        if (error && (error.message?.includes('specific_item_name') || error.message?.includes('show_to_members'))) {
+          const { specific_item_name: _a, show_to_members: _b, ...rest } = dbPayload;
           ({ data, error } = await supabase.from('coupons' as any).insert(rest).select().maybeSingle());
+          if (!error && payload.show_to_members) syncWarning = 'Kupon tersimpan, tetapi penanda voucher member belum aktif. Jalankan SQL add_coupon_show_to_members.sql di Supabase, lalu edit kupon ini dan nyalakan lagi toggle-nya.';
         }
 
         if (error) {
@@ -364,9 +367,10 @@ export function useUpdateCoupon() {
           .update(updatePayload)
           .eq('id', payload.id);
 
-        if (error && error.message?.includes('specific_item_name')) {
-          const { specific_item_name: _ignored, ...rest } = updatePayload;
+        if (error && (error.message?.includes('specific_item_name') || error.message?.includes('show_to_members'))) {
+          const { specific_item_name: _a, show_to_members: _b, ...rest } = updatePayload;
           ({ error } = await supabase.from('coupons' as any).update(rest).eq('id', payload.id));
+          if (!error && payload.show_to_members) syncWarning = 'Perubahan tersimpan, tetapi penanda voucher member belum aktif. Jalankan SQL add_coupon_show_to_members.sql di Supabase, lalu nyalakan lagi toggle-nya.';
         }
 
         if (error) {

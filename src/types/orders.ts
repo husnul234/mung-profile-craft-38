@@ -22,6 +22,7 @@ export interface Coupon {
   specific_item_ids?: string[] | null;
   specific_item_name?: string | null;
   is_active: boolean;
+  show_to_members?: boolean;
   created_at?: string;
   updated_at?: string;
 }
