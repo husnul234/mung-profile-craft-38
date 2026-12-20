@@ -67,30 +67,28 @@ const PublicPackage = () => {
   };
 
   const voucherCard = memberVoucher && pkg && (
-    <div className="border border-violet-500/40 bg-violet-500/5 rounded-2xl p-5 space-y-3">
+    <div className="w-full min-w-0 border border-violet-500/40 bg-violet-500/5 rounded-2xl p-4 sm:p-5 space-y-3">
       <div className="flex items-center gap-2">
-        <TicketPercent className="w-5 h-5 text-violet-600 dark:text-violet-400" />
-        <p className="font-bold">Voucher khusus member untukmu</p>
-        <Badge className="bg-violet-600 hover:bg-violet-600 text-[10px]">Member</Badge>
+        <TicketPercent className="w-5 h-5 shrink-0 text-violet-600 dark:text-violet-400" />
+        <p className="font-bold leading-snug">Voucher khusus member untukmu</p>
+        <Badge className="ml-auto shrink-0 bg-violet-600 hover:bg-violet-600 text-[10px]">Member</Badge>
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm leading-relaxed text-muted-foreground">
         {memberVoucher.coupon.name} — hemat {formatRupiah(memberVoucher.discount)}, kamu cukup bayar{' '}
         <strong className="text-foreground">{formatRupiah(memberVoucher.finalPrice)}</strong> dari {formatRupiah(pkg.price)}.
       </p>
-      <div className="flex flex-col sm:flex-row gap-2">
-        <div className="flex-1 flex items-center justify-between gap-2 border border-dashed border-violet-500/50 rounded-xl px-4 py-2.5 bg-background">
-          <span className="font-mono font-extrabold tracking-widest">{memberVoucher.coupon.code}</span>
-          <Button type="button" variant="ghost" size="sm" onClick={handleCopy}>
-            {copied ? <Check className="w-4 h-4 mr-1 text-emerald-500" /> : <Copy className="w-4 h-4 mr-1" />}
-            Salin Kode
-          </Button>
-        </div>
-        <Button asChild size="lg" className="bg-violet-600 hover:bg-violet-700">
-          <Link to={checkoutWithVoucher!}>
-            <ShoppingCart className="w-5 h-5 mr-2" /> Pakai Voucher Ini
-          </Link>
+      <div className="flex w-full min-w-0 items-center gap-2 border border-dashed border-violet-500/50 rounded-xl pl-4 pr-1.5 py-1.5 bg-background">
+        <span className="min-w-0 flex-1 truncate font-mono font-extrabold tracking-widest">{memberVoucher.coupon.code}</span>
+        <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={handleCopy}>
+          {copied ? <Check className="w-4 h-4 mr-1 text-emerald-500" /> : <Copy className="w-4 h-4 mr-1" />}
+          Salin Kode
         </Button>
       </div>
+      <Button asChild size="lg" className="w-full bg-violet-600 hover:bg-violet-700">
+        <Link to={checkoutWithVoucher!}>
+          <ShoppingCart className="w-5 h-5 mr-2 shrink-0" /> Pakai Voucher Ini
+        </Link>
+      </Button>
       <p className="text-xs text-muted-foreground">
         Klik Pakai Voucher Ini, kode otomatis terpasang di checkout. Atau salin kodenya dan tempel manual.
       </p>
@@ -169,7 +167,7 @@ const PublicPackage = () => {
       </div>
 
       <Dialog open={popupOpen} onOpenChange={setPopupOpen}>
-        <DialogContent className="max-w-md rounded-2xl">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-2xl overflow-x-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <TicketPercent className="w-5 h-5 text-violet-600 dark:text-violet-400" />
