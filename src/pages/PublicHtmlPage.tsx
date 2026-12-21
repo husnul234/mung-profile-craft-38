@@ -4,6 +4,26 @@ import { supabase } from '@/integrations/supabase/client';
 import NotFound from './NotFound';
 import { isReservedSlug } from '@/lib/reservedSlugs';
 
+// Sisipkan <base target="_top"> agar link di dalam HTML Page (termasuk CTA
+// tanpa atribut target) menavigasi jendela utama, bukan terjebak di iframe.
+// Meta viewport ditambah hanya bila halaman belum punya, agar tampilan HP
+// tidak blank/ter-zoom. Isi & desain halaman tidak diubah.
+function prepareHtml(html: string): string {
+  let out = html;
+  const injections: string[] = [];
+  if (!/<base[\s>]/i.test(out)) injections.push('<base target="_top">');
+  if (!/name=["']viewport["']/i.test(out)) {
+    injections.push('<meta name="viewport" content="width=device-width, initial-scale=1">');
+  }
+  if (injections.length === 0) return out;
+  const head = out.match(/<head[^>]*>/i);
+  if (head && head.index !== undefined) {
+    const at = head.index + head[0].length;
+    return out.slice(0, at) + injections.join('') + out.slice(at);
+  }
+  return injections.join('') + out;
+}
+
 export default function PublicHtmlPage() {
   const { slug } = useParams<{ slug: string }>();
   const location = useLocation();
@@ -60,14 +80,13 @@ export default function PublicHtmlPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-white">
+    <div className="fixed inset-0 w-full bg-white" style={{ height: '100dvh' }}>
       <iframe
         title={title}
-        srcDoc={html}
+        srcDoc={prepareHtml(html)}
         allow="camera; microphone; fullscreen"
-        sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
-        className="w-full min-h-screen border-0 block"
-        style={{ height: '100vh' }}
+        sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+        className="block h-full w-full border-0"
       />
     </div>
   );
