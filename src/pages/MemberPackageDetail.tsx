@@ -6,7 +6,7 @@ import {
   useMyPackageDetail, useTogglePackageItemProgress, fetchPackageSkillContent,
   fetchPackageVariantSkillContent, youtubeVideoId,
   packageShowsProgress, slugifyPackage, type PackageItem, type PackageTemplate,
-  type PackageSkillVariant,
+  type PackageModule, type PackageSkillVariant,
 } from '@/hooks/usePackages';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,7 +18,7 @@ import {
   ArrowLeft, Bot, Download, Copy, ExternalLink, FileDown, Link2,
   PlayCircle, FileText, KeyRound, Lock, Loader2, Check, CheckCircle2,
   Circle, ChevronDown, ChevronLeft, ChevronRight, List, PanelLeftClose, PanelLeftOpen, PartyPopper,
-  FolderGit2, Search,
+  FolderGit2, Search, Blocks, ShoppingCart, Plus, Trash2, X,
 } from 'lucide-react';
 
 const itemIcon = (type: PackageItem['item_type']) => {
@@ -215,6 +215,7 @@ const itemGroupName = (item: PackageItem) => {
   if (lower.startsWith('jalur manual')) return 'Jalur Manual';
   if (lower.startsWith('langkah')) return 'Langkah-langkah';
   if (lower.startsWith('bonus template')) return 'Bonus Template';
+  if (lower.startsWith('library modul')) return 'Library Modul';
   if (lower.startsWith('bonus')) return lower.includes('ekstensi') ? 'Bonus Ekstensi' : 'Bonus';
   return 'Isi Paket';
 };
@@ -237,6 +238,30 @@ const templatesVirtualItem = (packageId: string, count: number): PackageItem => 
   updated_at: '',
 });
 
+const MODULES_ITEM_ID = '__package_modules__';
+
+/** Item semu daftar isi untuk library modul; bukan package_items dan di luar progres. */
+const modulesVirtualItem = (packageId: string, count: number): PackageItem => ({
+  id: MODULES_ITEM_ID,
+  package_id: packageId,
+  item_type: 'text',
+  ai_skill_id: null,
+  title: 'Library Modul Siap Pasang',
+  description: `${count} modul siap pasang. Salin prompt satu modul, atau kumpulkan beberapa modul di keranjang lalu salin gabungannya sekali tempel ke AI agent. Library ini di luar progres langkah utama, jadi tidak perlu ditandai selesai.`,
+  url: null,
+  content: null,
+  step_label: 'Library Modul',
+  order_index: Number.MAX_SAFE_INTEGER,
+  created_at: '',
+  updated_at: '',
+});
+
+/** Gabung prompt modul-modul keranjang jadi satu teks siap salin, berjudul per modul. */
+const mergedCartPrompt = (cartModules: PackageModule[]) => [
+  'Pasang modul-modul Library berikut ke aplikasi boilerplate ini satu per satu, urut dari Modul 1. Selesaikan dan laporkan tiap modul sebelum lanjut ke modul berikutnya. Aturan fondasi di tiap modul tidak boleh dilanggar.',
+  ...cartModules.map((mod, i) => `\n=== Modul ${i + 1}: ${mod.title} ===\n\n${mod.prompt_content.trim()}`),
+].join('\n');
+
 const MemberPackageDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { data, isLoading, error } = useMyPackageDetail(id);
@@ -250,6 +275,10 @@ const MemberPackageDetail = () => {
   const [templateSearch, setTemplateSearch] = useState('');
   const [templateCategory, setTemplateCategory] = useState('');
   const [detailTemplate, setDetailTemplate] = useState<PackageTemplate | null>(null);
+  const [moduleSearch, setModuleSearch] = useState('');
+  const [moduleCategory, setModuleCategory] = useState('');
+  const [detailModule, setDetailModule] = useState<PackageModule | null>(null);
+  const [cartModuleIds, setCartModuleIds] = useState<string[]>([]);
   const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
   const initializedPackageRef = useRef<string | null>(null);
   const readingRef = useRef<HTMLDivElement>(null);
@@ -341,6 +370,9 @@ const MemberPackageDetail = () => {
     if ((data?.templates || []).length > 0 && data?.pkg) {
       pool.push(templatesVirtualItem(data.pkg.id, data.templates.length));
     }
+    if ((data?.modules || []).length > 0 && data?.pkg) {
+      pool.push(modulesVirtualItem(data.pkg.id, data.modules.length));
+    }
     const target = pool.find(
       (item) => item.id === slug || slugifyPackage(item.title) === slug,
     );
@@ -351,13 +383,15 @@ const MemberPackageDetail = () => {
   // selesai pertama (atau item pertama). Hanya sekali per paket agar
   // menandai selesai tidak membuat tampilan melompat.
   useEffect(() => {
-    if (!data?.pkg || (!data.items.length && !data.templates.length) || initializedPackageRef.current === data.pkg.id) return;
+    if (!data?.pkg || (!data.items.length && !data.templates.length && !data.modules.length) || initializedPackageRef.current === data.pkg.id) return;
     initializedPackageRef.current = data.pkg.id;
     const hash = window.location.hash;
     const slug = hash.startsWith('#item:') ? decodeURIComponent(hash.slice('#item:'.length)) : '';
-    const pool = data.templates.length
-      ? [...data.items, templatesVirtualItem(data.pkg.id, data.templates.length)]
-      : data.items;
+    const pool = [
+      ...data.items,
+      ...(data.templates.length ? [templatesVirtualItem(data.pkg.id, data.templates.length)] : []),
+      ...(data.modules.length ? [modulesVirtualItem(data.pkg.id, data.modules.length)] : []),
+    ];
     const fromHash = slug
       ? pool.find((item) => item.id === slug || slugifyPackage(item.title) === slug)
       : undefined;
@@ -415,7 +449,7 @@ const MemberPackageDetail = () => {
     );
   }
 
-  const { pkg, items, license, completedItemIds, progressAvailable, templates, skillVariants } = data;
+  const { pkg, items, license, completedItemIds, progressAvailable, templates, modules, skillVariants } = data;
   // Progres hanya tampil bila admin menyalakannya dan tabel progres sudah ada.
   const showProgress = packageShowsProgress(pkg) && progressAvailable && items.length > 0;
   const completedSet = new Set(completedItemIds);
@@ -426,11 +460,14 @@ const MemberPackageDetail = () => {
     ? items.find((i) => !completedSet.has(i.id))?.id
     : undefined;
   const descriptionLong = (pkg.description?.length || 0) > 180;
-  // Bonus template tampil sebagai item terakhir daftar isi, hanya bila ada
-  // template aktif. Paket tanpa template tampil persis seperti sebelumnya.
-  const displayItems = templates.length
-    ? [...items, templatesVirtualItem(pkg.id, templates.length)]
-    : items;
+  // Bonus template lalu library modul tampil sebagai item terakhir daftar
+  // isi, hanya bila ada yang aktif. Paket tanpa keduanya tampil persis
+  // seperti sebelumnya. Keduanya di luar progres.
+  const displayItems = [
+    ...items,
+    ...(templates.length ? [templatesVirtualItem(pkg.id, templates.length)] : []),
+    ...(modules.length ? [modulesVirtualItem(pkg.id, modules.length)] : []),
+  ];
   const selectedIndex = Math.max(0, displayItems.findIndex((item) => item.id === selectedItemId));
   const selectedItem = displayItems[selectedIndex];
   const itemGroups = displayItems.reduce<Array<{ name: string; entries: Array<{ item: PackageItem; index: number }> }>>(
@@ -576,6 +613,253 @@ const MemberPackageDetail = () => {
     );
   };
 
+  const toggleCartModule = (mod: PackageModule) => {
+    setCartModuleIds((prev) => {
+      const inCart = prev.includes(mod.id);
+      toast({
+        title: inCart ? 'Dihapus dari keranjang' : 'Masuk keranjang modul',
+        description: mod.title,
+      });
+      return inCart ? prev.filter((id) => id !== mod.id) : [...prev, mod.id];
+    });
+  };
+
+  const renderModules = () => {
+    const categories = Array.from(
+      new Set(modules.map((m) => m.category).filter(Boolean) as string[]),
+    ).sort((a, b) => a.localeCompare(b));
+    const query = moduleSearch.trim().toLowerCase();
+    const visible = modules.filter((mod) => {
+      if (moduleCategory && mod.category !== moduleCategory) return false;
+      if (!query) return true;
+      return [mod.title, mod.description || '', mod.category || '']
+        .join(' ').toLowerCase().includes(query);
+    });
+    const cartModules = cartModuleIds
+      .map((id) => modules.find((m) => m.id === id))
+      .filter(Boolean) as PackageModule[];
+    const merged = mergedCartPrompt(cartModules);
+    return (
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={moduleSearch}
+              onChange={(e) => setModuleSearch(e.target.value)}
+              placeholder="Cari modul..."
+              aria-label="Cari modul"
+              className="w-full min-h-[44px] rounded-lg border bg-background pl-9 pr-3 text-sm"
+            />
+          </div>
+          {categories.length > 0 && (
+            <select
+              value={moduleCategory}
+              onChange={(e) => setModuleCategory(e.target.value)}
+              aria-label="Filter kategori modul"
+              className="min-h-[44px] rounded-lg border bg-background px-3 text-sm font-medium"
+            >
+              <option value="">Semua kategori</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {cartModules.length > 0 && (
+          <div className="border border-primary/50 bg-primary/5 rounded-xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-semibold flex items-center gap-2">
+                <ShoppingCart className="w-5 h-5 text-primary" />
+                Keranjang Modul ({cartModules.length})
+              </h3>
+              <Button
+                variant="ghost" size="sm" className="ml-auto min-h-[40px]"
+                onClick={() => setCartModuleIds([])}
+              >
+                <Trash2 className="w-4 h-4 mr-1" /> Kosongkan
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {cartModules.map((mod, i) => (
+                <span
+                  key={mod.id}
+                  className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-xs font-medium"
+                >
+                  {i + 1}. {mod.title}
+                  <button
+                    type="button"
+                    aria-label={`Hapus ${mod.title} dari keranjang`}
+                    onClick={() => toggleCartModule(mod)}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Prompt {cartModules.length} modul ini sudah digabung jadi satu teks.
+              Salin, lalu tempel sekali ke AI agent di folder boilerplate-mu.
+            </p>
+            <textarea
+              readOnly
+              value={merged}
+              aria-label="Prompt gabungan keranjang modul"
+              rows={8}
+              className="w-full rounded-lg border bg-background p-3 font-mono text-xs leading-relaxed"
+              onFocus={(e) => e.target.select()}
+            />
+            <Button
+              className="min-h-[44px]"
+              onClick={() => copyText(merged, `Prompt gabungan ${cartModules.length} modul`, 'module-cart')}
+            >
+              {copied === 'module-cart'
+                ? <Check className="w-4 h-4 mr-1" />
+                : <Copy className="w-4 h-4 mr-1" />}
+              Salin Semua Prompt ({cartModules.length} Modul)
+            </Button>
+          </div>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2 items-stretch">
+          {visible.map((mod: PackageModule) => {
+            const inCart = cartModuleIds.includes(mod.id);
+            return (
+              <div key={mod.id} className="border rounded-xl overflow-hidden bg-background/60 flex flex-col h-full">
+                <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-muted">
+                  {mod.thumbnail_url ? (
+                    <img src={mod.thumbnail_url} alt={mod.title} loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover" />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/25 via-primary/10 to-accent/20 p-4 text-center">
+                      <Blocks className="w-10 h-10 text-primary" />
+                      <span className="text-sm font-semibold leading-snug line-clamp-2">{mod.title}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col gap-2 p-4">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {mod.category && <Badge variant="outline">{mod.category}</Badge>}
+                    {inCart && (
+                      <Badge className="bg-primary/15 text-primary border border-primary/40">
+                        Di Keranjang
+                      </Badge>
+                    )}
+                  </div>
+                  <h3 className="font-semibold leading-snug line-clamp-2 min-h-[2.5em]">{mod.title}</h3>
+                  {mod.description ? (
+                    <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">{mod.description}</p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground leading-relaxed">Modul siap pasang untuk pemilik paket ini.</p>
+                  )}
+                  <button type="button" onClick={() => setDetailModule(mod)}
+                    className="self-start text-sm font-medium text-primary underline underline-offset-2 min-h-[32px]">
+                    Lihat detail
+                  </button>
+                  <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                    <Button
+                      className="min-h-[44px]"
+                      onClick={() => copyText(mod.prompt_content, `Prompt modul: ${mod.title}`, `module-${mod.id}`)}
+                    >
+                      {copied === `module-${mod.id}`
+                        ? <Check className="w-4 h-4 mr-1" />
+                        : <Copy className="w-4 h-4 mr-1" />}
+                      Salin Prompt
+                    </Button>
+                    <Button
+                      variant={inCart ? 'secondary' : 'outline'}
+                      className="min-h-[44px]"
+                      aria-pressed={inCart}
+                      onClick={() => toggleCartModule(mod)}
+                    >
+                      {inCart
+                        ? <Check className="w-4 h-4 mr-1" />
+                        : <Plus className="w-4 h-4 mr-1" />}
+                      {inCart ? 'Di Keranjang' : 'Keranjang'}
+                    </Button>
+                    {mod.preview_url && (
+                      <Button asChild variant="outline" className="min-h-[44px]">
+                        <a href={mod.preview_url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="w-4 h-4 mr-1" /> Preview
+                        </a>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {visible.length === 0 && (
+          <p className="text-sm text-muted-foreground border rounded-lg p-4">
+            Tidak ada modul yang cocok dengan pencarian/kategori itu.
+          </p>
+        )}
+
+        <Dialog open={!!detailModule} onOpenChange={(o) => !o && setDetailModule(null)}>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{detailModule?.title}</DialogTitle>
+            </DialogHeader>
+            {detailModule?.thumbnail_url && (
+              <img src={detailModule.thumbnail_url} alt={detailModule.title}
+                className="w-full aspect-video object-cover rounded-lg" />
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {detailModule?.category && <Badge variant="outline">{detailModule.category}</Badge>}
+            </div>
+            {detailModule?.description && (
+              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
+                {detailModule.description}
+              </p>
+            )}
+            {detailModule && (
+              <>
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium">Prompt Modul</p>
+                  <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border bg-muted/30 p-3 font-mono text-xs leading-relaxed">
+                    {detailModule.prompt_content}
+                  </pre>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="min-h-[44px]"
+                    onClick={() => copyText(detailModule.prompt_content, `Prompt modul: ${detailModule.title}`, `module-detail-${detailModule.id}`)}
+                  >
+                    {copied === `module-detail-${detailModule.id}`
+                      ? <Check className="w-4 h-4 mr-1" />
+                      : <Copy className="w-4 h-4 mr-1" />}
+                    Salin Prompt
+                  </Button>
+                  <Button
+                    variant={cartModuleIds.includes(detailModule.id) ? 'secondary' : 'outline'}
+                    className="min-h-[44px]"
+                    aria-pressed={cartModuleIds.includes(detailModule.id)}
+                    onClick={() => toggleCartModule(detailModule)}
+                  >
+                    {cartModuleIds.includes(detailModule.id)
+                      ? <Check className="w-4 h-4 mr-1" />
+                      : <Plus className="w-4 h-4 mr-1" />}
+                    {cartModuleIds.includes(detailModule.id) ? 'Di Keranjang' : 'Tambah ke Keranjang'}
+                  </Button>
+                  {detailModule.preview_url && (
+                    <Button asChild variant="outline" className="min-h-[44px]">
+                      <a href={detailModule.preview_url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="w-4 h-4 mr-1" /> Preview
+                      </a>
+                    </Button>
+                  )}
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  };
+
   const renderItem = (item: PackageItem) => {
     const Icon = itemIcon(item.item_type);
     const busy = busyItem === item.id;
@@ -583,7 +867,8 @@ const MemberPackageDetail = () => {
     const isNext = showProgress && item.id === nextItemId;
     const isLicense = item.item_type === 'license';
     const isTemplates = item.id === TEMPLATES_ITEM_ID;
-    const videoId = !isTemplates ? youtubeVideoId(item.youtube_url) : null;
+    const isModules = item.id === MODULES_ITEM_ID;
+    const videoId = !isTemplates && !isModules ? youtubeVideoId(item.youtube_url) : null;
     const variants = item.item_type === 'ai_skill'
       ? skillVariants.filter((v) => v.item_id === item.id)
       : [];
@@ -609,12 +894,14 @@ const MemberPackageDetail = () => {
                 ? <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                 : isTemplates
                   ? <FolderGit2 className="w-5 h-5 text-primary" />
-                  : <Icon className="w-5 h-5 text-primary" />}
+                  : isModules
+                    ? <Blocks className="w-5 h-5 text-primary" />
+                    : <Icon className="w-5 h-5 text-primary" />}
             </div>
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 {item.step_label && <Badge>{item.step_label}</Badge>}
-                <Badge variant="outline">{isTemplates ? 'Bonus' : itemTypeLabel(item.item_type)}</Badge>
+                <Badge variant="outline">{isTemplates ? 'Bonus' : isModules ? 'Library' : itemTypeLabel(item.item_type)}</Badge>
                 {isNext && <Badge variant="secondary">Berikutnya</Badge>}
                 {done && (
                   <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
@@ -714,6 +1001,8 @@ const MemberPackageDetail = () => {
 
               {isTemplates && renderTemplates()}
 
+              {isModules && renderModules()}
+
               {isLicense && (
                 license ? (
                   <div className="space-y-2">
@@ -794,7 +1083,7 @@ const MemberPackageDetail = () => {
                   </Button>
                 )}
 
-                {showProgress && !isTemplates && (
+                {showProgress && !isTemplates && !isModules && (
                   <Button
                     variant={done ? 'secondary' : 'outline'}
                     className={`min-h-[44px] sm:ml-auto ${
@@ -960,6 +1249,8 @@ const MemberPackageDetail = () => {
                             >
                               {item.id === TEMPLATES_ITEM_ID ? (
                                 <FolderGit2 className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
+                              ) : item.id === MODULES_ITEM_ID ? (
+                                <Blocks className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
                               ) : showProgress ? (
                                 done
                                   ? <CheckCircle2 className={`w-4 h-4 mt-0.5 shrink-0 ${active ? '' : 'text-emerald-500'}`} />
@@ -1030,7 +1321,7 @@ const MemberPackageDetail = () => {
                 >
                   <ChevronLeft className="w-4 h-4 mr-1" /> Sebelumnya
                 </Button>
-                {showProgress && selectedItem.id !== TEMPLATES_ITEM_ID && (
+                {showProgress && selectedItem.id !== TEMPLATES_ITEM_ID && selectedItem.id !== MODULES_ITEM_ID && (
                   <Button
                     variant={completedSet.has(selectedItem.id) ? 'secondary' : 'outline'}
                     className={`min-h-[44px] ${

@@ -67,6 +67,21 @@ export interface PackageTemplate {
   updated_at: string;
 }
 
+export interface PackageModule {
+  id: string;
+  package_id: string;
+  title: string;
+  category: string | null;
+  description: string | null;
+  thumbnail_url: string | null;
+  prompt_content: string;
+  preview_url: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PackageMember {
   id: string;
   package_id: string;
@@ -231,11 +246,12 @@ export function useMyPackageDetail(packageId: string | undefined) {
           license: null as LicenseKey | null,
           completedItemIds: [] as string[], progressAvailable: false,
           templates: [] as PackageTemplate[], templatesAvailable: false,
+          modules: [] as PackageModule[], modulesAvailable: false,
           skillVariants: [] as PackageSkillVariant[], skillVariantsAvailable: false,
         };
       }
 
-      const [itemsRes, licenseRes, progressRes, templatesRes] = await Promise.all([
+      const [itemsRes, licenseRes, progressRes, templatesRes, modulesRes] = await Promise.all([
         (supabase as any)
           .from('package_items')
           .select('*')
@@ -258,6 +274,16 @@ export function useMyPackageDetail(packageId: string | undefined) {
         // disembunyikan, halaman paket tetap tampil seperti sebelumnya.
         (supabase as any)
           .from('package_templates')
+          .select('*')
+          .eq('package_id', packageId)
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: true }),
+        // Library modul (katalog prompt siap salin). Gagal wajar bila migrasi
+        // create_package_modules belum dijalankan: bagian library
+        // disembunyikan, halaman paket tetap tampil seperti sebelumnya.
+        (supabase as any)
+          .from('package_modules')
           .select('*')
           .eq('package_id', packageId)
           .eq('is_active', true)
@@ -291,6 +317,8 @@ export function useMyPackageDetail(packageId: string | undefined) {
         progressAvailable: !progressRes.error,
         templates: templatesRes.error ? [] as PackageTemplate[] : ((templatesRes.data || []) as PackageTemplate[]),
         templatesAvailable: !templatesRes.error,
+        modules: modulesRes.error ? [] as PackageModule[] : ((modulesRes.data || []) as PackageModule[]),
+        modulesAvailable: !modulesRes.error,
         skillVariants: variantsRes.error
           ? [] as PackageSkillVariant[]
           : ((variantsRes.data || []) as PackageSkillVariant[]),
@@ -759,6 +787,84 @@ export function useAdminPackageTemplateCounts() {
     queryFn: async (): Promise<Record<string, { total: number; active: number }>> => {
       const { data, error } = await (supabase as any)
         .from('package_templates')
+        .select('package_id, is_active');
+      if (error) return {};
+      const counts: Record<string, { total: number; active: number }> = {};
+      ((data || []) as { package_id: string; is_active: boolean }[]).forEach((row) => {
+        if (!counts[row.package_id]) counts[row.package_id] = { total: 0, active: 0 };
+        counts[row.package_id].total += 1;
+        if (row.is_active) counts[row.package_id].active += 1;
+      });
+      return counts;
+    },
+  });
+}
+
+/** CRUD library modul (katalog prompt siap salin) per paket (admin). */
+export function useAdminPackageModules(packageId: string | null) {
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['admin-package-modules', packageId] });
+    qc.invalidateQueries({ queryKey: ['admin-package-module-counts'] });
+  };
+  const migrationHint = (e: any) =>
+    e?.message?.includes('package_modules')
+      ? 'Pastikan migrasi create_package_modules.sql sudah dijalankan di Supabase.'
+      : e?.message;
+
+  const modulesQuery = useQuery({
+    queryKey: ['admin-package-modules', packageId],
+    enabled: !!packageId,
+    queryFn: async (): Promise<PackageModule[]> => {
+      const { data, error } = await (supabase as any)
+        .from('package_modules')
+        .select('*')
+        .eq('package_id', packageId)
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (error) throw error;
+      return (data || []) as PackageModule[];
+    },
+  });
+
+  const createModule = useMutation({
+    mutationFn: async (payload: Partial<PackageModule>) => {
+      const { error } = await (supabase as any).from('package_modules').insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Modul ditambahkan' }); },
+    onError: (e: any) => toast({ title: 'Gagal menambah modul', description: migrationHint(e), variant: 'destructive' }),
+  });
+
+  const updateModule = useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<PackageModule>) => {
+      const { error } = await (supabase as any).from('package_modules').update(updates).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Modul diperbarui' }); },
+    onError: (e: any) => toast({ title: 'Gagal memperbarui modul', description: migrationHint(e), variant: 'destructive' }),
+  });
+
+  const deleteModule = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any).from('package_modules').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: 'Modul dihapus' }); },
+    onError: (e: any) => toast({ title: 'Gagal menghapus modul', description: migrationHint(e), variant: 'destructive' }),
+  });
+
+  return { modulesQuery, createModule, updateModule, deleteModule };
+}
+
+/** Jumlah modul library per paket untuk daftar admin; kosong bila migrasi belum jalan. */
+export function useAdminPackageModuleCounts() {
+  return useQuery({
+    queryKey: ['admin-package-module-counts'],
+    queryFn: async (): Promise<Record<string, { total: number; active: number }>> => {
+      const { data, error } = await (supabase as any)
+        .from('package_modules')
         .select('package_id, is_active');
       if (error) return {};
       const counts: Record<string, { total: number; active: number }> = {};

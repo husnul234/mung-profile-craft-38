@@ -3,8 +3,9 @@ import { AdminLayout } from '@/components/admin/AdminLayout';
 import {
   useAdminPackages, useAdminPackageItems, useAdminPackageOwners, useAdminPackagePendingGrants,
   useAdminPackageTemplates, useAdminPackageTemplateCounts, useAdminPackageSkillVariants,
+  useAdminPackageModules, useAdminPackageModuleCounts,
   slugifyPackage, formatRupiah, youtubeVideoId,
-  type PackageProduct, type PackageItem, type PackageItemType, type PackageTemplate,
+  type PackageProduct, type PackageItem, type PackageItemType, type PackageTemplate, type PackageModule,
   type PackageSkillVariant,
 } from '@/hooks/usePackages';
 import { useQuery } from '@tanstack/react-query';
@@ -26,7 +27,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Package, Plus, Pencil, Trash2, ArrowLeft, ArrowUp, ArrowDown,
-  Users, ListOrdered, KeyRound, ExternalLink, Copy, Mail, Clock, CheckCircle2, FolderGit2, Eye, ImagePlus, Loader2, X,
+  Users, ListOrdered, KeyRound, ExternalLink, Copy, Mail, Clock, CheckCircle2, FolderGit2, Eye, ImagePlus, Loader2, X, Blocks,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -46,6 +47,11 @@ const emptyPackageForm = {
 
 const emptyTemplateForm = {
   title: '', description: '', category: '', download_url: '', preview_url: '', thumbnail_url: '', version: '', is_active: true,
+};
+
+const emptyModuleForm = {
+  title: '', category: '', description: '', thumbnail_url: '', prompt_content: '',
+  preview_url: '', sort_order: '0', is_active: true,
 };
 
 const emptyItemForm = {
@@ -68,6 +74,7 @@ const AI_LABEL_SUGGESTIONS = ['Gemini', 'Claude', 'ChatGPT', 'Antigravity'];
 const AdminPackages = () => {
   const { packagesQuery, createPackage, updatePackage, deletePackage } = useAdminPackages();
   const templateCounts = useAdminPackageTemplateCounts().data || {};
+  const moduleCounts = useAdminPackageModuleCounts().data || {};
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pkgDialog, setPkgDialog] = useState(false);
   const [editingPkg, setEditingPkg] = useState<PackageProduct | null>(null);
@@ -186,6 +193,14 @@ const AdminPackages = () => {
                         {templateCounts[pkg.id].active} template aktif
                         {templateCounts[pkg.id].total > templateCounts[pkg.id].active
                           ? ` dari ${templateCounts[pkg.id].total}` : ''}
+                      </Badge>
+                    )}
+                    {moduleCounts[pkg.id] && (
+                      <Badge variant="outline">
+                        <Blocks className="w-3.5 h-3.5 mr-1" />
+                        {moduleCounts[pkg.id].active} modul aktif
+                        {moduleCounts[pkg.id].total > moduleCounts[pkg.id].active
+                          ? ` dari ${moduleCounts[pkg.id].total}` : ''}
                       </Badge>
                     )}
                   </div>
@@ -338,10 +353,12 @@ function PackageDetail({ pkg, onBack, onEdit }: { pkg: PackageProduct; onBack: (
         <TabsList>
           <TabsTrigger value="items"><ListOrdered className="w-4 h-4 mr-1" /> Isi Paket</TabsTrigger>
           <TabsTrigger value="templates"><FolderGit2 className="w-4 h-4 mr-1" /> Template & Source Code</TabsTrigger>
+          <TabsTrigger value="modules"><Blocks className="w-4 h-4 mr-1" /> Library Modul</TabsTrigger>
           <TabsTrigger value="owners"><Users className="w-4 h-4 mr-1" /> Pemilik Paket</TabsTrigger>
         </TabsList>
         <TabsContent value="items"><PackageItemsEditor pkg={pkg} /></TabsContent>
         <TabsContent value="templates"><PackageTemplatesEditor pkg={pkg} /></TabsContent>
+        <TabsContent value="modules"><PackageModulesEditor pkg={pkg} /></TabsContent>
         <TabsContent value="owners"><PackageOwnersEditor pkg={pkg} /></TabsContent>
       </Tabs>
     </div>
@@ -1089,6 +1106,303 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
   );
 }
 
+
+function PackageModulesEditor({ pkg }: { pkg: PackageProduct }) {
+  const { modulesQuery, createModule, updateModule, deleteModule } =
+    useAdminPackageModules(pkg.id);
+  const { toast } = useToast();
+  const [dialog, setDialog] = useState(false);
+  const [editing, setEditing] = useState<PackageModule | null>(null);
+  const [form, setForm] = useState(emptyModuleForm);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
+  const modules = modulesQuery.data || [];
+  const activeCount = modules.filter((m) => m.is_active).length;
+  const categories = Array.from(
+    new Set(modules.map((m) => m.category).filter(Boolean) as string[]),
+  ).sort((a, b) => a.localeCompare(b));
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({ ...emptyModuleForm, sort_order: String(modules.length) });
+    setDialog(true);
+  };
+  const openEdit = (mod: PackageModule) => {
+    setEditing(mod);
+    setForm({
+      title: mod.title,
+      category: mod.category || '',
+      description: mod.description || '',
+      thumbnail_url: mod.thumbnail_url || '',
+      prompt_content: mod.prompt_content,
+      preview_url: mod.preview_url || '',
+      sort_order: String(mod.sort_order ?? 0),
+      is_active: mod.is_active,
+    });
+    setDialog(true);
+  };
+
+  const uploadThumbnail = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast({ title: 'File harus berupa gambar', description: 'Pakai JPG, PNG, atau WebP. Ukuran ideal 1280x720.', variant: 'destructive' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: 'Gambar terlalu besar', description: 'Ukuran maksimal 5MB. Ideal 1280x720.', variant: 'destructive' });
+      return;
+    }
+    setUploadingThumb(true);
+    try {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const filePath = `package-module-thumbnails/${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from('lms-media').upload(filePath, file);
+      if (error) throw error;
+      const { data: { publicUrl } } = supabase.storage.from('lms-media').getPublicUrl(filePath);
+      setForm((f) => ({ ...f, thumbnail_url: publicUrl }));
+      toast({ title: 'Thumbnail terunggah' });
+    } catch (e: any) {
+      toast({ title: 'Gagal mengunggah thumbnail', description: e.message, variant: 'destructive' });
+    } finally { setUploadingThumb(false); }
+  };
+
+  const validUrl = (value: string) => /^https?:\/\/\S+$/i.test(value.trim());
+
+  const submit = () => {
+    if (!form.title.trim()) {
+      toast({ title: 'Judul modul wajib diisi', variant: 'destructive' });
+      return;
+    }
+    if (!form.prompt_content.trim()) {
+      toast({
+        title: 'Prompt modul wajib diisi',
+        description: 'Tempel prompt lengkap yang akan disalin member ke AI agent.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (form.thumbnail_url.trim() && !validUrl(form.thumbnail_url)) {
+      toast({ title: 'URL thumbnail belum benar', description: 'Unggah gambar atau tempel URL gambar lengkap diawali https://.', variant: 'destructive' });
+      return;
+    }
+    if (form.preview_url.trim() && !validUrl(form.preview_url)) {
+      toast({ title: 'Link preview belum benar', description: 'Kosongkan saja bila tidak ada demo.', variant: 'destructive' });
+      return;
+    }
+    const payload = {
+      package_id: pkg.id,
+      title: form.title.trim(),
+      category: form.category.trim() || null,
+      description: form.description.trim() || null,
+      thumbnail_url: form.thumbnail_url.trim() || null,
+      prompt_content: form.prompt_content.trim(),
+      preview_url: form.preview_url.trim() || null,
+      sort_order: Number(form.sort_order) || 0,
+      is_active: form.is_active,
+    };
+    if (editing) {
+      updateModule.mutate({ id: editing.id, ...payload }, { onSuccess: () => setDialog(false) });
+    } else {
+      createModule.mutate(payload, { onSuccess: () => setDialog(false) });
+    }
+  };
+
+  const move = (index: number, dir: -1 | 1) => {
+    const target = modules[index + dir];
+    const current = modules[index];
+    if (!target || !current) return;
+    updateModule.mutate({ id: current.id, sort_order: target.sort_order });
+    updateModule.mutate({ id: target.id, sort_order: current.sort_order });
+  };
+
+  return (
+    <div className="space-y-3 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          Library modul siap pasang untuk pemilik paket ini
+          {modules.length > 0 ? ` — ${activeCount} aktif dari ${modules.length} modul` : ''}.
+          Member menyalin prompt satu modul atau menggabungkan beberapa modul lewat
+          keranjang. Tampil di kelompok Library Modul Paket Saya, di luar progres
+          langkah utama. Prompt hanya terbaca pemilik paket, bukan publik.
+        </p>
+        <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Modul</Button>
+      </div>
+
+      {modulesQuery.error && (
+        <div className="border border-amber-500/50 bg-amber-500/10 rounded-xl p-4 text-sm">
+          Fitur library modul belum aktif. Jalankan migrasi{' '}
+          <code>create_package_modules.sql</code> di SQL Editor Supabase, lalu muat ulang
+          halaman ini. Sementara ini Paket Saya member tetap tampil tanpa bagian library modul.
+        </div>
+      )}
+      {modulesQuery.isLoading && <Skeleton className="h-32 w-full" />}
+
+      {modules.map((mod, i) => (
+        <div key={mod.id} className="border rounded-xl p-3 flex items-center gap-3 bg-card">
+          <div className="flex flex-col">
+            <Button size="icon" variant="ghost" className="h-6 w-6" disabled={i === 0} onClick={() => move(i, -1)}>
+              <ArrowUp className="w-4 h-4" />
+            </Button>
+            <Button size="icon" variant="ghost" className="h-6 w-6" disabled={i === modules.length - 1} onClick={() => move(i, 1)}>
+              <ArrowDown className="w-4 h-4" />
+            </Button>
+          </div>
+          {mod.thumbnail_url ? (
+            <img src={mod.thumbnail_url} alt="" className="w-24 aspect-video object-cover rounded-lg shrink-0 hidden sm:block" />
+          ) : (
+            <div className="w-24 aspect-video rounded-lg shrink-0 hidden sm:flex items-center justify-center bg-gradient-to-br from-primary/25 to-accent/20">
+              <Blocks className="w-6 h-6 text-primary" />
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Blocks className="w-4 h-4 text-primary shrink-0" />
+              <span className="font-medium">{mod.title}</span>
+              {mod.category && <Badge variant="outline">{mod.category}</Badge>}
+              <Badge variant={mod.is_active ? 'default' : 'secondary'}>
+                {mod.is_active ? 'Aktif' : 'Nonaktif'}
+              </Badge>
+            </div>
+            {mod.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{mod.description}</p>}
+            <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
+              <span>Urutan {mod.sort_order} · Prompt {mod.prompt_content.length.toLocaleString('id-ID')} karakter</span>
+              {mod.preview_url && (
+                <a href={mod.preview_url} target="_blank" rel="noopener noreferrer"
+                  className="text-primary underline underline-offset-2">Preview/demo</a>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Switch
+              checked={mod.is_active}
+              aria-label={mod.is_active ? 'Nonaktifkan modul' : 'Aktifkan modul'}
+              onCheckedChange={(v) => updateModule.mutate({ id: mod.id, is_active: v })}
+            />
+            <Button size="sm" variant="outline" onClick={() => openEdit(mod)}><Pencil className="w-4 h-4" /></Button>
+            <Button
+              size="sm" variant="outline"
+              onClick={() => {
+                if (confirm(`Hapus modul "${mod.title}"? Member tidak bisa lagi menyalin promptnya dari paket ini.`)) {
+                  deleteModule.mutate(mod.id);
+                }
+              }}
+            >
+              <Trash2 className="w-4 h-4 text-destructive" />
+            </Button>
+          </div>
+        </div>
+      ))}
+
+      {!modulesQuery.isLoading && !modulesQuery.error && modules.length === 0 && (
+        <div className="border rounded-xl p-6 text-center text-sm text-muted-foreground">
+          Belum ada modul library untuk paket ini. Klik Tambah Modul untuk menaruh
+          modul siap pasang pertama, misalnya tabel cari, filter, dan pagination.
+        </div>
+      )}
+
+      <Dialog open={dialog} onOpenChange={setDialog}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Edit Modul' : 'Tambah Modul Library'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label>Judul Modul</Label>
+              <Input value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="Tabel Cari, Filter, Urut & Pagination" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Kategori</Label>
+                <Input value={form.category} list="package-module-categories"
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  placeholder="Data / Form / Dashboard" />
+                <datalist id="package-module-categories">
+                  {categories.map((cat) => <option key={cat} value={cat} />)}
+                </datalist>
+              </div>
+              <div className="space-y-1">
+                <Label>Urutan Tampil</Label>
+                <Input type="number" value={form.sort_order}
+                  onChange={(e) => setForm({ ...form, sort_order: e.target.value })} />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Deskripsi Singkat</Label>
+              <Textarea value={form.description} rows={3}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Fungsi modul, prasyarat, dan cara memakainya secara ringkas..." />
+            </div>
+            <div className="space-y-2">
+              <Label>Thumbnail (opsional, ideal 1280x720)</Label>
+              {form.thumbnail_url && (
+                <div className="relative">
+                  <img src={form.thumbnail_url} alt="Pratinjau thumbnail"
+                    className="w-full aspect-video object-cover rounded-lg border" />
+                  <Button type="button" size="icon" variant="secondary"
+                    className="absolute top-2 right-2 h-8 w-8"
+                    aria-label="Hapus thumbnail"
+                    onClick={() => setForm({ ...form, thumbnail_url: '' })}>
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium hover:bg-accent">
+                  {uploadingThumb ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />}
+                  {uploadingThumb ? 'Mengunggah...' : form.thumbnail_url ? 'Ganti Gambar' : 'Unggah Gambar'}
+                  <input type="file" accept="image/*" className="hidden" disabled={uploadingThumb}
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadThumbnail(f); e.target.value = ''; }} />
+                </label>
+                <Input value={form.thumbnail_url}
+                  onChange={(e) => setForm({ ...form, thumbnail_url: e.target.value })}
+                  placeholder="atau tempel URL gambar https://..." />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Tampil 16:9 di kartu member. Tanpa thumbnail, kartu memakai placeholder rapi.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <Label>Prompt Modul</Label>
+              <Textarea value={form.prompt_content} rows={10}
+                className="font-mono text-xs leading-relaxed"
+                onChange={(e) => setForm({ ...form, prompt_content: e.target.value })}
+                placeholder="Pasang Modul Library ... ke aplikasi boilerplate ini. ..." />
+              <p className="text-xs text-muted-foreground">
+                Prompt lengkap yang disalin member ke AI agent. Hanya pemilik paket
+                yang bisa membacanya, bukan publik.
+                {form.prompt_content.trim()
+                  ? ` ${form.prompt_content.trim().length.toLocaleString('id-ID')} karakter.`
+                  : ''}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <Label>Link Preview / Demo (opsional)</Label>
+              <Input value={form.preview_url}
+                onChange={(e) => setForm({ ...form, preview_url: e.target.value })}
+                placeholder="https://contoh-aplikasi.pages.dev" />
+            </div>
+            <div className="flex items-center justify-between border rounded-lg p-3">
+              <div>
+                <p className="text-sm font-medium">Modul Aktif</p>
+                <p className="text-xs text-muted-foreground">
+                  Nonaktif menyembunyikan modul dari Paket Saya tanpa menghapusnya.
+                </p>
+              </div>
+              <Switch checked={form.is_active}
+                onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialog(false)}>Batal</Button>
+            <Button onClick={submit} disabled={createModule.isPending || updateModule.isPending}>
+              {editing ? 'Simpan' : 'Tambah Modul'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
 
 function PackageOwnersEditor({ pkg }: { pkg: PackageProduct }) {
   const { ownersQuery, grantAccess, revokeAccess } = useAdminPackageOwners(pkg.id);
