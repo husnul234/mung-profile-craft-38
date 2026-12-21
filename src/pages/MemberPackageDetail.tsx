@@ -272,6 +272,7 @@ const MemberPackageDetail = () => {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [tocOpen, setTocOpen] = useState(true);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [templateSearch, setTemplateSearch] = useState('');
   const [templateCategory, setTemplateCategory] = useState('');
   const [detailTemplate, setDetailTemplate] = useState<PackageTemplate | null>(null);
@@ -282,6 +283,23 @@ const MemberPackageDetail = () => {
   const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
   const initializedPackageRef = useRef<string | null>(null);
   const readingRef = useRef<HTMLDivElement>(null);
+
+  // Status lipat kelompok daftar isi tersimpan per paket di browser ini.
+  useEffect(() => {
+    if (!id) return;
+    try {
+      const raw = window.localStorage.getItem(`paket-toc-collapsed:${id}`);
+      setCollapsedGroups(raw ? JSON.parse(raw) : {});
+    } catch { setCollapsedGroups({}); }
+  }, [id]);
+
+  const setGroupCollapsed = (name: string, collapsed: boolean) => {
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [name]: collapsed };
+      try { window.localStorage.setItem(`paket-toc-collapsed:${id}`, JSON.stringify(next)); } catch { /* abaikan */ }
+      return next;
+    });
+  };
 
   const copyText = async (text: string, label: string, key: string) => {
     try {
@@ -357,6 +375,7 @@ const MemberPackageDetail = () => {
 
   const selectItem = (item: PackageItem, updateHash = true) => {
     setSelectedItemId(item.id);
+    setGroupCollapsed(itemGroupName(item), false);
     if (updateHash && typeof window !== 'undefined') {
       window.history.replaceState(null, '', `#item:${slugifyPackage(item.title)}`);
     }
@@ -397,6 +416,7 @@ const MemberPackageDetail = () => {
       : undefined;
     if (fromHash) {
       setSelectedItemId(fromHash.id);
+      setGroupCollapsed(itemGroupName(fromHash), false);
       return;
     }
     const progressOn = packageShowsProgress(data.pkg) && data.progressAvailable;
@@ -405,6 +425,7 @@ const MemberPackageDetail = () => {
       ? data.items.find((item) => !completed.has(item.id)) || pool[0]
       : pool[0];
     setSelectedItemId(first.id);
+    setGroupCollapsed(itemGroupName(first), false);
   }, [data]);
 
   useEffect(() => {
@@ -1223,12 +1244,23 @@ const MemberPackageDetail = () => {
                   </button>
                 </div>
                 <nav className="space-y-4" aria-label="Daftar isi paket">
-                  {itemGroups.map((group) => (
+                  {itemGroups.map((group) => {
+                    const groupOpen = !collapsedGroups[group.name];
+                    const groupPanelId = `toc-group-${slugifyPackage(group.name)}`;
+                    return (
                     <div key={group.name}>
-                      <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        {group.name}
-                      </p>
-                      <div className="space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => setGroupCollapsed(group.name, groupOpen)}
+                        aria-expanded={groupOpen}
+                        aria-controls={groupPanelId}
+                        className="w-full flex items-center justify-between gap-2 px-2 py-1.5 min-h-[36px] rounded-md text-[11px] font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span>{group.name}</span>
+                        <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${groupOpen ? '' : '-rotate-90'}`} aria-hidden="true" />
+                      </button>
+                      {groupOpen && (
+                      <div id={groupPanelId} className="space-y-1">
                         {group.entries.map(({ item, index }) => {
                           const Icon = itemIcon(item.item_type);
                           const done = showProgress && completedSet.has(item.id);
@@ -1270,8 +1302,10 @@ const MemberPackageDetail = () => {
                           );
                         })}
                       </div>
+                      )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </nav>
               </aside>
             ) : (
