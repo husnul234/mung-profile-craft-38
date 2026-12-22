@@ -344,17 +344,17 @@ function PackageDetail({ pkg, onBack, onEdit }: { pkg: PackageProduct; onBack: (
         <Button variant="ghost" size="sm" onClick={onBack}>
           <ArrowLeft className="w-4 h-4 mr-1" /> Semua Paket
         </Button>
-        <h2 className="text-lg font-bold">{pkg.title}</h2>
+        <h2 className="text-lg font-bold min-w-0 break-words">{pkg.title}</h2>
         <Badge variant={pkg.is_active ? 'default' : 'secondary'}>{pkg.is_active ? 'Aktif' : 'Nonaktif'}</Badge>
         <Button size="sm" variant="outline" onClick={onEdit}><Pencil className="w-4 h-4 mr-1" /> Edit Paket</Button>
       </div>
 
       <Tabs defaultValue="items">
-        <TabsList>
-          <TabsTrigger value="items"><ListOrdered className="w-4 h-4 mr-1" /> Isi Paket</TabsTrigger>
-          <TabsTrigger value="templates"><FolderGit2 className="w-4 h-4 mr-1" /> Template & Source Code</TabsTrigger>
-          <TabsTrigger value="modules"><Blocks className="w-4 h-4 mr-1" /> Library Modul</TabsTrigger>
-          <TabsTrigger value="owners"><Users className="w-4 h-4 mr-1" /> Pemilik Paket</TabsTrigger>
+        <TabsList className="flex w-full max-w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inline-flex sm:w-auto sm:overflow-visible">
+          <TabsTrigger value="items" className="shrink-0"><ListOrdered className="w-4 h-4 mr-1" /> Isi Paket</TabsTrigger>
+          <TabsTrigger value="templates" className="shrink-0"><FolderGit2 className="w-4 h-4 mr-1" /> Template & Source Code</TabsTrigger>
+          <TabsTrigger value="modules" className="shrink-0"><Blocks className="w-4 h-4 mr-1" /> Library Modul</TabsTrigger>
+          <TabsTrigger value="owners" className="shrink-0"><Users className="w-4 h-4 mr-1" /> Pemilik Paket</TabsTrigger>
         </TabsList>
         <TabsContent value="items"><PackageItemsEditor pkg={pkg} /></TabsContent>
         <TabsContent value="templates"><PackageTemplatesEditor pkg={pkg} /></TabsContent>
@@ -516,11 +516,11 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
 
   return (
     <div className="space-y-3 pt-2">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           Urutan tampil di Paket Saya mengikuti urutan di sini. Beri label langkah, mis. “Langkah 1”.
         </p>
-        <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Isi</Button>
+        <Button size="sm" className="self-start shrink-0 sm:self-auto" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Isi</Button>
       </div>
 
       {(variantsMigrationMissing || youtubeColumnMissing) && (
@@ -532,7 +532,7 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
       )}
       {itemsQuery.isLoading && <Skeleton className="h-32 w-full" />}
       {items.map((item, i) => (
-        <div key={item.id} className="border rounded-xl p-3 flex items-center gap-3 bg-card">
+        <div key={item.id} className="border rounded-xl p-3 flex flex-wrap items-center gap-3 bg-card">
           <div className="flex flex-col">
             <Button size="icon" variant="ghost" className="h-6 w-6" disabled={i === 0} onClick={() => move(i, -1)}>
               <ArrowUp className="w-4 h-4" />
@@ -545,7 +545,7 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
             <div className="flex flex-wrap items-center gap-2">
               {item.step_label && <Badge>{item.step_label}</Badge>}
               <Badge variant="outline">{ITEM_TYPES.find((t) => t.value === item.item_type)?.label}</Badge>
-              <span className="font-medium truncate">{item.title}</span>
+              <span className="font-medium w-full break-words sm:w-auto">{item.title}</span>
               {item.youtube_url && <Badge variant="secondary">Ada Video</Badge>}
               {(variantsQuery.data || []).some((v) => v.item_id === item.id) && (
                 <Badge variant="secondary">
@@ -553,15 +553,17 @@ function PackageItemsEditor({ pkg }: { pkg: PackageProduct }) {
                 </Badge>
               )}
             </div>
-            {item.description && <p className="text-xs text-muted-foreground truncate">{item.description}</p>}
+            {item.description && <p className="text-xs text-muted-foreground break-words sm:truncate">{item.description}</p>}
           </div>
-          <Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="w-4 h-4" /></Button>
-          <Button
-            size="sm" variant="outline"
-            onClick={() => { if (confirm(`Hapus "${item.title}" dari paket?`)) deleteItem.mutate(item.id); }}
-          >
-            <Trash2 className="w-4 h-4 text-destructive" />
-          </Button>
+          <div className="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
+            <Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="w-4 h-4" /></Button>
+            <Button
+              size="sm" variant="outline"
+              onClick={() => { if (confirm(`Hapus "${item.title}" dari paket?`)) deleteItem.mutate(item.id); }}
+            >
+              <Trash2 className="w-4 h-4 text-destructive" />
+            </Button>
+          </div>
         </div>
       ))}
       {!itemsQuery.isLoading && items.length === 0 && (
@@ -923,13 +925,13 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
 
   return (
     <div className="space-y-3 pt-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           Bonus template/source code siap pakai untuk pemilik paket ini
           {templates.length > 0 ? ` — ${activeCount} aktif dari ${templates.length} template` : ''}.
           Template tampil di kelompok Bonus Template Paket Saya, di luar progres langkah utama.
         </p>
-        <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Template</Button>
+        <Button size="sm" className="self-start shrink-0 sm:self-auto" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Template</Button>
       </div>
 
       {templatesQuery.error && (
@@ -942,7 +944,7 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
       {templatesQuery.isLoading && <Skeleton className="h-32 w-full" />}
 
       {templates.map((tpl, i) => (
-        <div key={tpl.id} className="border rounded-xl p-3 flex items-center gap-3 bg-card">
+        <div key={tpl.id} className="border rounded-xl p-3 flex flex-wrap items-center gap-3 bg-card">
           <div className="flex flex-col">
             <Button size="icon" variant="ghost" className="h-6 w-6" disabled={i === 0} onClick={() => move(i, -1)}>
               <ArrowUp className="w-4 h-4" />
@@ -961,7 +963,7 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <FolderGit2 className="w-4 h-4 text-primary shrink-0" />
-              <span className="font-medium">{tpl.title}</span>
+              <span className="font-medium w-full break-words sm:w-auto">{tpl.title}</span>
               {tpl.category && <Badge variant="outline">{tpl.category}</Badge>}
               {tpl.version && <Badge variant="secondary">{tpl.version}</Badge>}
               <Badge variant={tpl.is_active ? 'default' : 'secondary'}>
@@ -978,7 +980,7 @@ function PackageTemplatesEditor({ pkg }: { pkg: PackageProduct }) {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
             <Switch
               checked={tpl.is_active}
               aria-label={tpl.is_active ? 'Nonaktifkan template' : 'Aktifkan template'}
@@ -1215,7 +1217,7 @@ function PackageModulesEditor({ pkg }: { pkg: PackageProduct }) {
 
   return (
     <div className="space-y-3 pt-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           Library modul siap pasang untuk pemilik paket ini
           {modules.length > 0 ? ` — ${activeCount} aktif dari ${modules.length} modul` : ''}.
@@ -1223,7 +1225,7 @@ function PackageModulesEditor({ pkg }: { pkg: PackageProduct }) {
           keranjang. Tampil di kelompok Library Modul Paket Saya, di luar progres
           langkah utama. Prompt hanya terbaca pemilik paket, bukan publik.
         </p>
-        <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Modul</Button>
+        <Button size="sm" className="self-start shrink-0 sm:self-auto" onClick={openCreate}><Plus className="w-4 h-4 mr-1" /> Tambah Modul</Button>
       </div>
 
       {modulesQuery.error && (
@@ -1236,7 +1238,7 @@ function PackageModulesEditor({ pkg }: { pkg: PackageProduct }) {
       {modulesQuery.isLoading && <Skeleton className="h-32 w-full" />}
 
       {modules.map((mod, i) => (
-        <div key={mod.id} className="border rounded-xl p-3 flex items-center gap-3 bg-card">
+        <div key={mod.id} className="border rounded-xl p-3 flex flex-wrap items-center gap-3 bg-card">
           <div className="flex flex-col">
             <Button size="icon" variant="ghost" className="h-6 w-6" disabled={i === 0} onClick={() => move(i, -1)}>
               <ArrowUp className="w-4 h-4" />
@@ -1255,7 +1257,7 @@ function PackageModulesEditor({ pkg }: { pkg: PackageProduct }) {
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Blocks className="w-4 h-4 text-primary shrink-0" />
-              <span className="font-medium">{mod.title}</span>
+              <span className="font-medium w-full break-words sm:w-auto">{mod.title}</span>
               {mod.category && <Badge variant="outline">{mod.category}</Badge>}
               <Badge variant={mod.is_active ? 'default' : 'secondary'}>
                 {mod.is_active ? 'Aktif' : 'Nonaktif'}
@@ -1270,7 +1272,7 @@ function PackageModulesEditor({ pkg }: { pkg: PackageProduct }) {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
             <Switch
               checked={mod.is_active}
               aria-label={mod.is_active ? 'Nonaktifkan modul' : 'Aktifkan modul'}
