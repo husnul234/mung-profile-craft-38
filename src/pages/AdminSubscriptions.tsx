@@ -35,7 +35,7 @@ const PlansTab = () => {
   const [dialog, setDialog] = useState<{ open: boolean; plan: Partial<SubscriptionPlan> | null }>({ open: false, plan: null });
 
   const open = (plan?: SubscriptionPlan) =>
-    setDialog({ open: true, plan: plan ?? { tier: 'premium', duration_months: 1, price: 0, is_active: true, display_order: 0, label: '' } });
+    setDialog({ open: true, plan: plan ?? { tier: 'premium', duration_months: 1, price: 0, is_active: false, display_order: 0, label: '' } });
 
   const save = () => {
     if (!dialog.plan) return;
@@ -61,7 +61,7 @@ const PlansTab = () => {
                   <TableCell className="uppercase font-medium">{p.tier}</TableCell>
                   <TableCell>{p.label || '-'}</TableCell>
                   <TableCell>{p.duration_months} bln</TableCell>
-                  <TableCell>{fmtIDR(p.price)}</TableCell>
+                  <TableCell>{Number(p.price) > 0 ? fmtIDR(p.price) : <Badge variant="outline" className="bg-red-500/20 text-red-500 border-red-500/30">Harga belum diatur</Badge>}</TableCell>
                   <TableCell>{p.is_active ? <Badge variant="outline" className="bg-emerald-500/20 text-emerald-500 border-emerald-500/30">Aktif</Badge> : <Badge variant="outline">Nonaktif</Badge>}</TableCell>
                   <TableCell>{p.display_order}</TableCell>
                   <TableCell className="flex gap-1">
@@ -98,11 +98,14 @@ const PlansTab = () => {
               <div><Label>Harga (IDR)</Label><Input type="number" min={0} value={dialog.plan.price ?? 0} onChange={e => setDialog(d => ({ ...d, plan: { ...d.plan!, price: parseFloat(e.target.value) || 0 } }))} /></div>
               <div><Label>Urutan tampil</Label><Input type="number" value={dialog.plan.display_order ?? 0} onChange={e => setDialog(d => ({ ...d, plan: { ...d.plan!, display_order: parseInt(e.target.value) || 0 } }))} /></div>
               <div className="flex items-center gap-2"><Switch checked={dialog.plan.is_active ?? true} onCheckedChange={v => setDialog(d => ({ ...d, plan: { ...d.plan!, is_active: v } }))} /><Label>Aktif</Label></div>
+              {(dialog.plan.is_active ?? true) && !(Number(dialog.plan.price) > 0) && (
+                <p className="text-sm text-red-500">Paket aktif wajib punya harga di atas Rp0. Isi harga dulu, atau matikan Aktif supaya paket ini tidak tampil ke member.</p>
+              )}
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialog({ open: false, plan: null })}>Batal</Button>
-            <Button onClick={save}>Simpan</Button>
+            <Button onClick={save} disabled={!!dialog.plan && (dialog.plan.is_active ?? true) && !(Number(dialog.plan.price) > 0)}>Simpan</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -22,10 +22,13 @@ export function useSubscriptionPlans(onlyActive = false) {
     queryKey: ['subscription-plans', onlyActive],
     queryFn: async () => {
       let q = supabase.from('subscription_plans' as any).select('*').order('tier').order('display_order');
-      if (onlyActive) q = q.eq('is_active', true);
+      // Paket berbayar yang harganya belum diatur (price 0 dari seed awal)
+      // tidak boleh tampil ke publik/member sebagai penawaran Rp0.
+      if (onlyActive) q = q.eq('is_active', true).gt('price', 0);
       const { data, error } = await q;
       if (error) throw error;
-      return (data || []) as unknown as SubscriptionPlan[];
+      const plans = (data || []) as unknown as SubscriptionPlan[];
+      return onlyActive ? plans.filter(pl => Number(pl.price) > 0) : plans;
     },
   });
 
