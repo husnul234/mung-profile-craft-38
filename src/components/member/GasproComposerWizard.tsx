@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { PackageModule } from '@/hooks/usePackages';
@@ -27,6 +27,8 @@ interface SharedProps {
   setVars: (vars: ComposerVars) => void;
   copyText: (text: string, label: string, key: string) => void;
   copied: string | null;
+  recipeLabel?: string | null;
+  setRecipeLabel?: (label: string | null) => void;
 }
 
 
@@ -51,7 +53,7 @@ const COLOR_SWATCHES = ['#0ea5e9', '#2563eb', '#059669', '#16a34a', '#d97706', '
 /* ---------------- Brainstorm Wizard ---------------- */
 
 export const GasproWizard = ({
-  modules, setCartModuleIds, vars, setVars, onGoComposer, onGoTemplates,
+  modules, setCartModuleIds, vars, setVars, setRecipeLabel, onGoComposer, onGoTemplates,
 }: SharedProps & { onGoComposer: () => void; onGoTemplates?: () => void }) => {
   const [answers, setAnswers] = useState<WizardAnswers>({});
   const [step, setStep] = useState(0);
@@ -152,6 +154,24 @@ export const GasproWizard = ({
 
   const result = useMemo(() => resolveWizard(modules, answers), [modules, answers]);
   const current = steps[step];
+  const appliedRef = useRef<string>('');
+
+  // Pasang resep ke Composer begitu ringkasan tampil, bukan hanya saat
+  // tombol Lanjut diklik: pindah lewat sidebar/Berikutnya tetap terisi.
+  useEffect(() => {
+    if (!showSummary || !result) return;
+    const key = result.picks.map((p) => p.mod.id).join(',');
+    if (appliedRef.current === key) return;
+    appliedRef.current = key;
+    setCartModuleIds(result.picks.map((p) => p.mod.id));
+    setRecipeLabel?.(result.recipe.title);
+    setVars({
+      ...vars,
+      appName: vars.appName.trim() ? vars.appName : result.recipe.appNameSuggestion,
+      boilerplate: result.boilerplate,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showSummary, result]);
 
   const choose = (value: string) => {
     const next = { ...answers, [current.key]: value } as WizardAnswers;
@@ -162,6 +182,7 @@ export const GasproWizard = ({
   };
 
   const restart = () => {
+    appliedRef.current = '';
     setAnswers({});
     setStep(0);
     setShowSummary(false);
@@ -170,6 +191,7 @@ export const GasproWizard = ({
   const continueToComposer = () => {
     if (!result) return;
     setCartModuleIds(result.picks.map((p) => p.mod.id));
+    setRecipeLabel?.(result.recipe.title);
     setVars({
       ...vars,
       appName: vars.appName.trim() ? vars.appName : result.recipe.appNameSuggestion,
@@ -188,7 +210,7 @@ export const GasproWizard = ({
           <p className="text-sm text-muted-foreground">
             Fondasi: {result.boilerplate === 'admin' ? 'Boilerplate varian Admin saja' : 'Boilerplate varian Publik + Admin'}.
             {' '}{result.picks.length} modul Library disarankan. Ini saran awal — di Prompt Composer kamu masih bisa
-            menambah atau mengurangi modulnya sebelum prompt dibuat.
+            menambah atau mengurangi modulnya sebelum prompt dibuat. Modul resep ini sudah otomatis terpasang di Prompt Composer.
           </p>
         </div>
         <ul className="space-y-2">
@@ -290,7 +312,7 @@ export const GasproWizard = ({
 /* ---------------- Prompt Composer ---------------- */
 
 export const GasproComposer = ({
-  modules, cartModuleIds, setCartModuleIds, vars, setVars, copyText, copied,
+  modules, cartModuleIds, setCartModuleIds, vars, setVars, copyText, copied, recipeLabel,
 }: SharedProps) => {
   const [search, setSearch] = useState('');
   const selected = useMemo(
@@ -337,6 +359,13 @@ export const GasproComposer = ({
 
   return (
     <div className="space-y-5">
+      {recipeLabel && selected.length > 0 && (
+        <p className="text-sm border border-emerald-500/50 bg-emerald-500/10 rounded-lg p-3 flex items-start gap-2">
+          <Check className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          Resep dari Brainstorm Wizard terpasang: <strong>{recipeLabel}</strong> — {selected.length} modul sudah dipilih otomatis.
+          Kamu tinggal cek variabel di bawah, boleh tambah/kurangi modul, lalu salin prompt-nya.
+        </p>
+      )}
       <p className="text-sm text-muted-foreground leading-relaxed">
         Isi variabel sekali, pilih modulnya, lalu salin <strong className="text-foreground">satu prompt proyek utuh</strong> ini
         ke AI kamu (Jalur A manual atau Jalur B Antigravity). Prompt-nya sudah memuat arsitektur baku,

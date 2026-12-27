@@ -318,6 +318,34 @@ const MemberPackageDetail = () => {
   const [detailModule, setDetailModule] = useState<PackageModule | null>(null);
   const [cartModuleIds, setCartModuleIds] = useState<string[]>([]);
   const [composerVars, setComposerVars] = useState<ComposerVars>(defaultComposerVars);
+  const [recipeLabel, setRecipeLabel] = useState<string | null>(null);
+  const composerRestoredRef = useRef<string | null>(null);
+
+  // Pilihan modul + variabel Composer/Wizard tersimpan per paket di
+  // sessionStorage: pindah item, Berikutnya/Sebelumnya, dan reload
+  // tidak mengosongkan resep yang sudah dipilih dari Wizard.
+  useEffect(() => {
+    if (!id || composerRestoredRef.current === id) return;
+    composerRestoredRef.current = id;
+    try {
+      const raw = window.sessionStorage.getItem(`gaspro-composer:${id}`);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.cartModuleIds)) setCartModuleIds(saved.cartModuleIds);
+        if (saved.vars) setComposerVars({ ...defaultComposerVars, ...saved.vars, pin: '' });
+        if (saved.recipeLabel) setRecipeLabel(saved.recipeLabel);
+      }
+    } catch { /* abaikan */ }
+  }, [id]);
+
+  useEffect(() => {
+    if (!id || composerRestoredRef.current !== id) return;
+    try {
+      window.sessionStorage.setItem(`gaspro-composer:${id}`, JSON.stringify({
+        cartModuleIds, vars: { ...composerVars, pin: '' }, recipeLabel,
+      }));
+    } catch { /* abaikan */ }
+  }, [id, cartModuleIds, composerVars, recipeLabel]);
   const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
   const initializedPackageRef = useRef<string | null>(null);
   const readingRef = useRef<HTMLDivElement>(null);
@@ -1076,6 +1104,8 @@ const MemberPackageDetail = () => {
                   setCartModuleIds={setCartModuleIds}
                   vars={composerVars}
                   setVars={setComposerVars}
+                  recipeLabel={recipeLabel}
+                  setRecipeLabel={setRecipeLabel}
                   copyText={copyText}
                   copied={copied}
                   onGoComposer={() => selectItem(composerVirtualItem(pkg.id))}
@@ -1090,6 +1120,8 @@ const MemberPackageDetail = () => {
                   setCartModuleIds={setCartModuleIds}
                   vars={composerVars}
                   setVars={setComposerVars}
+                  recipeLabel={recipeLabel}
+                  setRecipeLabel={setRecipeLabel}
                   copyText={copyText}
                   copied={copied}
                 />
