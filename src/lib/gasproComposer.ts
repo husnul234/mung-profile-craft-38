@@ -11,6 +11,43 @@ import type { PackageModule } from '@/hooks/usePackages';
 
 export type BoilerplateVariant = 'admin' | 'publik-admin';
 
+/** Gaya visual resmi Fase 2: dipilih di Preview Mock/Composer, masuk prompt. */
+export type VisualStyle = 'sekolah-rapi' | 'umkm-cerah' | 'neobrutalism' | 'gelap-premium';
+
+export interface VisualStyleInfo {
+  id: VisualStyle;
+  label: string;
+  hint: string;
+  /** Arahan gaya singkat yang masuk ke prompt gelombang 1. */
+  promptRule: string;
+}
+
+export const VISUAL_STYLES: VisualStyleInfo[] = [
+  {
+    id: 'sekolah-rapi', label: 'Sekolah Rapi',
+    hint: 'bersih, terang, formal untuk sekolah/instansi',
+    promptRule: 'tampilan terang bersih, kartu putih radius sedang (12px), bayangan sangat halus, judul semibold, aksen warna identitas dipakai hemat untuk tombol utama dan menu aktif',
+  },
+  {
+    id: 'umkm-cerah', label: 'UMKM Cerah',
+    hint: 'hangat, membulat, ramah untuk toko/usaha',
+    promptRule: 'tampilan terang hangat, kartu membulat besar (20px), bayangan lembut berwarna, tombol besar membulat penuh, aksen warna identitas berani di header dan tombol utama',
+  },
+  {
+    id: 'neobrutalism', label: 'Neobrutalism',
+    hint: 'tegas, border hitam, bayangan keras',
+    promptRule: 'gaya neobrutalism: border hitam 2px, bayangan keras offset tanpa blur, radius kecil (6px), judul extrabold, warna identitas sebagai blok aksen kontras tinggi',
+  },
+  {
+    id: 'gelap-premium', label: 'Gelap Premium',
+    hint: 'gelap elegan, aksen menyala',
+    promptRule: 'tampilan gelap premium (latar gelap netral, kartu sedikit lebih terang, teks terang kontras minimal 4.5:1), radius sedang (14px), aksen warna identitas menyala untuk tombol utama dan angka penting',
+  },
+];
+
+export const visualStyleOf = (style?: string | null): VisualStyleInfo =>
+  VISUAL_STYLES.find((s) => s.id === style) || VISUAL_STYLES[0];
+
 export interface ComposerVars {
   appName: string;
   institution: string;
@@ -18,6 +55,7 @@ export interface ComposerVars {
   color: string;
   initialPin: string;
   boilerplate: BoilerplateVariant;
+  style: VisualStyle;
 }
 
 export const defaultComposerVars: ComposerVars = {
@@ -27,6 +65,7 @@ export const defaultComposerVars: ComposerVars = {
   color: '#0ea5e9',
   initialPin: '',
   boilerplate: 'publik-admin',
+  style: 'sekolah-rapi',
 };
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -205,6 +244,7 @@ export const buildComposerPrompt = (
     `- Instansi/usaha: ${vars.institution.trim() || '(belum diisi — tanyakan bila perlu tampil di kop/judul)'}`,
     `- Sheet utama: ${vars.mainSheet.trim() || '(tentukan nama sheet utama yang masuk akal, laporkan pilihanmu)'}`,
     `- Warna identitas: ${vars.color} (pakai sebagai warna utama, turunannya untuk hover/latar lembut; kontras teks tetap minimal 4.5:1)`,
+    `- Gaya visual: ${visualStyleOf(vars.style).label} — ${visualStyleOf(vars.style).promptRule}. Terapkan konsisten di semua halaman (admin dan publik); jangan campur gaya lain.`,
     vars.initialPin.trim()
       ? `- PIN awal admin: ${vars.initialPin.trim()} — hanya untuk masuk pertama; ingatkan saya menggantinya lewat menu Ganti PIN sesudah deploy, dan jangan tampilkan PIN ini di halaman mana pun.`
       : '- PIN awal: jangan hardcode PIN contoh. Buat langkah atur PIN pertama yang aman, lalu ingatkan saya mengaturnya sesudah deploy.',
@@ -331,7 +371,7 @@ const buildLaterWavePrompt = (
     '',
     '=== KONTEKS RINGKAS (sama seperti Gelombang 1) ===',
     `- Nama aplikasi: ${vars.appName.trim() || '(isi nama aplikasi)'}${vars.institution.trim() ? ` — ${vars.institution.trim()}` : ''}`,
-    `- Sheet utama: ${vars.mainSheet.trim() || '(sesuai Gelombang 1)'}; warna identitas: ${vars.color}; fondasi: ${boilerplateName}.`,
+    `- Sheet utama: ${vars.mainSheet.trim() || '(sesuai Gelombang 1)'}; warna identitas: ${vars.color}; gaya visual: ${visualStyleOf(vars.style).label} (sama seperti Gelombang 1); fondasi: ${boilerplateName}.`,
     '- Arsitektur tetap: Cloudflare Pages + `_worker.js` proxy `/api`, env persis `APPS_SCRIPT_URL`, backend `Code.gs` API-only ber-PIN (PIN tidak disimpan di browser), data Spreadsheet + Drive saya, navigasi admin sidebar, halaman publik bersih, scope unggah Drive `auth/drive` penuh bila dibutuhkan.',
     `- Sudah terpasang dari gelombang sebelumnya: ${previousTitles.length ? previousTitles.join('; ') : 'fondasi boilerplate'}. Fitur itu harus tetap jalan sesudah gelombang ini.`,
     '',

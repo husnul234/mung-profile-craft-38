@@ -10,6 +10,7 @@ import {
 } from '@/hooks/usePackages';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
 import { GasproComposer, GasproWizard } from '@/components/member/GasproComposerWizard';
+import { GasproPreviewMock } from '@/components/member/GasproPreviewMock';
 import { defaultComposerVars, type ComposerVars } from '@/lib/gasproComposer';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ import {
   ArrowLeft, Bot, Download, Copy, ExternalLink, FileDown, Link2,
   PlayCircle, FileText, KeyRound, Lock, Loader2, Check, CheckCircle2,
   Circle, ChevronDown, ChevronLeft, ChevronRight, List, PanelLeftClose, PanelLeftOpen, PartyPopper,
-  FolderGit2, Search, Blocks, ShoppingCart, Plus, Trash2, X, Sparkles, Layers,
+  FolderGit2, Search, Blocks, ShoppingCart, Plus, Trash2, X, Sparkles, Layers, Eye, PlayCircle as PlayCircleIcon,
 } from 'lucide-react';
 
 const itemIcon = (type: PackageItem['item_type']) => {
@@ -259,6 +260,7 @@ const modulesVirtualItem = (packageId: string, count: number): PackageItem => ({
 });
 
 const WIZARD_ITEM_ID = '__gaspro_wizard__';
+const PREVIEW_ITEM_ID = '__gaspro_preview__';
 const COMPOSER_ITEM_ID = '__gaspro_composer__';
 
 /** Item semu Brainstorm Wizard (Fase 1); tampil hanya bila paket punya modul. */
@@ -269,6 +271,22 @@ const wizardVirtualItem = (packageId: string): PackageItem => ({
   ai_skill_id: null,
   title: 'Brainstorm Wizard',
   description: 'Belum tahu modul apa yang dibutuhkan? Jawab 9 pertanyaan pilihan klik, wizard menyusun resep proyeknya (fondasi boilerplate + modul + alasannya), lalu lanjut ke Prompt Composer. Di luar progres langkah utama.',
+  url: null,
+  content: null,
+  step_label: 'Library Modul',
+  order_index: Number.MAX_SAFE_INTEGER,
+  created_at: '',
+  updated_at: '',
+});
+
+/** Item semu Preview Mock (Fase 2); tampil hanya bila paket punya modul. */
+const previewVirtualItem = (packageId: string): PackageItem => ({
+  id: PREVIEW_ITEM_ID,
+  package_id: packageId,
+  item_type: 'text',
+  ai_skill_id: null,
+  title: 'Preview Mock',
+  description: 'Lihat pratinjau tampilan aplikasi hasil resep/pilihan modulmu (desktop dan HP, 4 gaya visual resmi) sebelum prompt ditempel ke AI. Semua angka dan nama di pratinjau adalah data contoh fiktif. Di luar progres langkah utama.',
   url: null,
   content: null,
   step_label: 'Library Modul',
@@ -332,7 +350,7 @@ const MemberPackageDetail = () => {
       if (raw) {
         const saved = JSON.parse(raw);
         if (Array.isArray(saved.cartModuleIds)) setCartModuleIds(saved.cartModuleIds);
-        if (saved.vars) setComposerVars({ ...defaultComposerVars, ...saved.vars, pin: '' });
+        if (saved.vars) setComposerVars({ ...defaultComposerVars, ...saved.vars, initialPin: '' });
         if (saved.recipeLabel) setRecipeLabel(saved.recipeLabel);
       }
     } catch { /* abaikan */ }
@@ -342,7 +360,7 @@ const MemberPackageDetail = () => {
     if (!id || composerRestoredRef.current !== id) return;
     try {
       window.sessionStorage.setItem(`gaspro-composer:${id}`, JSON.stringify({
-        cartModuleIds, vars: { ...composerVars, pin: '' }, recipeLabel,
+        cartModuleIds, vars: { ...composerVars, initialPin: '' }, recipeLabel,
       }));
     } catch { /* abaikan */ }
   }, [id, cartModuleIds, composerVars, recipeLabel]);
@@ -456,7 +474,7 @@ const MemberPackageDetail = () => {
       pool.push(templatesVirtualItem(data.pkg.id, data.templates.length));
     }
     if ((data?.modules || []).length > 0 && data?.pkg) {
-      pool.push(wizardVirtualItem(data.pkg.id), composerVirtualItem(data.pkg.id), modulesVirtualItem(data.pkg.id, data.modules.length));
+      pool.push(wizardVirtualItem(data.pkg.id), previewVirtualItem(data.pkg.id), composerVirtualItem(data.pkg.id), modulesVirtualItem(data.pkg.id, data.modules.length));
     }
     const target = pool.find(
       (item) => item.id === slug || slugifyPackage(item.title) === slug,
@@ -475,7 +493,7 @@ const MemberPackageDetail = () => {
     const pool = [
       ...data.items,
       ...(data.templates.length ? [templatesVirtualItem(data.pkg.id, data.templates.length)] : []),
-      ...(data.modules.length ? [wizardVirtualItem(data.pkg.id), composerVirtualItem(data.pkg.id), modulesVirtualItem(data.pkg.id, data.modules.length)] : []),
+      ...(data.modules.length ? [wizardVirtualItem(data.pkg.id), previewVirtualItem(data.pkg.id), composerVirtualItem(data.pkg.id), modulesVirtualItem(data.pkg.id, data.modules.length)] : []),
     ];
     const fromHash = slug
       ? pool.find((item) => item.id === slug || slugifyPackage(item.title) === slug)
@@ -553,7 +571,7 @@ const MemberPackageDetail = () => {
   const displayItems = [
     ...items,
     ...(templates.length ? [templatesVirtualItem(pkg.id, templates.length)] : []),
-    ...(modules.length ? [wizardVirtualItem(pkg.id), composerVirtualItem(pkg.id), modulesVirtualItem(pkg.id, modules.length)] : []),
+    ...(modules.length ? [wizardVirtualItem(pkg.id), previewVirtualItem(pkg.id), composerVirtualItem(pkg.id), modulesVirtualItem(pkg.id, modules.length)] : []),
   ];
   const selectedIndex = Math.max(0, displayItems.findIndex((item) => item.id === selectedItemId));
   const selectedItem = displayItems[selectedIndex];
@@ -579,8 +597,15 @@ const MemberPackageDetail = () => {
       return [tpl.title, tpl.description || '', tpl.category || '']
         .join(' ').toLowerCase().includes(query);
     });
+    const demoCount = templates.filter((tpl) => tpl.preview_url).length;
     return (
       <div className="space-y-3">
+        <p className="text-sm border rounded-lg p-3 bg-background/60 leading-relaxed">
+          <strong>Galeri Template Hidup:</strong> {demoCount} dari {templates.length} template
+          punya demo yang bisa diklik (tombol <strong>Demo Hidup</strong> membuka aplikasi
+          contohnya di tab baru). Template tanpa tombol itu demo hidupnya belum tersedia —
+          berkasnya tetap bisa diunduh.
+        </p>
         {(templates.length > 3 || categories.length > 1) && (
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
@@ -645,12 +670,16 @@ const MemberPackageDetail = () => {
                       <Download className="w-4 h-4 mr-1" /> Unduh
                     </a>
                   </Button>
-                  {tpl.preview_url && (
+                  {tpl.preview_url ? (
                     <Button asChild variant="outline" className="min-h-[44px]">
                       <a href={tpl.preview_url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="w-4 h-4 mr-1" /> Preview
+                        <PlayCircleIcon className="w-4 h-4 mr-1" /> Demo Hidup
                       </a>
                     </Button>
+                  ) : (
+                    <span className="inline-flex items-center min-h-[44px] text-xs text-muted-foreground">
+                      Demo hidup belum tersedia
+                    </span>
                   )}
                 </div>
               </div>
@@ -681,13 +710,17 @@ const MemberPackageDetail = () => {
                   </a>
                 </Button>
               )}
-              {detailTemplate?.preview_url && (
+              {detailTemplate?.preview_url ? (
                 <Button asChild variant="outline" className="min-h-[44px]">
                   <a href={detailTemplate.preview_url} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="w-4 h-4 mr-1" /> Preview
+                    <PlayCircleIcon className="w-4 h-4 mr-1" /> Demo Hidup
                   </a>
                 </Button>
-              )}
+              ) : detailTemplate ? (
+                <span className="inline-flex items-center min-h-[44px] text-xs text-muted-foreground">
+                  Demo hidup belum tersedia
+                </span>
+              ) : null}
             </div>
           </DialogContent>
         </Dialog>
@@ -956,8 +989,9 @@ const MemberPackageDetail = () => {
     const isTemplates = item.id === TEMPLATES_ITEM_ID;
     const isModules = item.id === MODULES_ITEM_ID;
     const isWizard = item.id === WIZARD_ITEM_ID;
+    const isPreview = item.id === PREVIEW_ITEM_ID;
     const isComposer = item.id === COMPOSER_ITEM_ID;
-    const isVirtualTool = isTemplates || isModules || isWizard || isComposer;
+    const isVirtualTool = isTemplates || isModules || isWizard || isPreview || isComposer;
     const videoId = !isVirtualTool ? youtubeVideoId(item.youtube_url) : null;
     const variants = item.item_type === 'ai_skill'
       ? skillVariants.filter((v) => v.item_id === item.id)
@@ -988,6 +1022,8 @@ const MemberPackageDetail = () => {
                     ? <Blocks className="w-5 h-5 text-primary" />
                     : isWizard
                       ? <Sparkles className="w-5 h-5 text-primary" />
+                      : isPreview
+                        ? <Eye className="w-5 h-5 text-primary" />
                       : isComposer
                         ? <Layers className="w-5 h-5 text-primary" />
                     : <Icon className="w-5 h-5 text-primary" />}
@@ -995,7 +1031,7 @@ const MemberPackageDetail = () => {
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 {item.step_label && <Badge>{item.step_label}</Badge>}
-                <Badge variant="outline">{isTemplates ? 'Bonus' : isWizard || isComposer ? 'Fase 1' : isModules ? 'Library' : itemTypeLabel(item.item_type)}</Badge>
+                <Badge variant="outline">{isTemplates ? 'Bonus' : isPreview ? 'Fase 2' : isWizard || isComposer ? 'Fase 1' : isModules ? 'Library' : itemTypeLabel(item.item_type)}</Badge>
                 {isNext && <Badge variant="secondary">Berikutnya</Badge>}
                 {done && (
                   <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
@@ -1109,7 +1145,20 @@ const MemberPackageDetail = () => {
                   copyText={copyText}
                   copied={copied}
                   onGoComposer={() => selectItem(composerVirtualItem(pkg.id))}
+                  onGoPreview={() => selectItem(previewVirtualItem(pkg.id))}
                   onGoTemplates={templates.length ? () => selectItem(templatesVirtualItem(pkg.id, templates.length)) : undefined}
+                />
+              )}
+
+              {isPreview && (
+                <GasproPreviewMock
+                  modules={modules}
+                  cartModuleIds={cartModuleIds}
+                  vars={composerVars}
+                  setVars={setComposerVars}
+                  recipeLabel={recipeLabel}
+                  onGoComposer={() => selectItem(composerVirtualItem(pkg.id))}
+                  onGoWizard={() => selectItem(wizardVirtualItem(pkg.id))}
                 />
               )}
 
@@ -1124,6 +1173,7 @@ const MemberPackageDetail = () => {
                   setRecipeLabel={setRecipeLabel}
                   copyText={copyText}
                   copied={copied}
+                  onGoPreview={() => selectItem(previewVirtualItem(pkg.id))}
                 />
               )}
 
@@ -1388,6 +1438,8 @@ const MemberPackageDetail = () => {
                                 <Blocks className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
                               ) : item.id === WIZARD_ITEM_ID ? (
                                 <Sparkles className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
+                              ) : item.id === PREVIEW_ITEM_ID ? (
+                                <Eye className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
                               ) : item.id === COMPOSER_ITEM_ID ? (
                                 <Layers className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
                               ) : showProgress ? (

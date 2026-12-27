@@ -3,11 +3,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { PackageModule } from '@/hooks/usePackages';
 import {
-  RECIPES, buildCombinedWavesMarkdown, buildComposerWaves, composerWarnings, resolveWizard,
+  RECIPES, VISUAL_STYLES, buildCombinedWavesMarkdown, buildComposerWaves, composerWarnings,
+  resolveWizard, visualStyleOf,
   type ComposerVars, type WizardAnswers,
 } from '@/lib/gasproComposer';
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Download,
+  AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Download, Eye,
   FolderGit2, Layers, RotateCcw, Search, Sparkles,
 } from 'lucide-react';
 
@@ -54,8 +55,8 @@ const COLOR_SWATCHES = ['#0ea5e9', '#2563eb', '#059669', '#16a34a', '#d97706', '
 /* ---------------- Brainstorm Wizard ---------------- */
 
 export const GasproWizard = ({
-  modules, setCartModuleIds, vars, setVars, setRecipeLabel, onGoComposer, onGoTemplates,
-}: SharedProps & { onGoComposer: () => void; onGoTemplates?: () => void }) => {
+  modules, setCartModuleIds, vars, setVars, setRecipeLabel, onGoComposer, onGoTemplates, onGoPreview,
+}: SharedProps & { onGoComposer: () => void; onGoTemplates?: () => void; onGoPreview?: () => void }) => {
   const [answers, setAnswers] = useState<WizardAnswers>({});
   const [step, setStep] = useState(0);
   const [showSummary, setShowSummary] = useState(false);
@@ -239,7 +240,12 @@ export const GasproWizard = ({
           </p>
         ))}
         <div className="flex flex-wrap gap-2">
-          <Button className="min-h-[44px]" onClick={continueToComposer}>
+          {onGoPreview && (
+            <Button className="min-h-[44px]" onClick={onGoPreview}>
+              <Eye className="w-4 h-4 mr-1" /> Lihat Preview Mock
+            </Button>
+          )}
+          <Button variant={onGoPreview ? 'outline' : 'default'} className="min-h-[44px]" onClick={continueToComposer}>
             Lanjut ke Prompt Composer <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
           <Button variant="outline" className="min-h-[44px]" onClick={restart}>
@@ -313,8 +319,8 @@ export const GasproWizard = ({
 /* ---------------- Prompt Composer ---------------- */
 
 export const GasproComposer = ({
-  modules, cartModuleIds, setCartModuleIds, vars, setVars, copyText, copied, recipeLabel,
-}: SharedProps) => {
+  modules, cartModuleIds, setCartModuleIds, vars, setVars, copyText, copied, recipeLabel, onGoPreview,
+}: SharedProps & { onGoPreview?: () => void }) => {
   const [search, setSearch] = useState('');
   const selected = useMemo(
     () => cartModuleIds.map((id) => modules.find((m) => m.id === id)).filter(Boolean) as PackageModule[],
@@ -474,6 +480,40 @@ export const GasproComposer = ({
           <p className="text-xs text-muted-foreground mt-1.5">
             ZIP boilerplate-nya diunduh dari kartu Bonus Template di paket ini, bukan dari link repo.
           </p>
+        </div>
+        <div>
+          <span className={labelClass}>Gaya visual resmi</span>
+          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Gaya visual resmi">
+            {VISUAL_STYLES.map((option) => (
+              <button
+                key={option.id} type="button" role="radio"
+                aria-checked={visualStyleOf(vars.style).id === option.id}
+                onClick={() => setVars({ ...vars, style: option.id })}
+                className={`min-h-[52px] rounded-xl border px-4 py-3 text-left text-sm font-medium leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  visualStyleOf(vars.style).id === option.id
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'bg-background/60 hover:border-primary/60'
+                }`}
+              >
+                {option.label}
+                <span className={`block text-xs font-normal mt-0.5 ${
+                  visualStyleOf(vars.style).id === option.id ? 'opacity-85' : 'text-muted-foreground'
+                }`}>
+                  {option.hint}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <p className="text-xs text-muted-foreground">
+              Gaya terpilih masuk ke prompt sebagai aturan gaya.
+            </p>
+            {onGoPreview && (
+              <Button variant="outline" className="min-h-[44px]" onClick={onGoPreview}>
+                <Eye className="w-4 h-4 mr-1" /> Lihat Preview Mock
+              </Button>
+            )}
+          </div>
         </div>
       </section>
 
