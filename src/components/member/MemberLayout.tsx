@@ -1,10 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useMemberAuth } from '@/hooks/useMemberAuth';
 import { useAdmin } from '@/hooks/useAdmin';
 import { Button } from '@/components/ui/button';
 import { TierBadge } from './TierBadge';
-import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video, CreditCard, Github, Bot, Shield, ShieldCheck, Settings } from 'lucide-react';
+import { LogOut, User, LayoutDashboard, Share2, Gift, GraduationCap, Package, FileCode, BookOpen, Sparkles, AppWindow, FolderOpen, Video, CreditCard, Github, Bot, Shield, ShieldCheck, Settings, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { SubscriptionBanner } from './SubscriptionBanner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SocialProofNotification } from '@/components/SocialProofNotification';
@@ -68,7 +68,7 @@ function MemberSidebar({ isAdmin }: { isAdmin: boolean }) {
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild className="text-primary hover:text-primary hover:bg-primary/10 font-semibold">
+                  <SidebarMenuButton asChild tooltip="Panel Admin" className="text-primary hover:text-primary hover:bg-primary/10 font-semibold">
                     <NavLink to="/admin/dashboard" className="flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 shrink-0 text-primary" />
                       {!collapsed && <span>Panel Admin</span>}
@@ -86,7 +86,7 @@ function MemberSidebar({ isAdmin }: { isAdmin: boolean }) {
               <SidebarMenu>
                 {group.items.map(item => (
                   <SidebarMenuItem key={item.path}>
-                    <SidebarMenuButton asChild isActive={isActive(item.path)}>
+                    <SidebarMenuButton asChild isActive={isActive(item.path)} tooltip={item.label}>
                       <NavLink to={item.path} end className={cn('flex items-center gap-2')}>
                         <item.icon className="w-4 h-4 shrink-0" />
                         {!collapsed && <span>{item.label}</span>}
@@ -107,6 +107,19 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
   const { user, profile, loading, logout } = useMemberAuth();
   const { isAdmin } = useAdmin();
   const navigate = useNavigate();
+  // Sidebar bisa diciutkan jadi ikon saja (seperti ModulAjar Online);
+  // pilihan member tersimpan dan dibaca lagi saat halaman dibuka.
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('member-sidebar-open');
+      if (saved !== null) return saved === 'true';
+    } catch { /* abaikan */ }
+    return !document.cookie.includes('sidebar:state=false');
+  });
+  const handleSidebarOpenChange = (open: boolean) => {
+    setSidebarOpen(open);
+    try { window.localStorage.setItem('member-sidebar-open', String(open)); } catch { /* abaikan */ }
+  };
 
   useEffect(() => {
     if (!loading && !user) navigate('/member/login');
@@ -126,13 +139,37 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <SidebarProvider>
+    <SidebarProvider open={sidebarOpen} onOpenChange={handleSidebarOpenChange}>
       <div className="min-h-screen flex w-full bg-background">
         <MemberSidebar isAdmin={isAdmin} />
+        <button
+          type="button"
+          onClick={() => handleSidebarOpenChange(!sidebarOpen)}
+          aria-label={sidebarOpen ? 'Ciutkan menu samping' : 'Lebarkan menu samping'}
+          title={sidebarOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
+          className={cn(
+            'fixed top-16 z-50 hidden md:flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm transition-[left] duration-200 hover:text-foreground',
+            sidebarOpen ? 'left-64' : 'left-12',
+          )}
+        >
+          {sidebarOpen ? <ChevronsLeft className="w-4 h-4" /> : <ChevronsRight className="w-4 h-4" />}
+        </button>
         <div className="flex-1 flex flex-col min-w-0">
           <header className="h-14 border-b bg-card sticky top-0 z-40 flex items-center justify-between px-3 gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <SidebarTrigger />
+              <SidebarTrigger className="md:hidden" />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleSidebarOpenChange(!sidebarOpen)}
+                aria-label={sidebarOpen ? 'Ciutkan menu samping' : 'Lebarkan menu samping'}
+                aria-expanded={sidebarOpen}
+                title={sidebarOpen ? 'Ciutkan menu samping (Ctrl+B)' : 'Lebarkan menu samping (Ctrl+B)'}
+                className="hidden md:inline-flex h-8 gap-1 px-2 text-xs font-medium"
+              >
+                {sidebarOpen ? <ChevronsLeft className="w-4 h-4" /> : <ChevronsRight className="w-4 h-4" />}
+                {sidebarOpen ? 'Ciutkan menu' : 'Lebarkan menu'}
+              </Button>
               {profile && <TierBadge tier={profile.tier as 'free' | 'premium' | 'vip'} />}
             </div>
             <div className="flex items-center gap-2 min-w-0">
@@ -167,7 +204,7 @@ export function MemberLayout({ children }: { children: React.ReactNode }) {
             </div>
           </header>
           <main className="flex-1 px-4 py-6">
-            <div className="max-w-5xl mx-auto">
+            <div className={cn("mx-auto w-full transition-[max-width] duration-200", sidebarOpen ? "max-w-5xl" : "max-w-[1400px]")}>
               {profile && (
                 <SubscriptionBanner
                   tier={profile.tier}

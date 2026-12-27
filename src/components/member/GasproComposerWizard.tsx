@@ -29,6 +29,23 @@ interface SharedProps {
   copied: string | null;
 }
 
+
+/** Ringkasan pendek deskripsi modul untuk kartu Composer (maks ~140 karakter).
+ * Deskripsi penuh tetap tampil di Library Modul Siap Pasang; prompt hasil
+ * composer tidak memakai ringkasan ini. */
+export function shortModuleSummary(description?: string | null): string {
+  if (!description) return '';
+  let text = description.replace(/\s+/g, ' ').trim();
+  for (const marker of [' Prasyarat:', ' Cara pakai:', ' Nempel ke Boilerplate']) {
+    const idx = text.indexOf(marker);
+    if (idx > 40) text = text.slice(0, idx).trim();
+  }
+  if (text.length <= 140) return text;
+  const cut = text.slice(0, 140);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${cut.slice(0, lastSpace > 80 ? lastSpace : 140).trimEnd()}…`;
+}
+
 const COLOR_SWATCHES = ['#0ea5e9', '#2563eb', '#059669', '#16a34a', '#d97706', '#dc2626', '#7c3aed', '#0f766e'];
 
 /* ---------------- Brainstorm Wizard ---------------- */
@@ -467,8 +484,8 @@ export const GasproComposer = ({
                         <span className="min-w-0">
                           <span className="block text-sm font-semibold leading-snug">{mod.title}</span>
                           {mod.description && (
-                            <span className="block text-xs text-muted-foreground leading-relaxed line-clamp-2 mt-0.5">
-                              {mod.description}
+                            <span className="text-xs text-muted-foreground leading-relaxed line-clamp-2 mt-0.5">
+                              {shortModuleSummary(mod.description)}
                             </span>
                           )}
                         </span>
