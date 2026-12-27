@@ -9,6 +9,8 @@ import {
   type PackageModule, type PackageSkillVariant,
 } from '@/hooks/usePackages';
 import { downloadMarkdownSkill } from '@/lib/markdownDownload';
+import { GasproComposer, GasproWizard } from '@/components/member/GasproComposerWizard';
+import { defaultComposerVars, type ComposerVars } from '@/lib/gasproComposer';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +20,7 @@ import {
   ArrowLeft, Bot, Download, Copy, ExternalLink, FileDown, Link2,
   PlayCircle, FileText, KeyRound, Lock, Loader2, Check, CheckCircle2,
   Circle, ChevronDown, ChevronLeft, ChevronRight, List, PanelLeftClose, PanelLeftOpen, PartyPopper,
-  FolderGit2, Search, Blocks, ShoppingCart, Plus, Trash2, X,
+  FolderGit2, Search, Blocks, ShoppingCart, Plus, Trash2, X, Sparkles, Layers,
 } from 'lucide-react';
 
 const itemIcon = (type: PackageItem['item_type']) => {
@@ -256,6 +258,41 @@ const modulesVirtualItem = (packageId: string, count: number): PackageItem => ({
   updated_at: '',
 });
 
+const WIZARD_ITEM_ID = '__gaspro_wizard__';
+const COMPOSER_ITEM_ID = '__gaspro_composer__';
+
+/** Item semu Brainstorm Wizard (Fase 1); tampil hanya bila paket punya modul. */
+const wizardVirtualItem = (packageId: string): PackageItem => ({
+  id: WIZARD_ITEM_ID,
+  package_id: packageId,
+  item_type: 'text',
+  ai_skill_id: null,
+  title: 'Brainstorm Wizard',
+  description: 'Belum tahu modul apa yang dibutuhkan? Jawab 9 pertanyaan pilihan klik, wizard menyusun resep proyeknya (fondasi boilerplate + modul + alasannya), lalu lanjut ke Prompt Composer. Di luar progres langkah utama.',
+  url: null,
+  content: null,
+  step_label: 'Library Modul',
+  order_index: Number.MAX_SAFE_INTEGER,
+  created_at: '',
+  updated_at: '',
+});
+
+/** Item semu Prompt Composer (Fase 1); tampil hanya bila paket punya modul. */
+const composerVirtualItem = (packageId: string): PackageItem => ({
+  id: COMPOSER_ITEM_ID,
+  package_id: packageId,
+  item_type: 'text',
+  ai_skill_id: null,
+  title: 'Prompt Composer',
+  description: 'Susun satu prompt proyek utuh: variabel sekali isi, fondasi boilerplate, modul pilihanmu urut kategori, dan Aturan Baku sekali saja. Salin, lalu tempel ke AI kamu. Di luar progres langkah utama.',
+  url: null,
+  content: null,
+  step_label: 'Library Modul',
+  order_index: Number.MAX_SAFE_INTEGER,
+  created_at: '',
+  updated_at: '',
+});
+
 /** Gabung prompt modul-modul keranjang jadi satu teks siap salin, berjudul per modul. */
 const mergedCartPrompt = (cartModules: PackageModule[]) => [
   'Pasang modul-modul Library berikut ke aplikasi boilerplate ini satu per satu, urut dari Modul 1. Selesaikan dan laporkan tiap modul sebelum lanjut ke modul berikutnya. Aturan fondasi di tiap modul tidak boleh dilanggar.',
@@ -280,6 +317,7 @@ const MemberPackageDetail = () => {
   const [moduleCategory, setModuleCategory] = useState('');
   const [detailModule, setDetailModule] = useState<PackageModule | null>(null);
   const [cartModuleIds, setCartModuleIds] = useState<string[]>([]);
+  const [composerVars, setComposerVars] = useState<ComposerVars>(defaultComposerVars);
   const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
   const initializedPackageRef = useRef<string | null>(null);
   const readingRef = useRef<HTMLDivElement>(null);
@@ -390,7 +428,7 @@ const MemberPackageDetail = () => {
       pool.push(templatesVirtualItem(data.pkg.id, data.templates.length));
     }
     if ((data?.modules || []).length > 0 && data?.pkg) {
-      pool.push(modulesVirtualItem(data.pkg.id, data.modules.length));
+      pool.push(wizardVirtualItem(data.pkg.id), composerVirtualItem(data.pkg.id), modulesVirtualItem(data.pkg.id, data.modules.length));
     }
     const target = pool.find(
       (item) => item.id === slug || slugifyPackage(item.title) === slug,
@@ -409,7 +447,7 @@ const MemberPackageDetail = () => {
     const pool = [
       ...data.items,
       ...(data.templates.length ? [templatesVirtualItem(data.pkg.id, data.templates.length)] : []),
-      ...(data.modules.length ? [modulesVirtualItem(data.pkg.id, data.modules.length)] : []),
+      ...(data.modules.length ? [wizardVirtualItem(data.pkg.id), composerVirtualItem(data.pkg.id), modulesVirtualItem(data.pkg.id, data.modules.length)] : []),
     ];
     const fromHash = slug
       ? pool.find((item) => item.id === slug || slugifyPackage(item.title) === slug)
@@ -487,7 +525,7 @@ const MemberPackageDetail = () => {
   const displayItems = [
     ...items,
     ...(templates.length ? [templatesVirtualItem(pkg.id, templates.length)] : []),
-    ...(modules.length ? [modulesVirtualItem(pkg.id, modules.length)] : []),
+    ...(modules.length ? [wizardVirtualItem(pkg.id), composerVirtualItem(pkg.id), modulesVirtualItem(pkg.id, modules.length)] : []),
   ];
   const selectedIndex = Math.max(0, displayItems.findIndex((item) => item.id === selectedItemId));
   const selectedItem = displayItems[selectedIndex];
@@ -889,7 +927,10 @@ const MemberPackageDetail = () => {
     const isLicense = item.item_type === 'license';
     const isTemplates = item.id === TEMPLATES_ITEM_ID;
     const isModules = item.id === MODULES_ITEM_ID;
-    const videoId = !isTemplates && !isModules ? youtubeVideoId(item.youtube_url) : null;
+    const isWizard = item.id === WIZARD_ITEM_ID;
+    const isComposer = item.id === COMPOSER_ITEM_ID;
+    const isVirtualTool = isTemplates || isModules || isWizard || isComposer;
+    const videoId = !isVirtualTool ? youtubeVideoId(item.youtube_url) : null;
     const variants = item.item_type === 'ai_skill'
       ? skillVariants.filter((v) => v.item_id === item.id)
       : [];
@@ -917,12 +958,16 @@ const MemberPackageDetail = () => {
                   ? <FolderGit2 className="w-5 h-5 text-primary" />
                   : isModules
                     ? <Blocks className="w-5 h-5 text-primary" />
+                    : isWizard
+                      ? <Sparkles className="w-5 h-5 text-primary" />
+                      : isComposer
+                        ? <Layers className="w-5 h-5 text-primary" />
                     : <Icon className="w-5 h-5 text-primary" />}
             </div>
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 {item.step_label && <Badge>{item.step_label}</Badge>}
-                <Badge variant="outline">{isTemplates ? 'Bonus' : isModules ? 'Library' : itemTypeLabel(item.item_type)}</Badge>
+                <Badge variant="outline">{isTemplates ? 'Bonus' : isWizard || isComposer ? 'Fase 1' : isModules ? 'Library' : itemTypeLabel(item.item_type)}</Badge>
                 {isNext && <Badge variant="secondary">Berikutnya</Badge>}
                 {done && (
                   <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
@@ -1024,6 +1069,32 @@ const MemberPackageDetail = () => {
 
               {isModules && renderModules()}
 
+              {isWizard && (
+                <GasproWizard
+                  modules={modules}
+                  cartModuleIds={cartModuleIds}
+                  setCartModuleIds={setCartModuleIds}
+                  vars={composerVars}
+                  setVars={setComposerVars}
+                  copyText={copyText}
+                  copied={copied}
+                  onGoComposer={() => selectItem(composerVirtualItem(pkg.id))}
+                  onGoTemplates={templates.length ? () => selectItem(templatesVirtualItem(pkg.id, templates.length)) : undefined}
+                />
+              )}
+
+              {isComposer && (
+                <GasproComposer
+                  modules={modules}
+                  cartModuleIds={cartModuleIds}
+                  setCartModuleIds={setCartModuleIds}
+                  vars={composerVars}
+                  setVars={setComposerVars}
+                  copyText={copyText}
+                  copied={copied}
+                />
+              )}
+
               {isLicense && (
                 license ? (
                   <div className="space-y-2">
@@ -1104,7 +1175,7 @@ const MemberPackageDetail = () => {
                   </Button>
                 )}
 
-                {showProgress && !isTemplates && !isModules && (
+                {showProgress && !isVirtualTool && (
                   <Button
                     variant={done ? 'secondary' : 'outline'}
                     className={`min-h-[44px] sm:ml-auto ${
@@ -1283,6 +1354,10 @@ const MemberPackageDetail = () => {
                                 <FolderGit2 className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
                               ) : item.id === MODULES_ITEM_ID ? (
                                 <Blocks className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
+                              ) : item.id === WIZARD_ITEM_ID ? (
+                                <Sparkles className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
+                              ) : item.id === COMPOSER_ITEM_ID ? (
+                                <Layers className="w-4 h-4 mt-0.5 shrink-0 opacity-90" />
                               ) : showProgress ? (
                                 done
                                   ? <CheckCircle2 className={`w-4 h-4 mt-0.5 shrink-0 ${active ? '' : 'text-emerald-500'}`} />
@@ -1355,7 +1430,7 @@ const MemberPackageDetail = () => {
                 >
                   <ChevronLeft className="w-4 h-4 mr-1" /> Sebelumnya
                 </Button>
-                {showProgress && selectedItem.id !== TEMPLATES_ITEM_ID && selectedItem.id !== MODULES_ITEM_ID && (
+                {showProgress && selectedItem.id !== TEMPLATES_ITEM_ID && selectedItem.id !== MODULES_ITEM_ID && selectedItem.id !== WIZARD_ITEM_ID && selectedItem.id !== COMPOSER_ITEM_ID && (
                   <Button
                     variant={completedSet.has(selectedItem.id) ? 'secondary' : 'outline'}
                     className={`min-h-[44px] ${
