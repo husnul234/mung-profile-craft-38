@@ -141,7 +141,7 @@ export const composerWarnings = (modules: PackageModule[], selected: PackageModu
   }
   if (selected.length > 8) {
     warnings.push(
-      `${selected.length} modul dalam satu prompt sangat panjang. Sarankan pasang bertahap dua gelombang: fondasi + modul inti dulu, uji, baru gelombang berikutnya.`,
+      `${selected.length} modul dipilih: prompt-nya otomatis dipecah jadi beberapa gelombang di bawah (fondasi + modul inti dulu, visual terakhir) supaya tidak terpotong saat ditempel ke AI. Tempel satu gelombang, uji, baru lanjut gelombang berikutnya.`,
     );
   }
   return warnings;
@@ -188,8 +188,12 @@ blok yang sama di dalam prompt tiap modul tidak perlu diulang):
    kolom terurut memakai aria-sort, hormati prefers-reduced-motion,
    status tidak hanya dibedakan warna (sertai teks/badge).`;
 
-export const buildComposerPrompt = (vars: ComposerVars, selected: PackageModule[]): string => {
-  const ordered = sortModulesForPrompt(selected);
+export const buildComposerPrompt = (
+  vars: ComposerVars,
+  selected: PackageModule[],
+  preOrdered = false,
+): string => {
+  const ordered = preOrdered ? selected : sortModulesForPrompt(selected);
   const boilerplateName = vars.boilerplate === 'admin'
     ? 'Boilerplate GASPro varian Admin saja'
     : 'Boilerplate GASPro varian Publik + Admin';
@@ -237,6 +241,203 @@ export const buildComposerPrompt = (vars: ComposerVars, selected: PackageModule[
     '- Jangan mengarang fitur di luar prompt ini. Bila ada yang kurang jelas, tanyakan dulu sebelum mengubah fondasi.',
   );
   return lines.join('\n');
+};
+
+/* ---------------- Gelombang prompt ----------------
+ * 12 modul dalam satu prompt bisa >100 ribu karakter dan rawan
+ * terpotong saat ditempel ke AI member. Prompt dipecah otomatis
+ * jadi gelombang berurutan prasyarat: fondasi + modul inti
+ * (Pengguna/Data/Form inti) dulu, modul lanjutan, lalu
+ * dashboard/komunikasi/operasional, visual paling akhir.
+ * Tiap gelombang dibatasi anggaran karakter; modul sedikit atau
+ * prompt pendek tetap satu gelombang seperti sebelumnya.
+ */
+
+/** Anggaran karakter prompt per gelombang (termasuk kepala/penutup). */
+export const WAVE_CHAR_BUDGET = 30000;
+/** Prompt gabungan di bawah ini tidak perlu dipecah. */
+export const WAVE_SPLIT_THRESHOLD = 32000;
+
+/** Urutan pasang antar modul: prasyarat selalu sebelum pemakainya. */
+const MODULE_RANK: Record<ModuleKey, number> = {
+  user01: 10, user02: 11, data01: 20, data08: 21, form01: 30, form04: 31,
+  data06: 40, data02: 41, data03: 42, data04: 43, data05: 44, data07: 45,
+  form02: 50, form03: 51,
+  dash01: 60, dash02: 61, dash03: 62, dash04: 63,
+  comm01: 70, comm02: 71, ops01: 80, ops02: 81, ops03: 82,
+  vis01: 90, vis02: 91, vis03: 92, vis04: 93, vis05: 94, vis06: 95, vis07: 96,
+};
+
+const rankOfModule = (allModules: PackageModule[], mod: PackageModule): number => {
+  const key = keyOfModule(allModules, mod);
+  if (key) return MODULE_RANK[key];
+  const cat = norm(mod.category || '');
+  if (cat.includes('visual')) return 90;
+  if (cat.includes('dashboard') || cat.includes('komunikasi') || cat.includes('operasional')) return 65;
+  if (cat.includes('pengguna')) return 15;
+  return 48; // data/form tak dikenal: gelombang lanjutan
+};
+
+export const sortModulesForWaves = (allModules: PackageModule[], mods: PackageModule[]) =>
+  [...mods].sort((a, b) => {
+    const rankDiff = rankOfModule(allModules, a) - rankOfModule(allModules, b);
+    if (rankDiff) return rankDiff;
+    return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+  });
+
+const waveLabel = (ranks: number[], isFirst: boolean): string => {
+  if (isFirst) return 'Fondasi + modul inti';
+  const max = Math.max(...ranks);
+  const min = Math.min(...ranks);
+  if (min >= 90) return 'Visual (terakhir)';
+  if (max >= 90 && min >= 60) return 'Dashboard/komunikasi/operasional + visual';
+  if (max >= 90) return 'Modul lanjutan + visual';
+  if (min >= 60) return 'Dashboard, komunikasi & operasional';
+  if (max >= 60) return 'Modul lanjutan + dashboard/komunikasi';
+  return 'Modul lanjutan';
+};
+
+export interface ComposerWave {
+  index: number; // 1-based
+  total: number;
+  label: string;
+  modules: PackageModule[];
+  prompt: string;
+}
+
+const ATURAN_BAKU_RINGKAS = `PENGINGAT ATURAN BAKU (versi penuh ada di Gelombang 1, tetap berlaku):
+- Form: label terlihat, error di bawah field bahasa manusia, tombol simpan nonaktif + penanda memuat, isian tidak hilang saat gagal.
+- Modal: focus trap, Escape menutup, scroll belakang dikunci, fokus kembali ke tombol pembuka, target sentuh minimal 44px.
+- Cache/localStorage hanya preferensi tampilan; DILARANG menyimpan data aplikasi, sesi, PIN, atau token di browser. Data selalu dari server.
+- Gambar format modern, lazy di bawah lipatan, alt bermakna, rasio aspek dijaga.
+- Tanpa console.log debug; jangan pernah me-log PIN, token, atau data pribadi.
+- Data: uang bilangan bulat rupiah, telepon/email teks, tanggal ISO, relasi simpan id + tampil nama, snapshot nama/harga, unik dicek server, baca/tulis sheet batch.
+- Aksesibilitas: kontras minimal 4.5:1, fokus keyboard terlihat, label terbaca, aria-live untuk hasil, hormati prefers-reduced-motion.`;
+
+const buildLaterWavePrompt = (
+  vars: ComposerVars,
+  waveIndex: number,
+  totalWaves: number,
+  waveModules: PackageModule[],
+  previousTitles: string[],
+  laterTitles: string[],
+): string => {
+  const boilerplateName = vars.boilerplate === 'admin'
+    ? 'Boilerplate GASPro varian Admin saja'
+    : 'Boilerplate GASPro varian Publik + Admin';
+  const isLast = waveIndex === totalWaves;
+  const lines: string[] = [
+    `GELOMBANG ${waveIndex} DARI ${totalWaves} — lanjutan proyek "${vars.appName.trim() || '(nama aplikasi)'}". Gelombang sebelumnya sudah terpasang dan saya uji. Kerjakan HANYA modul gelombang ini, satu per satu, laporkan tiap modul sebelum lanjut. Jangan menulis ulang fondasi atau modul gelombang sebelumnya; bila ada konflik, BERHENTI dan laporkan dulu.`,
+    '',
+    '=== KONTEKS RINGKAS (sama seperti Gelombang 1) ===',
+    `- Nama aplikasi: ${vars.appName.trim() || '(isi nama aplikasi)'}${vars.institution.trim() ? ` — ${vars.institution.trim()}` : ''}`,
+    `- Sheet utama: ${vars.mainSheet.trim() || '(sesuai Gelombang 1)'}; warna identitas: ${vars.color}; fondasi: ${boilerplateName}.`,
+    '- Arsitektur tetap: Cloudflare Pages + `_worker.js` proxy `/api`, env persis `APPS_SCRIPT_URL`, backend `Code.gs` API-only ber-PIN (PIN tidak disimpan di browser), data Spreadsheet + Drive saya, navigasi admin sidebar, halaman publik bersih, scope unggah Drive `auth/drive` penuh bila dibutuhkan.',
+    `- Sudah terpasang dari gelombang sebelumnya: ${previousTitles.length ? previousTitles.join('; ') : 'fondasi boilerplate'}. Fitur itu harus tetap jalan sesudah gelombang ini.`,
+    '',
+    ATURAN_BAKU_RINGKAS,
+    '',
+    `=== MODUL GELOMBANG ${waveIndex} (${waveModules.length} modul, pasang urut) ===`,
+  ];
+  waveModules.forEach((mod, i) => {
+    lines.push('', `--- Modul ${i + 1} gelombang ini: ${mod.title}${mod.category ? ` (${mod.category})` : ''} ---`, '', stripP0Block(mod.prompt_content));
+  });
+  lines.push(
+    '',
+    '=== PENUTUP GELOMBANG ===',
+    '- Laporkan ringkasan perubahan, file yang diubah, dan apakah Code.gs/appsscript.json berubah (berarti perlu salin Code.gs, Run setupDatabase bila diminta modul, deploy ulang Apps Script URL tetap, otorisasi ulang bila scope berubah).',
+    '- Beri langkah uji klik yang bisa saya lakukan, termasuk di HP lebar 390px dan keadaan kosong/error-nya. Sebutkan fitur gelombang sebelumnya yang kamu uji ulang.',
+    isLast
+      ? '- Ini gelombang terakhir. Sesudah laporan dan uji gelombang ini, beri ringkasan akhir seluruh proyek + daftar uji menyeluruh sebelum aplikasi dipakai sungguhan.'
+      : `- BERHENTI sesudah gelombang ini. Gelombang berikutnya (${laterTitles.join('; ')}) akan saya tempel sendiri sesudah saya menguji hasil gelombang ini. Jangan mengerjakannya sekarang.`,
+  );
+  return lines.join('\n');
+};
+
+/**
+ * Pecah pilihan modul jadi gelombang prompt siap salin satu per satu.
+ * Satu gelombang bila modul sedikit / prompt gabungan masih pendek.
+ */
+export const buildComposerWaves = (
+  vars: ComposerVars,
+  selected: PackageModule[],
+  allModules: PackageModule[] = selected,
+): ComposerWave[] => {
+  const ordered = sortModulesForWaves(allModules, selected);
+  const combined = buildComposerPrompt(vars, ordered, true);
+  if (ordered.length <= 3 || combined.length <= WAVE_SPLIT_THRESHOLD) {
+    return [{ index: 1, total: 1, label: 'Fondasi + semua modul', modules: ordered, prompt: combined }];
+  }
+
+  // Kemas modul berurutan prasyarat ke gelombang berbatas karakter.
+  // Kepala Gelombang 1 (konteks + arsitektur + fondasi + Aturan Baku
+  // P0 penuh + langkah uji) jauh lebih besar daripada pengingat
+  // gelombang berikutnya, jadi anggaran modulnya lebih kecil.
+  const WAVE1_OVERHEAD = 7500;
+  const LATER_OVERHEAD = 2200;
+  const groups: PackageModule[][] = [];
+  let current: PackageModule[] = [];
+  let currentCost = 0;
+  const budgetFor = (groupIndex: number) =>
+    WAVE_CHAR_BUDGET - (groupIndex === 0 ? WAVE1_OVERHEAD : LATER_OVERHEAD);
+  for (const mod of ordered) {
+    const cost = stripP0Block(mod.prompt_content).length + mod.title.length + 80;
+    if (current.length && currentCost + cost > budgetFor(groups.length)) {
+      groups.push(current);
+      current = [];
+      currentCost = 0;
+    }
+    current.push(mod);
+    currentCost += cost;
+  }
+  if (current.length) groups.push(current);
+
+  const total = groups.length;
+  const titlesOf = (mods: PackageModule[]) => mods.map((m) => m.title);
+  return groups.map((mods, i) => {
+    const index = i + 1;
+    const laterTitles = titlesOf(groups.slice(i + 1).flat());
+    let prompt: string;
+    if (i === 0) {
+      const header = [
+        `GELOMBANG 1 DARI ${total} — proyek ini dipecah jadi ${total} gelombang prompt supaya tidak terpotong saat ditempel. Kerjakan HANYA fondasi + modul gelombang ini. Modul gelombang berikutnya (${laterTitles.join('; ')}) akan saya tempel sendiri sesudah saya menguji hasil gelombang ini; jangan mengerjakannya sekarang.`,
+        '',
+      ].join('\n');
+      const footer = [
+        '',
+        '=== PENUTUP GELOMBANG 1 ===',
+        `- BERHENTI sesudah fondasi + modul gelombang ini terpasang dan dilaporkan. Saya akan menguji dulu, lalu menempel Gelombang 2 dari ${total}.`,
+      ].join('\n');
+      prompt = header + buildComposerPrompt(vars, mods, true) + footer;
+    } else {
+      prompt = buildLaterWavePrompt(
+        vars, index, total, mods,
+        titlesOf(groups.slice(0, i).flat()), laterTitles,
+      );
+    }
+    return {
+      index,
+      total,
+      label: waveLabel(mods.map((m) => rankOfModule(allModules, m)), i === 0),
+      modules: mods,
+      prompt,
+    };
+  });
+};
+
+/** Satu berkas .md berisi semua gelombang + cara memakainya. */
+export const buildCombinedWavesMarkdown = (vars: ComposerVars, waves: ComposerWave[]): string => {
+  if (waves.length === 1) return waves[0].prompt;
+  const header = [
+    `# Prompt proyek "${vars.appName.trim() || '(nama aplikasi)'}" — ${waves.length} gelombang`,
+    '',
+    'Cara pakai: tempel Gelombang 1 ke AI kamu, uji hasilnya, baca laporannya,',
+    'baru tempel Gelombang 2, dan seterusnya. Jangan menempel semua gelombang sekaligus.',
+    '',
+  ].join('\n');
+  return header + waves
+    .map((wave) => `\n\n---\n\n## Gelombang ${wave.index} dari ${wave.total} — ${wave.label} (${wave.prompt.length.toLocaleString('id-ID')} karakter)\n\n${wave.prompt}`)
+    .join('');
 };
 
 /* ---------------- Brainstorm Wizard: resep ---------------- */

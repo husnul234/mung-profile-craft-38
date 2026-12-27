@@ -284,7 +284,7 @@ const composerVirtualItem = (packageId: string): PackageItem => ({
   item_type: 'text',
   ai_skill_id: null,
   title: 'Prompt Composer',
-  description: 'Susun satu prompt proyek utuh: variabel sekali isi, fondasi boilerplate, modul pilihanmu urut kategori, dan Aturan Baku sekali saja. Salin, lalu tempel ke AI kamu. Di luar progres langkah utama.',
+  description: 'Susun prompt proyekmu: variabel sekali isi, fondasi boilerplate, dan modul pilihanmu. Bila modulnya banyak, prompt otomatis dipecah jadi gelombang berurutan prasyarat (inti dulu, visual terakhir) supaya tidak terpotong saat ditempel ke AI. Di luar progres langkah utama.',
   url: null,
   content: null,
   step_label: 'Library Modul',
